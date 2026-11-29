@@ -74,32 +74,94 @@ if (!matcherBlock) {
     }
   }
 }
-if (!/['"]private,\s*no-store['"]/.test(middleware)) {
-  violations.push(`${rel(middlewareFile)}: 応答に Cache-Control: private, no-store を付けていない`);
+// ミドルウェアの応答は、どの return でも noSharedCache() を通す。
+// 文字列 'private, no-store' が1か所あるだけでは、新しく足した return 経路を守れない。
+if (!/function\s+noSharedCache[\s\S]*?['"]Cache-Control['"]\s*,\s*NO_SHARED_CACHE/.test(middleware) ||
+    !/const\s+NO_SHARED_CACHE\s*=\s*['"]private,\s*no-store['"]/.test(middleware)) {
+  violations.push(`${rel(middlewareFile)}: noSharedCache()（Cache-Control: private, no-store を付ける関数）が無い`);
+}
+const resDefinition = middleware.match(/const\s+res\s*=\s*([^;]+);/);
+if (!resDefinition || !/^noSharedCache\(\s*NextResponse\.next\(\)\s*\)$/.test(resDefinition[1].trim())) {
+  violations.push(`${rel(middlewareFile)}: const res は noSharedCache(NextResponse.next()) にする`);
+}
+const middlewareBody = middleware.slice(middleware.search(/export\s+async\s+function\s+middleware/));
+for (const m of middlewareBody.matchAll(/\breturn\s+([^;]+);/g)) {
+  const value = m[1].trim();
+  if (value === 'res' || value.startsWith('noSharedCache(')) continue;
+  // クッキーのコールバック（getAll など）の return は応答ではない。応答らしいもの
+  // （NextResponse を含む式、または res 以外の裸の変数）だけを見る
+  if (!/NextResponse/.test(value) && !/^[A-Za-z_$][\w$]*$/.test(value)) continue;
+  const line = middleware.slice(0, middleware.indexOf(m[0])).split('\n').length;
+  violations.push(`${rel(middlewareFile)}:${line}: return ${value} が noSharedCache() を通っていない`);
+}
+// NextResponse を noSharedCache() の外で作っていないか（変数に入れてから返す抜け道を塞ぐ）
+for (const m of middlewareBody.matchAll(/NextResponse\.(next|redirect|rewrite|json)\(/g)) {
+  const before = middlewareBody.slice(Math.max(0, m.index - 'noSharedCache('.length), m.index);
+  if (before !== 'noSharedCache(') {
+    const line = middleware.slice(0, middleware.indexOf(middlewareBody) + m.index).split('\n').length;
+    violations.push(`${rel(middlewareFile)}:${line}: NextResponse.${m[1]}() を noSharedCache() で包んでいない`);
+  }
 }
 
 // ---- 3. route.ts: クッキーを読むクライアント × 共有キャッシュ ----
-// 許可リスト: クッキーを読んだ応答は private にしていることを確かめたもの。理由を必ず書く。
-const ROUTE_ALLOWLIST = {
-  'src/app/api/visits/route.ts':
-    '認証クッキー付きのリクエストは hasSupabaseAuthCookie() で private, no-store。public はクッキー無しのときだけ',
-  'src/app/api/photo/[id]/avatar/route.ts':
-    '公開写真は createAnonClient() で引いて public。クッキーを読んだときは private',
-  'src/app/api/design-manholes/route.ts':
-    'クッキーを読むのは POST だけ。public は GET（createAnonClient）と R2 に置くオブジェクトの cacheControl',
-  'src/app/api/image-upload/route.ts':
-    'public, max-age=31536000, immutable は R2 に置くオブジェクトの cacheControl で、HTTP 応答のヘッダーではない',
-};
 const COOKIE_CLIENT = /\b(createRouteHandlerClient|createServerComponentClient|createServerClient)\s*\(/;
-const SHARED_CACHE = /['"`][^'"`]*\b(public\s*,|s-maxage)[^'"`]*['"`]/;
+// Cache-Control の指定としての public（単独でも、他の指定と並んでいても）と s-maxage を含む文字列リテラル
+const STRING_LITERAL = /(['"`])((?:(?!\1)[^\n\\]|\\.)*)\1/g;
+const SHARED_CACHE_DIRECTIVE = /(^|[\s,])public\s*(,|$)|s-maxage/;
+const sharedCacheLiterals = (source) =>
+  [...source.matchAll(STRING_LITERAL)].filter((m) => SHARED_CACHE_DIRECTIVE.test(m[2]));
+
+// export async function GET / POST … の本文を、次の export まで切り出す
+function handlerBodies(source) {
+  const out = {};
+  const starts = [...source.matchAll(/export\s+async\s+function\s+(GET|POST|PUT|PATCH|DELETE|HEAD)\b/g)];
+  starts.forEach((m, i) => {
+    out[m[1]] = source.slice(m.index, i + 1 < starts.length ? starts[i + 1].index : source.length);
+  });
+  return out;
+}
+
+// 許可リスト: クッキーを読んだ応答を private にしていることを確かめたもの。
+// ファイルを丸ごと素通しにせず、安全の根拠になっている形がまだあるかを毎回確かめる。
+const ROUTE_ALLOWLIST = {
+  'src/app/api/visits/route.ts': {
+    reason: '認証クッキー付きのリクエストは hasSupabaseAuthCookie() で private, no-store。public はクッキー無しのときだけ',
+    check: (s) =>
+      /hasSupabaseAuthCookie\(\)\s*\?\s*['"]private,\s*no-store['"]/.test(s.replace(/viewerUserId\s*\|\|\s*/g, '')),
+  },
+  'src/app/api/photo/[id]/avatar/route.ts': {
+    reason: '公開写真は createAnonClient() で引いて public。クッキーを読んだときは private',
+    check: (s) => /createAnonClient\(\)/.test(s) && /['"`]private,/.test(s) &&
+      /readCookies|createRouteHandlerClient[\s\S]*private/.test(s),
+  },
+  'src/app/api/design-manholes/route.ts': {
+    reason: 'クッキーを読むのは POST だけ。GET は createAnonClient()。POST の public は R2 に置くオブジェクトの cacheControl',
+    check: (s) => {
+      const h = handlerBodies(s);
+      return Boolean(h.GET && h.POST) && !COOKIE_CLIENT.test(h.GET) && /createAnonClient\(\)/.test(h.GET) &&
+        sharedCacheLiterals(h.POST).every((m) => /cacheControl\s*:\s*$/.test(h.POST.slice(0, m.index)));
+    },
+  },
+  'src/app/api/image-upload/route.ts': {
+    reason: 'public, max-age=31536000, immutable は R2 に置くオブジェクトの cacheControl で、HTTP 応答のヘッダーではない',
+    check: (s) => sharedCacheLiterals(s).every((m) => /cacheControl\s*:\s*$/.test(s.slice(0, m.index))),
+  },
+};
 
 const seenAllowlisted = new Set();
 for (const file of walk(appDir).filter((f) => /\/route\.(tsx?|jsx?)$/.test(f))) {
   const source = read(file);
-  if (!COOKIE_CLIENT.test(source) || !SHARED_CACHE.test(source)) continue;
+  if (!COOKIE_CLIENT.test(source) || sharedCacheLiterals(source).length === 0) continue;
   const key = rel(file);
-  if (ROUTE_ALLOWLIST[key]) {
+  const allowed = ROUTE_ALLOWLIST[key];
+  if (allowed) {
     seenAllowlisted.add(key);
+    if (!allowed.check(source)) {
+      violations.push(
+        `${key}: 許可リストに入っているが、安全の根拠（${allowed.reason}）の形が見つからない。` +
+          ' クッキーを読んだ応答が共有キャッシュに載らないか確かめ、直すか許可リストの条件を更新する'
+      );
+    }
     continue;
   }
   violations.push(
