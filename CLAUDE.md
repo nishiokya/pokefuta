@@ -72,9 +72,16 @@ DDL 後は PostgREST がスキーマを認識しているかも確かめる。�
 - ログインで出し分けるルートは、認証クッキー付きのリクエストへの応答を `private, no-store` にする（`hasSupabaseAuthCookie()`）
 - viewer の有無（`getSession()` の結果）でキャッシュ可否を決めない。トークン更新に失敗すると viewer が null のまま削除の Set-Cookie が出る
 
+- **ミドルウェアもクッキーを書く。** `src/middleware.ts` の matcher に入るページは `force-dynamic` にし、
+  ミドルウェアの応答は `private, no-store` にする。静的ページには Next が `s-maxage=31536000` を付ける
+- CloudFront のキャッシュキーにクッキーは入らない。ログイン中の人が開いた応答が、同じ URL を開いた別人にそのまま返る
+- 上の3点は `tools/check-session-shared-cache.js`（type-check）が見張る
+
 背景: 2026-09-26、CloudFront（Amplify）がトークン更新の Set-Cookie ごと API 応答を共有キャッシュし、
 別の利用者がそのログイン状態を引き継いで投稿が別人名義で保存された（#275 で修正、#276・#278 でデータ修正）。
 クッキーに束縛されたクライアント（`createRouteHandlerClient`）は、読み出しのついでにトークンを更新して Set-Cookie を書く。
+2026-11-01 ほかにも同じことが起きた。#275 は API だけを直しており、ミドルウェアが Set-Cookie を書く静的ページ
+（`/upload`・`/design-manholes/new`）が残っていた（#512 で修正）。
 
 ## 検査スクリプト
 
@@ -87,6 +94,7 @@ DDL 後は PostgREST がスキーマを認識しているかも確かめる。�
 | `tools/check-manhole-comment-user-id.js` | manhole_comment を `user_id` 込み／`select=*` で読んでいないこと、一覧が `get_manhole_comments()` 経由であること |
 | `tools/check-ga4-contract.js` | GA4 の計測契約 |
 | `tools/check-safe-area-env.js` | CSS `env(safe-area-*)` のスペル |
+| `tools/check-session-shared-cache.js` | ミドルウェアの matcher のページが動的・ミドルウェアが `private, no-store`・`route.ts` がクッキーを読むクライアントと共有キャッシュを同居させていない（例外は理由付きの許可リスト） |
 | `tools/check-supabase-target.js` | `.env.local` への本番資格情報の混入 |
 
 個別に叩くもの:
