@@ -84,64 +84,46 @@ const resDefinition = middleware.match(/const\s+res\s*=\s*([^;]+);/);
 if (!resDefinition || !/^noSharedCache\(\s*NextResponse\.next\(\)\s*\)$/.test(resDefinition[1].trim())) {
   violations.push(`${rel(middlewareFile)}: const res は noSharedCache(NextResponse.next()) にする`);
 }
-// 文字列・テンプレートリテラルの中身を同じ長さの空白に潰す（位置は保つ）。
-// 中身の `}` や `return` を構文と取り違えないため。テンプレートの ${…} も中身ごと潰す
-// （ミドルウェアの応答を ${} の中で作ることは無い前提）。
-function maskStrings(source) {
-  let out = '';
-  let quote = null;
-  for (let i = 0; i < source.length; i++) {
-    const ch = source[i];
-    if (quote) {
-      if (ch === '\\') { out += '  '; i++; continue; }
-      if (ch === quote) { quote = null; out += ch; continue; }
-      out += ch === '\n' ? '\n' : ' ';
-      continue;
-    }
-    if (ch === '"' || ch === "'" || ch === '`') quote = ch;
-    out += ch;
-  }
-  return out;
-}
+// 構文木で見る（文字列・正規表現・テンプレートの中の括弧や引用符に惑わされないため）。
+// middleware 関数の中で、
+// - 入れ子の関数（クッキーのコールバック getAll / setAll など）を除いた return はすべて
+//   res か noSharedCache(...) を返す
+// - 応答の生成（NextResponse.next/redirect/rewrite/json、new Response、new NextResponse）は
+//   すべて noSharedCache(...) の引数として直接書く（変数に入れてから返す抜け道を塞ぐ）
+const ts = require('typescript');
+const sf = ts.createSourceFile(middlewareFile, fs.readFileSync(middlewareFile, 'utf8'), ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+const lineAt = (node) => sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1;
+const isNoSharedCacheCall = (node) =>
+  node && ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === 'noSharedCache';
+const isResponseCreation = (node) =>
+  (ts.isNewExpression(node) && ts.isIdentifier(node.expression) && /^(Next)?Response$/.test(node.expression.text)) ||
+  (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression) &&
+    ts.isIdentifier(node.expression.expression) && node.expression.expression.text === 'NextResponse' &&
+    /^(next|redirect|rewrite|json)$/.test(node.expression.name.text));
+const isFunctionLike = (node) =>
+  ts.isArrowFunction(node) || ts.isFunctionExpression(node) || ts.isFunctionDeclaration(node) || ts.isMethodDeclaration(node);
 
-// 対応する閉じ括弧まで切り出す。文字列は maskStrings() で潰したソースに使う
-function blockEnd(source, openIndex) {
-  const open = source[openIndex];
-  const close = { '{': '}', '(': ')' }[open];
-  let depth = 0;
-  for (let i = openIndex; i < source.length; i++) {
-    if (source[i] === open) depth++;
-    else if (source[i] === close && --depth === 0) return i;
-  }
-  return source.length - 1;
-}
-const maskedMiddleware = maskStrings(middleware);
-const fnStart = maskedMiddleware.search(/export\s+async\s+function\s+middleware/);
-let middlewareBody = '';
-if (fnStart < 0) {
-  violations.push(`${rel(middlewareFile)}: export async function middleware が見つからない（この検査を更新すること）`);
+let middlewareFn = null;
+sf.forEachChild((node) => {
+  if (ts.isFunctionDeclaration(node) && node.name && node.name.text === 'middleware') middlewareFn = node;
+});
+if (!middlewareFn || !middlewareFn.body) {
+  violations.push(`${rel(middlewareFile)}: function middleware が見つからない（この検査を更新すること）`);
 } else {
-  const braceIndex = maskedMiddleware.indexOf('{', maskedMiddleware.indexOf(')', fnStart));
-  middlewareBody = maskedMiddleware.slice(braceIndex, blockEnd(maskedMiddleware, braceIndex) + 1);
-  // createServerClient に渡すクッキーのコールバック（getAll / setAll）の return は応答ではないので外す
-  let idx;
-  while ((idx = middlewareBody.search(/cookies\s*:\s*\{/)) >= 0) {
-    const open = middlewareBody.indexOf('{', idx);
-    middlewareBody = middlewareBody.slice(0, idx) + middlewareBody.slice(blockEnd(middlewareBody, open) + 1);
-  }
-}
-const lineOf = (needle) => maskedMiddleware.slice(0, Math.max(0, maskedMiddleware.indexOf(needle))).split('\n').length;
-for (const m of middlewareBody.matchAll(/\breturn\b\s*([^;]*);/g)) {
-  const value = m[1].trim();
-  if (value === 'res' || value.startsWith('noSharedCache(')) continue;
-  violations.push(`${rel(middlewareFile)}:${lineOf(m[0])}: return ${value || '(値なし)'} が noSharedCache() を通っていない`);
-}
-// 応答を noSharedCache() の外で作っていないか（変数に入れてから返す抜け道を塞ぐ）
-for (const m of middlewareBody.matchAll(/(NextResponse\.(?:next|redirect|rewrite|json)\(|new\s+(?:Next)?Response\()/g)) {
-  const before = middlewareBody.slice(Math.max(0, m.index - 'noSharedCache('.length), m.index);
-  if (before !== 'noSharedCache(') {
-    violations.push(`${rel(middlewareFile)}:${lineOf(m[0])}: ${m[1]}…) を noSharedCache() で包んでいない`);
-  }
+  const visit = (node, nested) => {
+    if (ts.isReturnStatement(node) && !nested) {
+      const e = node.expression;
+      const ok = e && ((ts.isIdentifier(e) && e.text === 'res') || isNoSharedCacheCall(e));
+      if (!ok) {
+        violations.push(`${rel(middlewareFile)}:${lineAt(node)}: return ${e ? e.getText(sf) : '(値なし)'} が noSharedCache() を通っていない`);
+      }
+    }
+    if (isResponseCreation(node) && !(isNoSharedCacheCall(node.parent) && node.parent.arguments[0] === node)) {
+      violations.push(`${rel(middlewareFile)}:${lineAt(node)}: ${node.getText(sf).slice(0, 60)} を noSharedCache() で包んでいない`);
+    }
+    ts.forEachChild(node, (child) => visit(child, nested || isFunctionLike(child)));
+  };
+  ts.forEachChild(middlewareFn.body, (child) => visit(child, isFunctionLike(child)));
 }
 
 // ---- 3. route.ts: クッキーを読むクライアント × 共有キャッシュ ----
