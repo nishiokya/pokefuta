@@ -702,6 +702,73 @@ BEGIN
   END LOOP;
   RESET ROLE;
 
+  -- 18. ぬいぐるみのポケモン名: 配列（1〜3件・各1〜20文字・重複なし）と出どころ（human / model）は対
+  SELECT quality_score_version, quality_scored_at INTO ev, ts FROM public.photo WHERE id = pid;
+  SET LOCAL ROLE photo_scorer;
+  SELECT scoring.apply_photo_scores(v1, now(), jsonb_build_array(jsonb_build_object(
+    'id', pid, 'score', 0.78, 'eligible', true, 'expected_version', ev, 'expected_scored_at', ts,
+    'ai_tags', jsonb_build_object('model', 'scene_attrs/2', 'plush', true,
+      'plush_pokemon', jsonb_build_array('ピカチュウ'), 'plush_pokemon_src', 'human')))) INTO n;
+  IF n <> 1 THEN RAISE EXCEPTION '[18] plush_pokemon 1件 human の更新が % 行', n; END IF;
+  RESET ROLE;
+  SELECT ai_tags INTO tags FROM public.photo WHERE id = pid;
+  IF tags->'plush_pokemon' IS DISTINCT FROM '["ピカチュウ"]'::jsonb
+     OR tags->>'plush_pokemon_src' IS DISTINCT FROM 'human' THEN
+    RAISE EXCEPTION '[18] plush_pokemon が期待と違う: %', tags;
+  END IF;
+  SELECT quality_score_version, quality_scored_at INTO ev, ts FROM public.photo WHERE id = pid;
+  SET LOCAL ROLE photo_scorer;
+  SELECT scoring.apply_photo_scores(v1, now(), jsonb_build_array(jsonb_build_object(
+    'id', pid, 'score', 0.78, 'eligible', true, 'expected_version', ev, 'expected_scored_at', ts,
+    'ai_tags', jsonb_build_object('model', 'scene_attrs/2',
+      'plush_pokemon', jsonb_build_array('ピカチュウ', 'イーブイ', repeat('あ', 20)),
+      'plush_pokemon_src', 'model')))) INTO n;
+  IF n <> 1 THEN RAISE EXCEPTION '[18] plush_pokemon 3件 model の更新が % 行', n; END IF;
+  RESET ROLE;
+  SELECT ai_tags INTO tags FROM public.photo WHERE id = pid;
+  IF jsonb_array_length(tags->'plush_pokemon') <> 3 OR tags->>'plush_pokemon_src' IS DISTINCT FROM 'model' THEN
+    RAISE EXCEPTION '[18] plush_pokemon 3件が期待と違う: %', tags;
+  END IF;
+  SET LOCAL ROLE photo_scorer;
+  FOR attr_value IN SELECT value FROM jsonb_array_elements(jsonb_build_array(
+      jsonb_build_array('a', 'b', 'c', 'd'),                 -- 4件
+      '[]'::jsonb,                                           -- 空配列
+      jsonb_build_array(1),                                  -- 数値要素
+      jsonb_build_array('ピカチュウ', 2),                    -- 文字列に数が混ざる
+      jsonb_build_array(''),                                 -- 空文字
+      jsonb_build_array(repeat('あ', 21)),                   -- 21文字
+      jsonb_build_array('ピカチュウ', 'ピカチュウ'),         -- 重複
+      '"ピカチュウ"'::jsonb, 'null'::jsonb, '{}'::jsonb)) LOOP
+    BEGIN
+      PERFORM scoring.apply_photo_scores(v1, now(), jsonb_build_array(jsonb_build_object(
+        'id', pid, 'score', 0.5, 'eligible', true, 'expected_version', null, 'expected_scored_at', null,
+        'ai_tags', jsonb_build_object('model', 'm', 'plush_pokemon', attr_value, 'plush_pokemon_src', 'human'))));
+      RAISE EXCEPTION '[18] 不正な plush_pokemon = % が通った', attr_value;
+    EXCEPTION WHEN raise_exception THEN IF SQLERRM LIKE '[18]%' THEN RAISE; END IF; END;
+  END LOOP;
+  FOR attr_value IN SELECT value FROM jsonb_array_elements('["ai", "", "Human", 1, true, null, [], {}]'::jsonb) LOOP
+    BEGIN
+      PERFORM scoring.apply_photo_scores(v1, now(), jsonb_build_array(jsonb_build_object(
+        'id', pid, 'score', 0.5, 'eligible', true, 'expected_version', null, 'expected_scored_at', null,
+        'ai_tags', jsonb_build_object('model', 'm', 'plush_pokemon', jsonb_build_array('ピカチュウ'),
+          'plush_pokemon_src', attr_value))));
+      RAISE EXCEPTION '[18] 不正な plush_pokemon_src = % が通った', attr_value;
+    EXCEPTION WHEN raise_exception THEN IF SQLERRM LIKE '[18]%' THEN RAISE; END IF; END;
+  END LOOP;
+  BEGIN  -- src だけ
+    PERFORM scoring.apply_photo_scores(v1, now(), jsonb_build_array(jsonb_build_object(
+      'id', pid, 'score', 0.5, 'eligible', true, 'expected_version', null, 'expected_scored_at', null,
+      'ai_tags', jsonb_build_object('model', 'm', 'plush_pokemon_src', 'human'))));
+    RAISE EXCEPTION '[18] plush_pokemon_src だけが通った';
+  EXCEPTION WHEN raise_exception THEN IF SQLERRM LIKE '[18]%' THEN RAISE; END IF; END;
+  BEGIN  -- plush_pokemon だけ
+    PERFORM scoring.apply_photo_scores(v1, now(), jsonb_build_array(jsonb_build_object(
+      'id', pid, 'score', 0.5, 'eligible', true, 'expected_version', null, 'expected_scored_at', null,
+      'ai_tags', jsonb_build_object('model', 'm', 'plush_pokemon', jsonb_build_array('ピカチュウ')))));
+    RAISE EXCEPTION '[18] plush_pokemon だけが通った';
+  EXCEPTION WHEN raise_exception THEN IF SQLERRM LIKE '[18]%' THEN RAISE; END IF; END;
+  RESET ROLE;
+
   -- 11. anon / authenticated は scoring の関数を呼べない
   SET LOCAL ROLE anon;
   BEGIN
