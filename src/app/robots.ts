@@ -13,9 +13,21 @@ const commonDisallow = [
   '/visits',         // 個人の訪問記録（認証が必要）
 ];
 
-// AI の学習用クローラーには写真の個別ページ（/p/）を読ませない。
-// 2026-11-23 17:30〜18:30 JST に GPTBot と ClaudeBot が /p/ を約6,000回（2,518ページ）読み、
+// 公開スタンプ帳（/users/）と写真の個別ページ（/p/）は検索エンジンにも読ませない。
+// どちらも1ページごとに Supabase を毎回読む（非公開に戻した訪問をすぐ消すためキャッシュしない）。
+// 2026-11-28・29 の Amplify アクセスログでは Googlebot・bingbot が /users/ を1日 約440回、
+// /p/ を 約135〜195回読んでいた一方、検索からの来訪は /users/ が1日1〜3件、/p/ が4〜10件だった。
+// 検索流入は図鑑（data.pokefuta.com）とマンホールのページが担う。
+// /users/ に人が来るのは本人が SNS に貼ったときなので、プレビュー用のボットは下で別に許可する。
+const searchHiddenPaths = ['/users/', '/p/'];
+
+// SNS のリンクプレビュー（カード画像）を作るボット。robots.txt に従うものがあるので、
+// /users/・/p/ を読めるようにしておく（OGP 画像は /users/[id]/opengraph-image）。
+const linkPreviewBots = ['Twitterbot', 'facebookexternalhit', 'Slackbot', 'Discordbot'];
+
+// AI の学習用クローラー。2026-11-23 17:30〜18:30 JST に GPTBot と ClaudeBot が /p/ を約6,000回（2,518ページ）読み、
 // 1ページあたり Supabase へ4〜5本のリクエストが出て Egress が跳ねた。
+// 今は '*' と同じ扱いだが、'*' 側の禁止を緩めてもこちらは戻らないよう別に置いておく。
 // robots.txt では UA ごとのグループがあると '*' のグループは使われないので、共通の禁止もここに並べる。
 // 検索用の OAI-SearchBot・Claude-SearchBot、ユーザー操作の ChatGPT-User・Claude-User は対象外。
 // 2026-11-25・28 の Amplify アクセスログでは Amazonbot がサーバーまで届いたリクエストの大半が /p/ だった
@@ -47,12 +59,17 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: '*',
         allow: '/',
+        disallow: [...commonDisallow, ...searchHiddenPaths],
+      },
+      {
+        userAgent: linkPreviewBots,
+        allow: '/',
         disallow: commonDisallow,
       },
       {
         userAgent: aiTrainingCrawlers,
         allow: '/',
-        disallow: [...commonDisallow, '/p/'],
+        disallow: [...commonDisallow, ...searchHiddenPaths],
       },
       {
         userAgent: blockedCrawlers,
