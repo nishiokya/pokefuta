@@ -4,8 +4,19 @@ import type { NextRequest } from 'next/server';
 import { authCookieOptions } from '@/lib/supabase/cookies';
 import { DESIGN_MANHOLE_SUBMISSION_SUSPENDED } from '@/lib/design-manhole-submission-status';
 
+// ミドルウェアはトークン更新のついでに Set-Cookie を書く。その応答が共有キャッシュに
+// 載ると、同じ URL を開いた別人にログイン状態が渡る（2026-11-01、投稿が別人名義で保存された）。
+// ここを通る応答は必ず private, no-store にする。ページ側も force-dynamic にしてある
+// （src/app/upload/layout.tsx・src/app/design-manholes/new/layout.tsx）。
+const NO_SHARED_CACHE = 'private, no-store';
+
+function noSharedCache<T extends NextResponse>(res: T): T {
+  res.headers.set('Cache-Control', NO_SHARED_CACHE);
+  return res;
+}
+
 export async function middleware(req: NextRequest) {
-  const res = NextResponse.next();
+  const res = noSharedCache(NextResponse.next());
 
   // Supabase環境変数が設定されていない場合は認証チェックをスキップ
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
@@ -54,7 +65,7 @@ export async function middleware(req: NextRequest) {
       if (req.nextUrl.searchParams.get('from') === 'data') {
         redirectUrl.searchParams.set('from', 'data');
       }
-      return NextResponse.redirect(redirectUrl);
+      return noSharedCache(NextResponse.redirect(redirectUrl));
     }
 
     return res;
