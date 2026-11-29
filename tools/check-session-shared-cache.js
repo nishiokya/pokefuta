@@ -84,22 +84,40 @@ const resDefinition = middleware.match(/const\s+res\s*=\s*([^;]+);/);
 if (!resDefinition || !/^noSharedCache\(\s*NextResponse\.next\(\)\s*\)$/.test(resDefinition[1].trim())) {
   violations.push(`${rel(middlewareFile)}: const res は noSharedCache(NextResponse.next()) にする`);
 }
-const middlewareBody = middleware.slice(middleware.search(/export\s+async\s+function\s+middleware/));
-for (const m of middlewareBody.matchAll(/\breturn\s+([^;]+);/g)) {
+// 対応する閉じ括弧まで切り出す（文字列の中の括弧は stripComments 後のソースでは稀なので考えない）
+function blockEnd(source, openIndex) {
+  const open = source[openIndex];
+  const close = { '{': '}', '(': ')' }[open];
+  let depth = 0;
+  for (let i = openIndex; i < source.length; i++) {
+    if (source[i] === open) depth++;
+    else if (source[i] === close && --depth === 0) return i;
+  }
+  return source.length - 1;
+}
+const fnStart = middleware.search(/export\s+async\s+function\s+middleware/);
+let middlewareBody = '';
+if (fnStart >= 0) {
+  const braceIndex = middleware.indexOf('{', middleware.indexOf(')', fnStart));
+  middlewareBody = middleware.slice(braceIndex, blockEnd(middleware, braceIndex) + 1);
+  // createServerClient に渡すクッキーのコールバック（getAll / setAll）の return は応答ではないので外す
+  let idx;
+  while ((idx = middlewareBody.search(/cookies\s*:\s*\{/)) >= 0) {
+    const open = middlewareBody.indexOf('{', idx);
+    middlewareBody = middlewareBody.slice(0, idx) + middlewareBody.slice(blockEnd(middlewareBody, open) + 1);
+  }
+}
+const lineOf = (needle) => middleware.slice(0, Math.max(0, middleware.indexOf(needle))).split('\n').length;
+for (const m of middlewareBody.matchAll(/\breturn\b\s*([^;]*);/g)) {
   const value = m[1].trim();
   if (value === 'res' || value.startsWith('noSharedCache(')) continue;
-  // クッキーのコールバック（getAll など）の return は応答ではない。応答らしいもの
-  // （NextResponse を含む式、または res 以外の裸の変数）だけを見る
-  if (!/NextResponse/.test(value) && !/^[A-Za-z_$][\w$]*$/.test(value)) continue;
-  const line = middleware.slice(0, middleware.indexOf(m[0])).split('\n').length;
-  violations.push(`${rel(middlewareFile)}:${line}: return ${value} が noSharedCache() を通っていない`);
+  violations.push(`${rel(middlewareFile)}:${lineOf(m[0])}: return ${value || '(値なし)'} が noSharedCache() を通っていない`);
 }
-// NextResponse を noSharedCache() の外で作っていないか（変数に入れてから返す抜け道を塞ぐ）
-for (const m of middlewareBody.matchAll(/NextResponse\.(next|redirect|rewrite|json)\(/g)) {
+// 応答を noSharedCache() の外で作っていないか（変数に入れてから返す抜け道を塞ぐ）
+for (const m of middlewareBody.matchAll(/(NextResponse\.(?:next|redirect|rewrite|json)\(|new\s+(?:Next)?Response\()/g)) {
   const before = middlewareBody.slice(Math.max(0, m.index - 'noSharedCache('.length), m.index);
   if (before !== 'noSharedCache(') {
-    const line = middleware.slice(0, middleware.indexOf(middlewareBody) + m.index).split('\n').length;
-    violations.push(`${rel(middlewareFile)}:${line}: NextResponse.${m[1]}() を noSharedCache() で包んでいない`);
+    violations.push(`${rel(middlewareFile)}:${lineOf(m[0])}: ${m[1]}…) を noSharedCache() で包んでいない`);
   }
 }
 
@@ -121,18 +139,27 @@ function handlerBodies(source) {
   return out;
 }
 
+// 共有キャッシュの文字列が、すべて決まった条件の直後（三項演算子の「偽」側／「真」側）にあるか。
+// 安全な分岐が1か所あるだけでなく、**どの** public / s-maxage もその条件の下にあることを見る。
+const everyLiteralGuardedBy = (source, guard) =>
+  sharedCacheLiterals(source).every((m) => guard.test(source.slice(Math.max(0, m.index - 400), m.index)));
+
 // 許可リスト: クッキーを読んだ応答を private にしていることを確かめたもの。
 // ファイルを丸ごと素通しにせず、安全の根拠になっている形がまだあるかを毎回確かめる。
 const ROUTE_ALLOWLIST = {
   'src/app/api/visits/route.ts': {
     reason: '認証クッキー付きのリクエストは hasSupabaseAuthCookie() で private, no-store。public はクッキー無しのときだけ',
-    check: (s) =>
-      /hasSupabaseAuthCookie\(\)\s*\?\s*['"]private,\s*no-store['"]/.test(s.replace(/viewerUserId\s*\|\|\s*/g, '')),
+    // `… || hasSupabaseAuthCookie() ? 'private, no-store' : <ここ>`（文をまたがない）
+    check: (s) => everyLiteralGuardedBy(
+      s,
+      /hasSupabaseAuthCookie\(\)\s*\?\s*['"]private,\s*no-store['"]\s*:[^;]*$/
+    ),
   },
   'src/app/api/photo/[id]/avatar/route.ts': {
     reason: '公開写真は createAnonClient() で引いて public。クッキーを読んだときは private',
-    check: (s) => /createAnonClient\(\)/.test(s) && /['"`]private,/.test(s) &&
-      /readCookies|createRouteHandlerClient[\s\S]*private/.test(s),
+    // `isPublic && !readCookies ? <ここ> : private`
+    check: (s) => /createAnonClient\(\)/.test(s) &&
+      everyLiteralGuardedBy(s, /isPublic\s*&&\s*!readCookies\s*\?\s*$/),
   },
   'src/app/api/design-manholes/route.ts': {
     reason: 'クッキーを読むのは POST だけ。GET は createAnonClient()。POST の public は R2 に置くオブジェクトの cacheControl',
