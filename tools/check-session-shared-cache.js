@@ -84,7 +84,27 @@ const resDefinition = middleware.match(/const\s+res\s*=\s*([^;]+);/);
 if (!resDefinition || !/^noSharedCache\(\s*NextResponse\.next\(\)\s*\)$/.test(resDefinition[1].trim())) {
   violations.push(`${rel(middlewareFile)}: const res は noSharedCache(NextResponse.next()) にする`);
 }
-// 対応する閉じ括弧まで切り出す（文字列の中の括弧は stripComments 後のソースでは稀なので考えない）
+// 文字列・テンプレートリテラルの中身を同じ長さの空白に潰す（位置は保つ）。
+// 中身の `}` や `return` を構文と取り違えないため。テンプレートの ${…} も中身ごと潰す
+// （ミドルウェアの応答を ${} の中で作ることは無い前提）。
+function maskStrings(source) {
+  let out = '';
+  let quote = null;
+  for (let i = 0; i < source.length; i++) {
+    const ch = source[i];
+    if (quote) {
+      if (ch === '\\') { out += '  '; i++; continue; }
+      if (ch === quote) { quote = null; out += ch; continue; }
+      out += ch === '\n' ? '\n' : ' ';
+      continue;
+    }
+    if (ch === '"' || ch === "'" || ch === '`') quote = ch;
+    out += ch;
+  }
+  return out;
+}
+
+// 対応する閉じ括弧まで切り出す。文字列は maskStrings() で潰したソースに使う
 function blockEnd(source, openIndex) {
   const open = source[openIndex];
   const close = { '{': '}', '(': ')' }[open];
@@ -95,11 +115,14 @@ function blockEnd(source, openIndex) {
   }
   return source.length - 1;
 }
-const fnStart = middleware.search(/export\s+async\s+function\s+middleware/);
+const maskedMiddleware = maskStrings(middleware);
+const fnStart = maskedMiddleware.search(/export\s+async\s+function\s+middleware/);
 let middlewareBody = '';
-if (fnStart >= 0) {
-  const braceIndex = middleware.indexOf('{', middleware.indexOf(')', fnStart));
-  middlewareBody = middleware.slice(braceIndex, blockEnd(middleware, braceIndex) + 1);
+if (fnStart < 0) {
+  violations.push(`${rel(middlewareFile)}: export async function middleware が見つからない（この検査を更新すること）`);
+} else {
+  const braceIndex = maskedMiddleware.indexOf('{', maskedMiddleware.indexOf(')', fnStart));
+  middlewareBody = maskedMiddleware.slice(braceIndex, blockEnd(maskedMiddleware, braceIndex) + 1);
   // createServerClient に渡すクッキーのコールバック（getAll / setAll）の return は応答ではないので外す
   let idx;
   while ((idx = middlewareBody.search(/cookies\s*:\s*\{/)) >= 0) {
@@ -107,7 +130,7 @@ if (fnStart >= 0) {
     middlewareBody = middlewareBody.slice(0, idx) + middlewareBody.slice(blockEnd(middlewareBody, open) + 1);
   }
 }
-const lineOf = (needle) => middleware.slice(0, Math.max(0, middleware.indexOf(needle))).split('\n').length;
+const lineOf = (needle) => maskedMiddleware.slice(0, Math.max(0, maskedMiddleware.indexOf(needle))).split('\n').length;
 for (const m of middlewareBody.matchAll(/\breturn\b\s*([^;]*);/g)) {
   const value = m[1].trim();
   if (value === 'res' || value.startsWith('noSharedCache(')) continue;
