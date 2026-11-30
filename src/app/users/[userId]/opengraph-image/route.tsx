@@ -7,9 +7,8 @@ import { deriveSmallKey, storage } from '@/lib/storage';
 import {
   FALLBACK_INSTALLED_PREFECTURE_COUNT,
   getProgressClient,
-  loadPublicUserPrefectureProgress,
 } from '@/lib/user-prefecture-progress';
-import { PublicVisit, loadPublicUserVisits } from '@/lib/user-public-visits';
+import { PublicVisit, loadPublicUserProgressFor, loadPublicUserVisits } from '@/lib/user-public-visits';
 import { SITE_NAME } from '@/lib/constants';
 import { badgeRank, lidImageUrl } from '@/lib/badge-catalog';
 import { fetchManholeSnapshot } from '@/lib/manhole-snapshot';
@@ -283,7 +282,7 @@ export async function GET(request: Request, { params }: RouteContext) {
     }
 
     const [progress, fontData, snapshot, representatives, regularBadges] = await timed(timings, 'stage1', Promise.all([
-      timed(timings, 'progress', loadPublicUserPrefectureProgress(params.userId).catch(() => null)),
+      timed(timings, 'progress', loadPublicUserProgressFor(visitsData).catch(() => null)),
       timed(timings, 'font', loadNotoSansCjk()),
       // ステッカーの判定に蓋のテーマ（hashtags）が要る。スナップショットは1時間キャッシュされる
       timed(timings, 'snapshot', fetchManholeSnapshot().catch(() => null)),

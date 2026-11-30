@@ -3,7 +3,11 @@ import { cache } from 'react';
 import {
   FALLBACK_DISPLAY_NAME,
   getPublicLiveClient,
+  loadPublicUserPrefectureProgress,
+  loadPublicUserPrefectureProgressFromVisits,
   type PublicProfileRow,
+  type PublicUserPrefectureProgress,
+  type VisitProgressRow,
 } from '@/lib/user-prefecture-progress';
 import { loadPublicVisitStats } from '@/lib/public-visit-stats';
 
@@ -43,6 +47,11 @@ export type PublicUserVisits = {
   prefectureCount: number;
   visits: PublicVisit[];
   isTruncated: boolean;
+  /**
+   * 公開訪問を全件読めたとき（VISIT_LIMIT 未満）だけ入る、進み具合の集計用の行。
+   * loadPublicUserProgressFor() がこれを使い、同じ訪問をもう一度読まない。
+   */
+  progressRows: VisitProgressRow[] | null;
 };
 
 /** public_user_visit_card の行。ビューは平坦なので埋め込みの配列/オブジェクト分岐が要らない */
@@ -58,6 +67,7 @@ type VisitPublicRow = {
   manhole_pokemons: string[] | null;
   latest_photo_id: string | null;
   latest_photo_is_landscape: boolean | null;
+  latest_photo_created_at: string | null;
   latest_photo_ai_tags: unknown;
 };
 
@@ -102,7 +112,7 @@ async function loadPublicUserVisitsImpl(userId: string): Promise<PublicUserVisit
       .select(
         'id, manhole_id, shot_at, comment, created_at,' +
         ' manhole_title, manhole_prefecture, manhole_municipality, manhole_pokemons,' +
-        ' latest_photo_id, latest_photo_is_landscape, latest_photo_ai_tags'
+        ' latest_photo_id, latest_photo_is_landscape, latest_photo_created_at, latest_photo_ai_tags'
       )
       .eq('public_user_id', trimmedUserId)
       .order('shot_at', { ascending: false })
@@ -153,6 +163,19 @@ async function loadPublicUserVisitsImpl(userId: string): Promise<PublicUserVisit
     prefectureCount: stats.prefectureCount,
     visits: publicVisits,
     isTruncated: totalVisits > publicVisits.length,
+    // 件数（count）ではなく、実際に返った行数で「全件読めたか」を決める。
+    // 上限ちょうどのときは501件目があるかもしれないので、読み直す側に回す
+    progressRows: visitRows.length < VISIT_LIMIT
+      ? visitRows.map((visit) => ({
+          manhole_id: visit.manhole_id,
+          shot_at: visit.shot_at,
+          created_at: visit.created_at,
+          manhole_prefecture: visit.manhole_prefecture,
+          latest_photo_id: visit.latest_photo_id,
+          latest_photo_is_landscape: visit.latest_photo_is_landscape,
+          latest_photo_created_at: visit.latest_photo_created_at,
+        }))
+      : null,
   };
 }
 
@@ -181,3 +204,19 @@ async function loadPublicAvatarPhotoId(
 }
 
 export const loadPublicUserVisits = cache(loadPublicUserVisitsImpl);
+
+/**
+ * 公開スタンプ帳の進み具合（都道府県・ポケモンの集計）。
+ *
+ * 以前はカード一覧（最大500件）を読んだあと、集計のために同じビューを全件もう一度読んでいた。
+ * 2026-11-28 の edge_logs で1日 約1,800回 × 47KB あり、Supabase の Egress の1割ほどを占めていた。
+ * 一覧で全件読めた人（公開訪問が500件未満）はその行を使い、読み直すのは500件以上の人だけにする。
+ * どちらも live 側（キャッシュしない）で読んだ行なので、非公開に戻した訪問はすぐ消えるまま。
+ */
+export function loadPublicUserProgressFor(
+  data: PublicUserVisits
+): Promise<PublicUserPrefectureProgress | null> {
+  return data.progressRows
+    ? loadPublicUserPrefectureProgressFromVisits(data.userId, data.progressRows)
+    : loadPublicUserPrefectureProgress(data.userId);
+}
