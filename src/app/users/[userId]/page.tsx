@@ -35,11 +35,8 @@ import UserRegularBadge from '@/components/users/UserRegularBadge';
 import UserAvatar from '@/components/users/UserAvatar';
 import HeroStat, { rankRing } from '@/components/users/HeroStat';
 import TitleProgressStat from '@/components/users/TitleProgressStat';
-import {
-  FALLBACK_INSTALLED_PREFECTURE_COUNT,
-  loadPublicUserPrefectureProgress,
-} from '@/lib/user-prefecture-progress';
-import { PublicVisit, loadPublicUserVisits } from '@/lib/user-public-visits';
+import { FALLBACK_INSTALLED_PREFECTURE_COUNT } from '@/lib/user-prefecture-progress';
+import { PublicVisit, loadPublicUserProgressFor, loadPublicUserVisits } from '@/lib/user-public-visits';
 import { DEX_MAP_URL } from '@/lib/prefectureSlug';
 
 type PageProps = {
@@ -140,9 +137,13 @@ function groupVisitsByPrefecture(visits: PublicVisit[]): PrefectureGroup[] {
 }
 
 export default async function UserVisitsPage({ params }: PageProps) {
+  const visitsPromise = loadPublicUserVisits(params.userId);
   const [data, progress, snapshot, representatives, designManholeCount, plushCount, snowCount] = await Promise.all([
-    loadPublicUserVisits(params.userId),
-    loadPublicUserPrefectureProgress(params.userId).catch(() => null),
+    visitsPromise,
+    // 一覧で読んだ訪問を集計にも使う（src/lib/user-public-visits.ts の loadPublicUserProgressFor）
+    visitsPromise
+      .then((visits) => (visits ? loadPublicUserProgressFor(visits) : null))
+      .catch(() => null),
     // ステッカーの判定に蓋のテーマ（hashtags）が要る。スナップショットは1時間キャッシュされる
     fetchManholeSnapshot().catch(() => null),
     fetchPokemonRepresentatives(),

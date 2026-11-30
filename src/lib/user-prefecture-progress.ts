@@ -72,7 +72,7 @@ type ManholeProgressRow = {
 };
 
 /** public_user_visit_card の行（ビューは平坦なので埋め込みの配列/オブジェクト分岐が要らない） */
-type VisitProgressRow = {
+export type VisitProgressRow = {
   manhole_id: number | null;
   shot_at: string | null;
   created_at: string | null;
@@ -239,6 +239,31 @@ async function loadManholeCatalog(
   return (data || []) as ManholeProgressRow[];
 }
 
+async function loadVisitProgressRows(
+  liveClient: SupabaseClient<Database>,
+  userId: string,
+  onlyPrefecture?: string
+): Promise<VisitProgressRow[]> {
+  let visitsQuery = liveClient
+    .from('public_user_visit_card')
+    .select(
+      'manhole_id, shot_at, created_at, manhole_prefecture,' +
+      ' latest_photo_id, latest_photo_created_at, latest_photo_is_landscape'
+    )
+    .eq('public_user_id', userId)
+    .not('manhole_id', 'is', null);
+  if (onlyPrefecture !== undefined) {
+    // 県別のページ・OGP はその県しか見せないので、全県の訪問を読まない。
+    // 県ごとの集計は訪問の manhole_prefecture で分けているので、その県の数字は全件で読んだときと同じ
+    visitsQuery = visitsQuery.eq('manhole_prefecture', onlyPrefecture);
+  }
+  const { data, error } = await visitsQuery;
+  if (error) {
+    throw new Error(error.message);
+  }
+  return (data || []) as unknown as VisitProgressRow[];
+}
+
 /**
  * onlyPrefecture を渡すと、訪問カードをその県（`manhole_prefecture`）だけに絞って読む。
  * そのときの戻り値は**その県の数字だけが正しい**（ほかの県の visited・制覇数・図鑑の数は数えていない）。
@@ -246,7 +271,8 @@ async function loadManholeCatalog(
  */
 async function loadPublicUserPrefectureProgressImpl(
   userId: string,
-  onlyPrefecture?: string
+  onlyPrefecture?: string,
+  prefetchedVisits?: VisitProgressRow[]
 ): Promise<PublicUserPrefectureProgress | null> {
   // プロフィールと訪問は常に取り直し、カタログだけキャッシュに載せる
   const liveClient = getPublicLiveClient();
@@ -315,27 +341,14 @@ async function loadPublicUserPrefectureProgressImpl(
   // 公開IDで直接引く。auth_uid は使わない（ビューの内側で結合に使われるだけ）。
   // 最新写真が要るのでカード用ビュー。集計だけなら base を使うこと。
   // 非公開に戻した訪問が残らないよう live 側で取る（キャッシュしない）。
-  let visitsQuery = liveClient
-    .from('public_user_visit_card')
-    .select(
-      'manhole_id, shot_at, created_at, manhole_prefecture,' +
-      ' latest_photo_id, latest_photo_created_at, latest_photo_is_landscape'
-    )
-    .eq('public_user_id', trimmedUserId)
-    .not('manhole_id', 'is', null);
-  if (onlyPrefecture !== undefined) {
-    // 県別のページ・OGP はその県しか見せないので、全県の訪問を読まない。
-    // 県ごとの集計は訪問の manhole_prefecture で分けているので、その県の数字は全件で読んだときと同じ
-    visitsQuery = visitsQuery.eq('manhole_prefecture', onlyPrefecture);
-  }
-  const { data: visits, error: visitsError } = await visitsQuery;
-
-  if (visitsError) {
-    throw new Error(visitsError.message);
-  }
+  const visits = prefetchedVisits
+    // 呼び出し元が同じビューを全件読んでいるときはそれを使う（公開スタンプ帳で同じ訪問を2回読んでいた）。
+    // 呼び出し元も live 側で読んだ行なので、非公開に戻した訪問が残らないことは変わらない
+    ? prefetchedVisits.filter((visit) => visit.manhole_id !== null)
+    : await loadVisitProgressRows(liveClient, trimmedUserId, onlyPrefecture);
 
   // 県で絞ったときは、その県の訪問が0件でも「0枚訪問」の県として返す（下の集計に進む）
-  if (onlyPrefecture === undefined && (!visits || visits.length === 0)) {
+  if (onlyPrefecture === undefined && visits.length === 0) {
     return {
       userId: trimmedUserId,
       displayName,
@@ -354,7 +367,7 @@ async function loadPublicUserPrefectureProgressImpl(
   // 制覇日の算出用: そのマンホールを「初めて」訪れた時刻
   const firstVisitTimeByManhole = new Map<number, number>();
 
-  ((visits || []) as unknown as VisitProgressRow[]).forEach((visit) => {
+  visits.forEach((visit) => {
     if (typeof visit.manhole_id !== 'number') return;
     const prefecture = visit.manhole_prefecture || UNKNOWN_PREFECTURE;
     const ids = visitedIdsByPrefecture.get(prefecture) || new Set<number>();
@@ -480,6 +493,17 @@ async function loadPublicUserPrefectureProgressImpl(
 export const loadPublicUserPrefectureProgress = cache(
   (userId: string) => loadPublicUserPrefectureProgressImpl(userId)
 );
+
+/**
+ * 公開訪問をすでに全件読んでいるとき用（loadPublicUserVisits の progressRows）。
+ * 訪問ビューを読み直さず、プロフィールとカタログだけ読む。
+ */
+export function loadPublicUserPrefectureProgressFromVisits(
+  userId: string,
+  visits: VisitProgressRow[]
+): Promise<PublicUserPrefectureProgress | null> {
+  return loadPublicUserPrefectureProgressImpl(userId, undefined, visits);
+}
 
 export type PublicUserPrefectureBadge = {
   userId: string;
