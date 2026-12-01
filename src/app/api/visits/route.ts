@@ -60,6 +60,21 @@ async function loadLatestManholeComments(
 }
 
 /**
+ * カードの先頭は場所の代表として使われるため、蓋写真を風景より優先する。
+ * 風景しかない投稿は残し、呼び出し側で分類ラベルを表示する。同じ種類の中では新しい順。
+ */
+function sortVisitPhotos<T extends { is_landscape?: boolean | null; created_at?: string | null; id: unknown }>(photos: T[]): T[] {
+  return [...photos].sort((a, b) => {
+    if (Boolean(a.is_landscape) !== Boolean(b.is_landscape)) {
+      return a.is_landscape ? 1 : -1;
+    }
+    const createdDiff = Date.parse(b.created_at || '') - Date.parse(a.created_at || '');
+    if (Number.isFinite(createdDiff) && createdDiff !== 0) return createdDiff;
+    return String(b.id).localeCompare(String(a.id));
+  });
+}
+
+/**
  * @swagger
  * /api/visits:
  *   get:
@@ -254,6 +269,45 @@ export async function GET(request: NextRequest) {
       }, {
         headers: {
           // 通常の形と同じ規則（下の Cache-Control の説明を参照）
+          'Cache-Control': viewerUserId || hasSupabaseAuthCookie()
+            ? 'private, no-store'
+            : 'public, s-maxage=60, stale-while-revalidate=300',
+        },
+      });
+    }
+
+    // `view=stamps`: 訪問ごとに id・蓋・撮影日時と写真の id だけを返す軽い形。
+    // 「近く」は自分の訪問を蓋ごとに1件選んでサムネを出すだけだが、以前は写真・AI タグ・蓋の情報に
+    // いいね・コメント数まで付けて全件（limit=10000）読んでいた（2026-11-29 のアクセスログで1日 約170回）。
+    // 対象（ログイン中は自分の訪問、未ログインは公開訪問）・写真の並び・Cache-Control の規則は通常の形と同じ。
+    if (searchParams.get('view') === 'stamps') {
+      const stampSelect = `id, manhole_id, shot_at, ${photoEmbed} (id, is_landscape, created_at)`;
+      const stampQuery = viewerUserId
+        ? supabase.from('visit').select(stampSelect).eq('user_id', viewerUserId)
+        : supabase.from('visit').select(stampSelect).eq('is_public', true);
+      const { data: stampRows, error: stampError } = await stampQuery
+        .order(orderBy, { ascending: false })
+        .range(offset, offset + limit - 1);
+      if (stampError) {
+        console.error('Error fetching visit stamps:', stampError);
+        return NextResponse.json({ success: false, error: 'Failed to fetch visits' }, { status: 500 });
+      }
+      return NextResponse.json({
+        success: true,
+        authenticated: Boolean(viewerUserId),
+        visits: (stampRows || []).map((row: any) => ({
+          id: row.id,
+          manhole_id: row.manhole_id,
+          shot_at: row.shot_at,
+          photos: sortVisitPhotos(Array.isArray(row.photos) ? row.photos : []).map((photo: any) => ({
+            id: photo.id,
+            is_landscape: photo.is_landscape,
+            url: `/api/photo/${photo.id}`,
+            thumbnail_url: `/api/photo/${photo.id}?size=small`,
+          })),
+        })),
+      }, {
+        headers: {
           'Cache-Control': viewerUserId || hasSupabaseAuthCookie()
             ? 'private, no-store'
             : 'public, s-maxage=60, stale-while-revalidate=300',
@@ -478,18 +532,7 @@ export async function GET(request: NextRequest) {
     const ownVisitNotes = viewerUserId ? await loadOwnVisitNotes(supabase, visitIds) : null;
 
     const processedVisits = (visits || []).map(visit => {
-      // カードの先頭は場所の代表として使われるため、蓋写真を風景より優先する。
-      // 風景しかない投稿は残し、呼び出し側で分類ラベルを表示する。
-      const photos = Array.isArray(visit.photos)
-        ? [...visit.photos].sort((a: any, b: any) => {
-            if (Boolean(a.is_landscape) !== Boolean(b.is_landscape)) {
-              return a.is_landscape ? 1 : -1;
-            }
-            const createdDiff = Date.parse(b.created_at || '') - Date.parse(a.created_at || '');
-            if (Number.isFinite(createdDiff) && createdDiff !== 0) return createdDiff;
-            return String(b.id).localeCompare(String(a.id));
-          })
-        : [];
+      const photos = Array.isArray(visit.photos) ? sortVisitPhotos(visit.photos) : [];
       const likeInfo = likesMap.get(visit.id) || { count: 0, isLiked: false };
       const commentCount = commentsMap.get(visit.id) || 0;
       const manholeCommentCount = typeof visit.manhole_id === 'number'

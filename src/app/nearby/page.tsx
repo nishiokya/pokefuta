@@ -150,7 +150,8 @@ export default function NearbyPage() {
         const { data: { session } } = await supabase.auth.getSession();
         if (!session?.user) return byManholeId;
 
-        const response = await fetch('/api/visits?limit=10000');
+        // 蓋ごとの訪問とサムネだけ要るので、写真の id までの軽い形で読む（/api/visits の view=stamps）
+        const response = await fetch('/api/visits?view=stamps&limit=10000');
         if (!response.ok) return byManholeId;
         const data = await response.json();
         if (!data.success || !Array.isArray(data.visits)) return byManholeId;
