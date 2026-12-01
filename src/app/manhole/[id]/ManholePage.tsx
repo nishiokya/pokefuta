@@ -509,7 +509,8 @@ export default function ManholeDetailPage({ initial = null }: { initial?: Manhol
 
   const loadPrefectureVisited = async (prefecture: string, total: number) => {
     try {
-      const res = await fetch('/api/visits?limit=1000');
+      // 蓋の id と県だけの軽い形で、その県の訪問だけ読む（/api/visits の view=manhole_ids）
+      const res = await fetch(`/api/visits?view=manhole_ids&prefecture=${encodeURIComponent(prefecture)}&limit=1000`);
       if (!res.ok) return;
       const data = await res.json();
       const visits: Array<{ manhole?: { prefecture?: string; id?: number } }> = Array.isArray(data.visits)

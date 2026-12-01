@@ -225,6 +225,42 @@ export async function GET(request: NextRequest) {
     const { data: { session } } = await supabase.auth.getSession();
     const viewerUserId = session?.user?.id ?? null;
 
+    // `view=manhole_ids`: どの蓋を訪れたかだけを返す軽い形。
+    // マンホール詳細の「この県で何枚」は、以前は自分の訪問を写真・AI タグごと最大1000件読んでいた
+    // （2026-11-29 のアクセスログで1日 約220回）。蓋の id と県だけなら応答は数十分の1になる。
+    // 対象（ログイン中は自分の訪問、未ログインは公開訪問）と県の絞り込みは通常の形と同じ。
+    if (searchParams.get('view') === 'manhole_ids') {
+      let idsQuery = viewerUserId
+        ? supabase.from('visit').select(`manhole_id, ${manholeEmbed} (id, prefecture)`).eq('user_id', viewerUserId)
+        : supabase.from('visit').select(`manhole_id, ${manholeEmbed} (id, prefecture)`).eq('is_public', true);
+      idsQuery = idsQuery.not('manhole_id', 'is', null);
+      if (prefecture) {
+        idsQuery = idsQuery.eq('manhole.prefecture', prefecture);
+      }
+      const { data: idRows, error: idsError } = await idsQuery
+        .order(orderBy, { ascending: false })
+        .range(offset, offset + limit - 1);
+      if (idsError) {
+        console.error('Error fetching visited manhole ids:', idsError);
+        return NextResponse.json({ success: false, error: 'Failed to fetch visits' }, { status: 500 });
+      }
+      return NextResponse.json({
+        success: true,
+        authenticated: Boolean(viewerUserId),
+        visits: (idRows || []).map((row: any) => ({
+          manhole_id: row.manhole_id,
+          manhole: row.manhole ? { id: row.manhole.id, prefecture: row.manhole.prefecture } : null,
+        })),
+      }, {
+        headers: {
+          // 通常の形と同じ規則（下の Cache-Control の説明を参照）
+          'Cache-Control': viewerUserId || hasSupabaseAuthCookie()
+            ? 'private, no-store'
+            : 'public, s-maxage=60, stale-while-revalidate=300',
+        },
+      });
+    }
+
     // 総数は数えない。以前は with_location のときだけ count: 'exact' で数えていたが、
     // 公開訪問が1万件近くになり、写真との結合ごと数えるのが重くなった。CDN のキャッシュが
     // 切れた直後の1回が statement timeout（anon は約3秒）で 500 になり、トップのフィードが
@@ -261,8 +297,6 @@ export async function GET(request: NextRequest) {
             id,
             is_landscape,
             ai_tags,
-            storage_key,
-            content_type,
             file_size,
             width,
             height,
@@ -296,8 +330,6 @@ export async function GET(request: NextRequest) {
             id,
             is_landscape,
             ai_tags,
-            storage_key,
-            content_type,
             file_size,
             width,
             height,
@@ -484,8 +516,6 @@ export async function GET(request: NextRequest) {
           id: photo.id,
           is_landscape: photo.is_landscape,
           ai_tags: photo.ai_tags ?? null,
-          storage_key: photo.storage_key,
-          content_type: photo.content_type,
           file_size: photo.file_size,
           width: photo.width,
           height: photo.height,
