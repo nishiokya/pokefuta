@@ -5,6 +5,7 @@ import { Check, Sparkles } from 'lucide-react';
 import { pokefutaEvents, type VisitTipSurface } from '@/lib/analytics/gtag';
 import SuggestionChips from '@/components/comments/SuggestionChips';
 import { VISIT_COMMENT_MAX_LENGTH } from '@/lib/visit-tip';
+import { invalidateOwnVisits } from '@/lib/own-visits-cache';
 
 interface Props {
   visitId: string;
@@ -57,6 +58,7 @@ export default function NextVisitorTipForm({
     setSaving(true);
     setError(null);
     try {
+      invalidateOwnVisits();
       const response = await fetch(`/api/visits/${visitId}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },

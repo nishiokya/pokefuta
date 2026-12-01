@@ -1,3 +1,5 @@
+import { invalidateOwnVisits } from '@/lib/own-visits-cache';
+
 /**
  * 訪問記録の公開/非公開切り替え。
  * マンホール詳細（ManholePage）と スタンプ帳の「旅の記録」（/visits/trip）の両方から使う。
@@ -9,6 +11,7 @@ export async function updateVisitVisibility(
   isPublic: boolean
 ): Promise<boolean> {
   try {
+    invalidateOwnVisits();
     const res = await fetch(`/api/visits/${visitId}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
@@ -33,6 +36,7 @@ export async function updateVisitVisibility(
  */
 export async function publishAllPrivateVisits(): Promise<number | null> {
   try {
+    invalidateOwnVisits();
     const res = await fetch('/api/visits/publish-all', { method: 'POST' });
     if (!res.ok) return null;
     const data = await res.json();

@@ -7,6 +7,7 @@ import PosterAvatar from '@/components/users/PosterAvatar';
 import { copyText } from '@/lib/copy-text';
 import { formatFriendCode, normalizeFriendCode } from '@/lib/pokemon-go-friend-code';
 import { giftDaysLeft } from '@/lib/visit-gift';
+import { invalidateOwnVisits } from '@/lib/own-visits-cache';
 
 type Giver = {
   visit_id: string;
@@ -51,6 +52,7 @@ export default function ManholeGiftSection({ manholeId, isLoggedIn, onAvailabili
     setSaving(true); setMessage('');
     try {
       const stopping = Boolean(own.gift_until);
+      invalidateOwnVisits();
       const response = stopping
         ? await fetch(`/api/manholes/${manholeId}/gifts`, { method: 'DELETE' })
         : await fetch(`/api/visits/${own.visit_id}`, {

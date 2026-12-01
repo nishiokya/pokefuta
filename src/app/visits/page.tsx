@@ -33,6 +33,7 @@ import { createBrowserClient } from '@/lib/supabase/client';
 import { useAnalytics } from '@/lib/hooks/useAnalytics';
 import { pageTitle } from '@/lib/constants';
 import { manholeDisplayName } from '@/lib/manhole-label';
+import { fetchOwnVisitsJson, invalidateOwnVisits } from '@/lib/own-visits-cache';
 
 interface Visit {
   id: string;
@@ -126,8 +127,8 @@ export default function VisitsPage() {
       setIsLoggedIn(loggedIn);
       trackView('/visits', 'ポケふた訪問パスポート', 'visits', loggedIn);
 
-      if (loggedIn) {
-        loadPassport();
+      if (loggedIn && session?.user) {
+        loadPassport(session.user.id);
       } else {
         // Load only basic manhole data for preview
         loadManholesOnly();
@@ -206,18 +207,19 @@ export default function VisitsPage() {
       }, () => {});
   };
 
-  const loadPassport = async () => {
+  const loadPassport = async (userId: string) => {
     loadDesignManholeCount();
     loadPlushVisitCount();
     loadSnowVisitCount();
     try {
       const [visitsResponse, data] = await Promise.all([
-        fetch('/api/visits?limit=1000'),
+        // 開き直したときは数分のあいだ同じ一覧を使い回す（src/lib/own-visits-cache.ts）
+        fetchOwnVisitsJson(userId, '/api/visits?limit=1000'),
         fetchAllManholes(),
       ]);
 
       if (visitsResponse.ok) {
-        const data = await visitsResponse.json();
+        const data = visitsResponse.body;
 
         if (data.success && data.visits) {
           const apiVisits: Visit[] = data.visits
@@ -512,6 +514,7 @@ export default function VisitsPage() {
 
     setIsDeleting(true);
     try {
+      invalidateOwnVisits();
       const response = await fetch(`/api/visits/${selectedVisitId}`, {
         method: 'DELETE',
       });

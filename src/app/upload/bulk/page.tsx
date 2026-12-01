@@ -23,6 +23,7 @@ import { DesignManholeAfterUploadLink } from '@/components/DesignManhole/SubmitC
 import { classifyClientSubmissionError } from '@/lib/analytics/submission-error';
 import { pageTitle } from '@/lib/constants';
 import { filesFromDataTransfer, isImageFile, makeThumbnail } from './browser-files';
+import { invalidateOwnVisits } from '@/lib/own-visits-cache';
 
 // 写真をまとめて選び、写真の GPS から蓋を当てて、当たったものだけを一度に投稿する（PC・iPhone 向け）。
 // 確かめる段まではブラウザの中だけで動き、何も送らない。
@@ -385,6 +386,7 @@ export default function BulkUploadPage() {
     }
     let res: Response;
     try {
+      invalidateOwnVisits();
       res = await fetch('/api/image-upload', { method: 'POST', body: form });
     } catch (error) {
       throw new BulkSendError('通信できませんでした。電波の良いところで「もう一度送る」を押してください', classifyClientSubmissionError(error), {

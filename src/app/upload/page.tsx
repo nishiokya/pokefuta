@@ -32,6 +32,7 @@ import { makeErrorRef, withErrorRef } from '@/lib/error-ref';
 import StampPhoto from '@/components/StampPhoto';
 import type { CoverPhoto } from '@/lib/manhole-cover-photos';
 import { fetchCoverPhotos } from '@/lib/manhole-cover-photos-client';
+import { invalidateOwnVisits } from '@/lib/own-visits-cache';
 
 /**
  * 蓋一覧の問題をこのタブで既に通知したか。
@@ -806,6 +807,7 @@ function UploadPageInner() {
 
       // Upload to binary storage API
       failureStage = 'upload';
+      invalidateOwnVisits();
       const uploadResponse = await fetch('/api/image-upload', {
         method: 'POST',
         body: formData
