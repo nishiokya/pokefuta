@@ -245,12 +245,18 @@ export async function GET(request: NextRequest) {
     // （2026-11-29 のアクセスログで1日 約220回）。蓋の id と県だけなら応答は数十分の1になる。
     // 対象（ログイン中は自分の訪問、未ログインは公開訪問）と県の絞り込みは通常の形と同じ。
     if (searchParams.get('view') === 'manhole_ids') {
+      // with_photos は写真を !inner で結合して絞る（photoEmbed）。写真の中身は返さない
+      const idsSelect = `manhole_id, ${manholeEmbed} (id, prefecture)`
+        + (withPhotos === 'true' ? `, ${photoEmbed} (id)` : '');
       let idsQuery = viewerUserId
-        ? supabase.from('visit').select(`manhole_id, ${manholeEmbed} (id, prefecture)`).eq('user_id', viewerUserId)
-        : supabase.from('visit').select(`manhole_id, ${manholeEmbed} (id, prefecture)`).eq('is_public', true);
+        ? supabase.from('visit').select(idsSelect).eq('user_id', viewerUserId)
+        : supabase.from('visit').select(idsSelect).eq('is_public', true);
       idsQuery = idsQuery.not('manhole_id', 'is', null);
       if (prefecture) {
         idsQuery = idsQuery.eq('manhole.prefecture', prefecture);
+      }
+      if (withLocation) {
+        idsQuery = idsQuery.not('shot_location', 'is', null);
       }
       const { data: idRows, error: idsError } = await idsQuery
         .order(orderBy, { ascending: false })
@@ -279,12 +285,21 @@ export async function GET(request: NextRequest) {
     // `view=stamps`: 訪問ごとに id・蓋・撮影日時と写真の id だけを返す軽い形。
     // 「近く」は自分の訪問を蓋ごとに1件選んでサムネを出すだけだが、以前は写真・AI タグ・蓋の情報に
     // いいね・コメント数まで付けて全件（limit=10000）読んでいた（2026-11-29 のアクセスログで1日 約170回）。
-    // 対象（ログイン中は自分の訪問、未ログインは公開訪問）・写真の並び・Cache-Control の規則は通常の形と同じ。
+    // 対象（ログイン中は自分の訪問、未ログインは公開訪問）・prefecture / with_photos / with_location の絞り込み・
+    // 写真の並び・Cache-Control の規則は通常の形と同じ。
     if (searchParams.get('view') === 'stamps') {
-      const stampSelect = `id, manhole_id, shot_at, ${photoEmbed} (id, is_landscape, created_at)`;
-      const stampQuery = viewerUserId
+      // 県で絞るときだけ蓋を !inner で結合する（manholeEmbed）。絞り込みは通常の形と同じく range() より前
+      const stampSelect = `id, manhole_id, shot_at, ${photoEmbed} (id, is_landscape, created_at)`
+        + (prefecture ? `, ${manholeEmbed} (prefecture)` : '');
+      let stampQuery = viewerUserId
         ? supabase.from('visit').select(stampSelect).eq('user_id', viewerUserId)
         : supabase.from('visit').select(stampSelect).eq('is_public', true);
+      if (prefecture) {
+        stampQuery = stampQuery.eq('manhole.prefecture', prefecture);
+      }
+      if (withLocation) {
+        stampQuery = stampQuery.not('shot_location', 'is', null);
+      }
       const { data: stampRows, error: stampError } = await stampQuery
         .order(orderBy, { ascending: false })
         .range(offset, offset + limit - 1);
