@@ -10,6 +10,7 @@ import {
   type VisitProgressRow,
 } from '@/lib/user-prefecture-progress';
 import { loadPublicVisitStats } from '@/lib/public-visit-stats';
+import { aiTagsFromCardColumns, cardAiTagSelect, type CardAiTagColumns } from '@/lib/photo-ai-tags';
 
 export type PublicVisitManhole = {
   id: number;
@@ -28,7 +29,10 @@ export type PublicVisit = {
   manhole: PublicVisitManhole | null;
   photoIds: string[];
   isLandscape: boolean;
-  /** 先頭写真の AI タグ（photo.ai_tags）。表示は src/lib/photo-ai-tags.ts */
+  /**
+   * 先頭写真の AI タグ（photo.ai_tags）のうち、カードで使う項目だけ（CARD_AI_TAG_FIELDS）。
+   * 表示は src/lib/photo-ai-tags.ts
+   */
   aiTags: unknown;
 };
 
@@ -68,8 +72,7 @@ type VisitPublicRow = {
   latest_photo_id: string | null;
   latest_photo_is_landscape: boolean | null;
   latest_photo_created_at: string | null;
-  latest_photo_ai_tags: unknown;
-};
+} & CardAiTagColumns;
 
 const VISIT_LIMIT = 500;
 async function loadPublicUserVisitsImpl(userId: string): Promise<PublicUserVisits | null> {
@@ -112,7 +115,9 @@ async function loadPublicUserVisitsImpl(userId: string): Promise<PublicUserVisit
       .select(
         'id, manhole_id, shot_at, comment, created_at,' +
         ' manhole_title, manhole_prefecture, manhole_municipality, manhole_pokemons,' +
-        ' latest_photo_id, latest_photo_is_landscape, latest_photo_created_at, latest_photo_ai_tags'
+        ' latest_photo_id, latest_photo_is_landscape, latest_photo_created_at, ' +
+        // ai_tags はカードで使う項目だけ（Egress 対策。src/lib/photo-ai-tags.ts の CARD_AI_TAG_FIELDS）
+        cardAiTagSelect('latest_photo_ai_tags')
       )
       .eq('public_user_id', trimmedUserId)
       .order('shot_at', { ascending: false })
@@ -144,7 +149,7 @@ async function loadPublicUserVisitsImpl(userId: string): Promise<PublicUserVisit
         },
     photoIds: visit.latest_photo_id ? [visit.latest_photo_id] : [],
     isLandscape: visit.latest_photo_is_landscape === true,
-    aiTags: visit.latest_photo_ai_tags ?? null,
+    aiTags: aiTagsFromCardColumns(visit),
   }));
 
   // 件数が取れなかったとき（null → 0）でも、一覧に出している枚数より小さくはしない

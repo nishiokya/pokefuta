@@ -235,3 +235,31 @@ export function avatarCropSquare(aiTags: unknown, width: number, height: number)
   const clamp = (v: number, hi: number) => Math.min(Math.max(Math.round(v), 0), hi);
   return { left: clamp(cx - s / 2, W - s), top: clamp(cy - s / 2, H - s), width: s, height: s };
 }
+
+/**
+ * 公開スタンプ帳（/users/[id]）のカードが ai_tags から使う項目だけを読むための select。
+ * カードで使うのは、正方形の位置（crop → photoObjectPosition）と、compact のタグ
+ * （plush・night・scene・snow・autumn → photoAiTags(..., { compact: true })）だけ。
+ * ai_tags をまるごと読むと、lid・plush_box・model などカードで使わない項目で1行あたり約200バイト増える。
+ * 2026-12-01 に500件で測ると、gzip 後で −19%（77.9KB → 63.1KB）だった（Supabase の Egress 対策）。
+ * カードで新しい項目を使うときは、ここと aiTagsFromCardColumns() の両方に足す。
+ * 対応する項目の一覧は tests/photo-ai-tags.test.ts が確かめる。
+ */
+export const CARD_AI_TAG_FIELDS = ['crop', 'scene', 'plush', 'night', 'snow', 'autumn'] as const;
+
+/** PostgREST の select に足す文字列（例: `ai_crop:latest_photo_ai_tags->crop`）。scene だけ文字列で取る */
+export function cardAiTagSelect(column: string): string {
+  return CARD_AI_TAG_FIELDS.map((key) => `ai_${key}:${column}${key === 'scene' ? '->>' : '->'}${key}`).join(', ');
+}
+
+export type CardAiTagColumns = { [K in (typeof CARD_AI_TAG_FIELDS)[number] as `ai_${K}`]?: unknown };
+
+/** cardAiTagSelect() で読んだ列を、photoAiTags()・photoObjectPosition() に渡せる形に戻す。全部 null なら null */
+export function aiTagsFromCardColumns(row: CardAiTagColumns): PhotoAiTags | null {
+  const out: Record<string, unknown> = {};
+  for (const key of CARD_AI_TAG_FIELDS) {
+    const value = row[`ai_${key}`];
+    if (value !== null && value !== undefined) out[key] = value;
+  }
+  return Object.keys(out).length > 0 ? (out as PhotoAiTags) : null;
+}
