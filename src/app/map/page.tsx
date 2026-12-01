@@ -40,7 +40,6 @@ interface Visit {
   shot_at: string;
   photos: {
     id: string;
-    storage_key: string;
   }[];
 }
 

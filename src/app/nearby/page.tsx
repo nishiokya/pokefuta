@@ -32,7 +32,6 @@ interface ManholeWithDistance extends Manhole {
     shot_at: string;
     photos: Array<{
       id: string;
-      storage_key: string;
       url?: string;
       /** /api/photo/<id>?size=small。一覧のサムネはこちらを使う */
       thumbnail_url?: string;
