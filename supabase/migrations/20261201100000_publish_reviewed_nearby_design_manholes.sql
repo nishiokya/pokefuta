@@ -64,6 +64,12 @@ BEGIN
     ('799b1e31-0b95-4a98-a7aa-a72d1c48b28f'::uuid),
     ('c5397b8a-64d2-4006-b6ad-a7283ca4d995'::uuid);
 
+  -- 本番以外（ローカル・検証用）の DB には対象の投稿が無い。1件も無ければ何もしない（20261110100000 と同じ）
+  IF NOT EXISTS (SELECT 1 FROM public.design_manhole d JOIN reviewed_design_manhole r ON r.id = d.id) THEN
+    RAISE NOTICE '対象の design_manhole が無い（本番以外の DB）。何もしない';
+    RETURN;
+  END IF;
+
   -- 41 件がすべて確認待ちか公開済み（2回目の適用）であることを確かめてから動かす
   SELECT count(*) INTO v_n
   FROM public.design_manhole d JOIN reviewed_design_manhole r ON r.id = d.id
