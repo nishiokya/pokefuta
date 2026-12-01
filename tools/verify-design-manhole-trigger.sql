@@ -172,6 +172,6 @@ BEGIN
   DELETE FROM public.design_manhole
   WHERE id IN (v_near_id, v_far_id, v_hidden_id, v_confirmed_id);
 
-  RAISE NOTICE '検証行を削除した。3件すべて期待どおり。';
+  RAISE NOTICE '検証行を削除した。4件すべて期待どおり。';
 END;
 $$;
