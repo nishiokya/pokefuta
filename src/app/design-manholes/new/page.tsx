@@ -472,7 +472,7 @@ export default function DesignManholeNewPage() {
           <h1 className="mt-4 text-xl font-bold">投稿ありがとうございます！</h1>
           <p className="mt-2 text-sm text-[#2A2A2A]/70">
             {postedNeedsReview ? (
-              <>近くの公式ポケふたとは別の蓋として、確認待ちで受け付けました。確認後に公開されます。</>
+              <>近くに公式ポケふたがあるため、確認待ちで受け付けました。確認後に公開されます。</>
             ) : (
               <>投稿されたデザインマンホールは公開されました。翌日には <a href="https://data.pokefuta.com/gmanhole_map.html" target="_blank" rel="noopener noreferrer" className="text-dm-line underline hover:opacity-80">キャラクターマンホールマップ</a> にも掲載されます。</>
             )}
@@ -831,12 +831,12 @@ export default function DesignManholeNewPage() {
             {submitting
               ? '投稿中...'
               : nearbyOfficialManhole
-                ? 'この写真を確認待ちとして投稿する'
+                ? 'この写真を別のマンホールとして投稿する'
                 : 'この写真を投稿する'}
           </button>
           <p className="mt-2 text-center text-xs text-[#2A2A2A]/50">
             {nearbyOfficialManhole
-              ? '近くに公式ポケふたがある投稿は、確認が完了するまで公開されません。'
+              ? '「別のマンホールです」を選んだ投稿は、すぐに公開されます。'
               : '投稿された写真と位置情報はすぐに公開されます。'}
           </p>
         </section>

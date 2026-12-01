@@ -56,7 +56,7 @@ function optionalText(value: FormDataEntryValue | null, maxLength: number): stri
  *   post:
  *     summary: デザインマンホールを投稿
  *     tags: [design-manholes]
- *     description: ポケふた以外のデザインマンホールを写真+位置情報付きで投稿します。公式ポケふた50m以内で別の蓋と確認された投稿はneeds_reviewになります。要ログイン。
+ *     description: ポケふた以外のデザインマンホールを写真+位置情報付きで投稿します。公式ポケふた50m以内の投稿は、別の蓋と確認（confirmedNearbyOfficialManholeId）すれば公開されます。要ログイン。
  *     security:
  *       - cookieAuth: []
  *     requestBody:
@@ -262,7 +262,7 @@ export async function POST(request: NextRequest) {
     }
 
     // 7. DB 挿入（ユーザーセッションで実行。RLS が本人名義と許可statusを担保し、
-    //    DBトリガーも50m以内をneeds_reviewへ強制する。
+    //    DBトリガーは、確かめていない（confirmed_at の無い）50m以内を needs_review へ倒す。
     //    失敗時はアップロード済みオブジェクトを掃除）
     const { data: inserted, error: insertError } = await supabase
       .from('design_manhole')

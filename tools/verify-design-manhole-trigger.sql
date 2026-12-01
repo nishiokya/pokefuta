@@ -9,6 +9,8 @@
 --   2. 50m圏外を published で投稿 → published のまま、近接情報は NULL
 --   3. hidden での投稿は RLS に拒否される（利用者が自分で伏せることはできない）
 --   4. テーブル所有者が 50m以内へ hidden で投稿 → 近接情報は入るが hidden のまま
+--   5. 50m以内を「別のマンホールです」と確かめて（confirmed_at 付きで）published で投稿
+--      → published のまま、近接情報が入る（20261201120000）
 --
 -- 1 は同時に、**トリガが書き換えた行が後段の RLS WITH CHECK を通る**ことの確認でもある。
 -- トリガは published を needs_review へ書き換えるので、ポリシーが published しか
@@ -28,6 +30,7 @@ DECLARE
   v_near_id uuid;
   v_far_id uuid;
   v_hidden_id uuid;
+  v_confirmed_id uuid;
   r record;
 BEGIN
   SELECT id INTO v_user FROM auth.users LIMIT 1;
@@ -108,6 +111,28 @@ BEGIN
   END IF;
   RAISE NOTICE '2. 50m圏外/published → published のまま, 近接情報 NULL  OK';
 
+  -- 5. 50m以内 / published / 確かめ済み（アプリが「別のマンホールです」で入れる confirmed_at）
+  INSERT INTO public.design_manhole
+    (latitude, longitude, storage_key, content_type, status, created_by,
+     nearby_official_manhole_confirmed_at)
+  VALUES
+    (v_lat, v_lon, 'photos/design/original/verify-confirmed.jpg', 'image/jpeg',
+     'published', v_user, now())
+  RETURNING id INTO v_confirmed_id;
+
+  SELECT status, nearby_official_manhole_id, nearby_official_manhole_confirmed_at
+    INTO r
+  FROM public.design_manhole WHERE id = v_confirmed_id;
+
+  IF r.status <> 'published' THEN
+    RAISE EXCEPTION '確かめ済みの近接投稿が published でない: status=%', r.status;
+  END IF;
+  IF r.nearby_official_manhole_id IS DISTINCT FROM v_manhole_id
+     OR r.nearby_official_manhole_confirmed_at IS NULL THEN
+    RAISE EXCEPTION '確かめ済みの近接投稿の近接情報が違う: %', r;
+  END IF;
+  RAISE NOTICE '5. 50m以内/published/確かめ済み → published のまま  OK';
+
   -- 3. hidden は RLS が拒否する。insert ポリシーは published / needs_review だけを
   --    許可しており、利用者が自分の投稿を最初から伏せることはできない。
   BEGIN
@@ -145,8 +170,8 @@ BEGIN
   RAISE NOTICE '4. 50m以内/hidden（所有者） → hidden のまま, 近接情報あり  OK';
 
   DELETE FROM public.design_manhole
-  WHERE id IN (v_near_id, v_far_id, v_hidden_id);
+  WHERE id IN (v_near_id, v_far_id, v_hidden_id, v_confirmed_id);
 
-  RAISE NOTICE '検証行を削除した。3件すべて期待どおり。';
+  RAISE NOTICE '検証行を削除した。4件すべて期待どおり。';
 END;
 $$;
