@@ -50,7 +50,7 @@ export const SUBMISSION_BLOCK_REASONS = [
   'too_far',                  // 蓋から50m以上離れている
   'manhole_location_missing', // 蓋側に座標が無い
   'manholes_unavailable',     // 蓋の一覧を取得できなかった
-  'official_manhole_nearby',  // 公式ポケふたが近く、確認待ちに差し戻した
+  'official_manhole_nearby',  // 公式ポケふたが近く、「別のマンホールです」の確認を求めて止めた（409）
   'unsupported_format',       // 画像形式を変換できなかった
   'suspended',                // 投稿受付を停止中
 ] as const;
