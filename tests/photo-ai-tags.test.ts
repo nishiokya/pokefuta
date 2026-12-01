@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { AI_TAG_HELP, LID_ZOOM_MAX, avatarCropSquare, hasPlushClip, photoAiTags, photoBoxZoom, photoLidZoom, photoObjectPosition } from '../src/lib/photo-ai-tags';
+import { AI_TAG_HELP, CARD_AI_TAG_FIELDS, LID_ZOOM_MAX, aiTagsFromCardColumns, cardAiTagSelect, avatarCropSquare, hasPlushClip, photoAiTags, photoBoxZoom, photoLidZoom, photoObjectPosition } from '../src/lib/photo-ai-tags';
 
 const labels = (photo: Parameters<typeof photoAiTags>[0]) => photoAiTags(photo).map((t) => t.label);
 
@@ -160,4 +160,35 @@ test('小さなタイルでは人物・足元を省き、季節タグと既存�
   assert.deepEqual(photoAiTags(photo, { compact: true }).map(t => t.label), ['ぬいぐるみ', '夜', '風景', '雪', '紅葉']);
   assert.equal(photoAiTags(photo).length, 7);
   assert.deepEqual(photoAiTags({ ai_tags: { person: true, feet: true } }, { compact: true }), []);
+});
+
+test('公開スタンプ帳のカード用 select は ai_tags の必要な項目だけを別名で読む', () => {
+  assert.equal(
+    cardAiTagSelect('latest_photo_ai_tags'),
+    'ai_crop:latest_photo_ai_tags->crop, ai_scene:latest_photo_ai_tags->>scene, ai_plush:latest_photo_ai_tags->plush, ' +
+      'ai_night:latest_photo_ai_tags->night, ai_snow:latest_photo_ai_tags->snow, ai_autumn:latest_photo_ai_tags->autumn',
+  );
+});
+
+test('カード用に読んだ項目だけでも、カードのタグと正方形の位置は ai_tags まるごとと同じになる', () => {
+  // 今ある項目を全部立てた ai_tags。カードが新しい項目を使い始めたら、ここで差が出る
+  const full = {
+    model: 'm', scene: 'landscape', plush: true, plush_score: 0.9, person: true, snow: true, autumn: true, feet: true,
+    attrs_model: 'a', night: true, crop: [0.1, 0, 0.7, 1], lid_fits: true, lid: [0.2, 0.2, 0.5, 0.5], plush_box: [0, 0, 1, 1],
+  };
+  const columns: Record<string, unknown> = {};
+  for (const key of CARD_AI_TAG_FIELDS) columns[`ai_${key}`] = (full as Record<string, unknown>)[key] ?? null;
+  const slim = aiTagsFromCardColumns(columns);
+  for (const isLandscape of [false, true]) {
+    assert.deepEqual(
+      photoAiTags({ ai_tags: slim, is_landscape: isLandscape }, { compact: true }),
+      photoAiTags({ ai_tags: full, is_landscape: isLandscape }, { compact: true }),
+    );
+  }
+  assert.equal(photoObjectPosition(slim), photoObjectPosition(full));
+});
+
+test('ai_tags が無い写真（全部 null）は null', () => {
+  assert.equal(aiTagsFromCardColumns({ ai_crop: null, ai_scene: null, ai_plush: null, ai_night: null, ai_snow: null, ai_autumn: null }), null);
+  assert.deepEqual(aiTagsFromCardColumns({ ai_plush: false, ai_night: null }), { plush: false });
 });
