@@ -1,9 +1,9 @@
--- 公式ポケふたから 50m 以内で確認待ち（needs_review）のまま止まっていたデザインマンホール投稿 41 件を公開する。
+-- 公式ポケふたから 50m 以内で確認待ち（needs_review）のまま止まっていたデザインマンホール投稿 41 枚を公開する。
 --
 -- 50m 以内の投稿は、投稿者が「別のマンホールです」と確かめても needs_review になる（20260808000000）。
 -- 公開へ切り替える画面も手順も無く、2026-08-14 の1件目から誰も見ていなかった。
--- 2026-12-01 に全 41 件を写真で見た（k11 写真チェックの /design-review、DB バックアップ 2026-12-01T0417+0900）。
--- 41 件とも近くの公式ポケふたとは別の蓋で、公式ポケふたそのものは無かった。
+-- 2026-12-01 に全 41 枚を写真で見た（k11 写真チェックの /design-review、DB バックアップ 2026-12-01T0417+0900）。
+-- 41 枚とも近くの公式ポケふたとは別の蓋で、公式ポケふたそのものは無かった。
 --
 -- 公開されないので、同じ写真を公式ポケふたの訪問として出し直した投稿が 2 件ある（#28・#34）。
 -- デザインマンホールとして公開すると同じ写真が二重に出るので、出し直した訪問は非公開にする
@@ -11,7 +11,7 @@
 -- どちらの投稿者にも、同じ蓋の訪問がほかにあるので、スタンプ帳の制覇は変わらない。
 --
 -- 戻すとき:
---   UPDATE public.design_manhole SET status = 'needs_review' WHERE id IN (<下の 41 件>);
+--   UPDATE public.design_manhole SET status = 'needs_review' WHERE id IN (<下の 41 枚>);
 --   UPDATE public.visit SET is_public = true
 --   WHERE id IN ('5dfc1205-2c41-442e-a295-4aead0e8539f', 'e3e24fe8-bccb-4b13-993d-3767745b6a8a');
 DO $$
@@ -70,12 +70,12 @@ BEGIN
     RETURN;
   END IF;
 
-  -- 41 件がすべて確認待ちか公開済み（2回目の適用）であることを確かめてから動かす
+  -- 41 枚がすべて確認待ちか公開済み（2回目の適用）であることを確かめてから動かす
   SELECT count(*) INTO v_n
   FROM public.design_manhole d JOIN reviewed_design_manhole r ON r.id = d.id
   WHERE d.status IN ('needs_review', 'published');
   IF v_n <> 41 THEN
-    RAISE EXCEPTION '確認した 41 件のうち % 件しか見つからない（消された・非公開にされたものがある）。動かさずに止める', v_n;
+    RAISE EXCEPTION '確認した 41 枚のうち % 枚しか見つからない（消された・非公開にされたものがある）。動かさずに止める', v_n;
   END IF;
 
   UPDATE public.design_manhole d
