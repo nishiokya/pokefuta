@@ -5,6 +5,7 @@ import { Check, Sparkles } from 'lucide-react';
 import { pokefutaEvents, type VisitTipSurface } from '@/lib/analytics/gtag';
 import SuggestionChips from '@/components/comments/SuggestionChips';
 import { VISIT_COMMENT_MAX_LENGTH } from '@/lib/visit-tip';
+import { ownVisitsWrite } from '@/lib/own-visits-cache';
 
 interface Props {
   visitId: string;
@@ -57,11 +58,11 @@ export default function NextVisitorTipForm({
     setSaving(true);
     setError(null);
     try {
-      const response = await fetch(`/api/visits/${visitId}`, {
+      const response = await ownVisitsWrite(fetch(`/api/visits/${visitId}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ comment: content }),
-      });
+      }));
       const data = await response.json().catch(() => null);
       if (!response.ok || !data?.success) {
         setError(response.status === 401 ? 'ログインが切れました。もう一度ログインしてください' : '保存できませんでした');

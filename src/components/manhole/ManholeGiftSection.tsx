@@ -7,6 +7,7 @@ import PosterAvatar from '@/components/users/PosterAvatar';
 import { copyText } from '@/lib/copy-text';
 import { formatFriendCode, normalizeFriendCode } from '@/lib/pokemon-go-friend-code';
 import { giftDaysLeft } from '@/lib/visit-gift';
+import { ownVisitsWrite } from '@/lib/own-visits-cache';
 
 type Giver = {
   visit_id: string;
@@ -52,12 +53,12 @@ export default function ManholeGiftSection({ manholeId, isLoggedIn, onAvailabili
     try {
       const stopping = Boolean(own.gift_until);
       const response = stopping
-        ? await fetch(`/api/manholes/${manholeId}/gifts`, { method: 'DELETE' })
-        : await fetch(`/api/visits/${own.visit_id}`, {
+        ? await ownVisitsWrite(fetch(`/api/manholes/${manholeId}/gifts`, { method: 'DELETE' }))
+        : await ownVisitsWrite(fetch(`/api/visits/${own.visit_id}`, {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ gift: true }),
-        });
+        }));
       const data = await response.json();
       if (!response.ok) throw new Error(data.code === 'gift_window_passed' ? '撮影から10日を過ぎた記録には付けられません。' : '更新できませんでした。');
       if (stopping) {
