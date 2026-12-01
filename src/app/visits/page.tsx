@@ -33,7 +33,7 @@ import { createBrowserClient } from '@/lib/supabase/client';
 import { useAnalytics } from '@/lib/hooks/useAnalytics';
 import { pageTitle } from '@/lib/constants';
 import { manholeDisplayName } from '@/lib/manhole-label';
-import { fetchOwnVisitsJson, invalidateOwnVisits } from '@/lib/own-visits-cache';
+import { fetchOwnVisitsJson, ownVisitsWrite } from '@/lib/own-visits-cache';
 
 interface Visit {
   id: string;
@@ -514,10 +514,9 @@ export default function VisitsPage() {
 
     setIsDeleting(true);
     try {
-      invalidateOwnVisits();
-      const response = await fetch(`/api/visits/${selectedVisitId}`, {
+      const response = await ownVisitsWrite(fetch(`/api/visits/${selectedVisitId}`, {
         method: 'DELETE',
-      });
+      }));
 
       const data = await response.json();
 

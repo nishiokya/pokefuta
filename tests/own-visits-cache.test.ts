@@ -90,3 +90,28 @@ test('storage が使えなくても毎回読むだけで落ちない', async () 
   await fetchOwnVisitsJson('u1', '/api/visits?limit=1000');
   assert.equal(calls, 2);
 });
+
+test('ownVisitsWrite は書き込みの途中に保存された一覧も、終わったあとに捨てる', async () => {
+  setup();
+  const { fetchOwnVisitsJson, ownVisitsWrite } = await load();
+  let finish!: (v: string) => void;
+  const write = ownVisitsWrite(new Promise<string>((resolve) => { finish = resolve; }));
+  // 書き込みの途中に（別のタブ相当で）一覧を読んで保存する
+  await fetchOwnVisitsJson('u1', '/api/visits?limit=1000');
+  finish('done');
+  assert.equal(await write, 'done');
+  await fetchOwnVisitsJson('u1', '/api/visits?limit=1000');
+  assert.equal(calls, 2);
+});
+
+test('ownVisitsWrite は失敗しても捨てる', async () => {
+  setup();
+  const { fetchOwnVisitsJson, ownVisitsWrite } = await load();
+  let fail!: (e: Error) => void;
+  const write = ownVisitsWrite(new Promise<never>((_, reject) => { fail = reject; }));
+  await fetchOwnVisitsJson('u1', '/api/visits?limit=1000');
+  fail(new Error('network'));
+  await assert.rejects(write);
+  await fetchOwnVisitsJson('u1', '/api/visits?limit=1000');
+  assert.equal(calls, 2);
+});

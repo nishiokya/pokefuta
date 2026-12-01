@@ -6,9 +6,10 @@
  * （投稿のあと戻る、タブを行き来する）。Supabase の Egress を減らすため、同じ内容を読み直さない。
  *
  * 古い一覧を見せないための決まり:
- * - 自分の訪問・写真を書き換える fetch の**前に** invalidateOwnVisits() を呼ぶ。
- *   書き込みが失敗・不明でも捨てておけば、次に開いたとき必ず読み直す。
- *   呼び忘れは tools/check-own-visits-cache.js（npm run type-check）が落とす
+ * - 自分の訪問・写真を書き換える fetch は ownVisitsWrite() で包む。始まったときと終わったとき
+ *   （失敗・不明を含む）の両方で捨てる。始まりだけだと、書き込みの途中に別のタブが古い一覧を読み、
+ *   新しい世代として保存してしまう（PR #524 の Codex レビュー）。
+ *   包み忘れは tools/check-own-visits-cache.js（npm run type-check）が落とす
  * - 世代番号を localStorage に置くので、別のタブで書き換えたときも捨てられる
  * - ログイン中の利用者の id ごとに分ける（同じタブで別の人がログインしても混ざらない）
  * - 中身は sessionStorage（タブを閉じれば消える）。保存できない環境では毎回読む
@@ -46,6 +47,19 @@ export function invalidateOwnVisits(): void {
     keys.forEach((key) => window.sessionStorage.removeItem(key));
   } catch {
     // 保存できない環境ではもともと使い回していない
+  }
+}
+
+/**
+ * 自分の訪問・写真を書き換える fetch を包む。`ownVisitsWrite(fetch(url, { method: 'PATCH', ... }))`
+ * 呼んだ時点（リクエストを出した直後）と、応答が返った・失敗したあとの両方で使い回しを捨てる。
+ */
+export async function ownVisitsWrite<T>(request: Promise<T>): Promise<T> {
+  invalidateOwnVisits();
+  try {
+    return await request;
+  } finally {
+    invalidateOwnVisits();
   }
 }
 

@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Trash2 } from 'lucide-react';
 import DeletePhotoModal from '@/components/DeletePhotoModal';
-import { invalidateOwnVisits } from '@/lib/own-visits-cache';
+import { ownVisitsWrite } from '@/lib/own-visits-cache';
 
 interface PhotoDeleteButtonProps {
   visitId: string;
@@ -19,8 +19,7 @@ export default function PhotoDeleteButton({ visitId, manholeId }: PhotoDeleteBut
   const handleConfirm = async () => {
     setIsDeleting(true);
     try {
-      invalidateOwnVisits();
-      const res = await fetch(`/api/visits/${visitId}`, { method: 'DELETE' });
+      const res = await ownVisitsWrite(fetch(`/api/visits/${visitId}`, { method: 'DELETE' }));
       const data = await res.json();
       if (res.ok && data.success) {
         router.push(`/manhole/${manholeId}`);

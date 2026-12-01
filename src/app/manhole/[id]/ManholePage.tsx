@@ -56,7 +56,7 @@ import type { ManholeTitle } from '@/types/database';
 import { VISIT_COMMENT_MAX_LENGTH } from '@/lib/visit-tip';
 import { googleMapsPlaceUrl } from '@/components/Map/routeLink';
 import { loadVisitLikeState } from '@/lib/visit-likes';
-import { invalidateOwnVisits } from '@/lib/own-visits-cache';
+import { ownVisitsWrite } from '@/lib/own-visits-cache';
 
 const MapComponent = dynamic(
   () => import('@/components/Map/MapComponent'),
@@ -612,12 +612,11 @@ export default function ManholeDetailPage({ initial = null }: { initial?: Manhol
     setCommentSaving(true);
     setCommentSaveError(null);
     try {
-      invalidateOwnVisits();
-      const response = await fetch(`/api/visits/${visitId}`, {
+      const response = await ownVisitsWrite(fetch(`/api/visits/${visitId}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ comment }),
-      });
+      }));
       const data = await response.json().catch(() => null);
       if (!response.ok || !data?.success) {
         setCommentSaveError(
@@ -648,8 +647,7 @@ export default function ManholeDetailPage({ initial = null }: { initial?: Manhol
     if (!selectedPhotoId || !selectedVisitId) return;
     setIsDeleting(true);
     try {
-      invalidateOwnVisits();
-      const response = await fetch(`/api/visits/${selectedVisitId}`, { method: 'DELETE' });
+      const response = await ownVisitsWrite(fetch(`/api/visits/${selectedVisitId}`, { method: 'DELETE' }));
       const data = await response.json();
       if (response.ok && data.success) {
         trackVisitDelete({ manhole_id: manhole?.id });
