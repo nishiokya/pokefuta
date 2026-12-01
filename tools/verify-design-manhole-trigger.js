@@ -28,6 +28,7 @@ const CHECKS = [
   '50m圏外/published → published のまま、近接情報は NULL',
   'hidden/authenticated → RLS が拒否する',
   '50m以内/hidden（所有者） → hidden のまま、近接情報は入る',
+  '50m以内/published/確かめ済み（confirmed_at） → published のまま、近接情報は入る',
   'get_own_design_manholes: 本人の needs_review が返る',
   'get_own_design_manholes: 他人の投稿は返らない',
   'get_own_design_manholes: 隠しただけの hidden は返らず、移した hidden は moved_manhole_id 付きで返る',

@@ -81,7 +81,7 @@ test('API policy: 通常投稿と確認済みの近接する別デザイン蓋�
   assert.equal(confirmedDifferent.result, 'confirmed_different');
   assert.equal(
     getDesignManholePublicationStatus(confirmedDifferent),
-    'needs_review'
+    'published'
   );
   assert.equal(
     getOfficialManholeProximityDecision(nearbyCandidate, null).result,

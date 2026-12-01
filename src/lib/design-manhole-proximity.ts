@@ -127,12 +127,15 @@ export function getOfficialManholeProximityDecision(
   return { result: 'conflict', official_manhole: candidate };
 }
 
+/**
+ * アプリから入れる status。「別のマンホールです」と確かめた投稿も公開する（20261201120000）。
+ * 確かめていない 50m 以内の投稿は API が 409 で止めるのでここへ来ない。
+ * DB のトリガーは confirmed_at の無い 50m 以内の published を needs_review にする（直接の INSERT 向け）。
+ */
 export function getDesignManholePublicationStatus(
-  decision: OfficialManholeProximityDecision
+  _decision: OfficialManholeProximityDecision
 ): DesignManholePublicationStatus {
-  return decision.result === 'confirmed_different'
-    ? 'needs_review'
-    : 'published';
+  return 'published';
 }
 
 export function isDesignManholeSubmissionReady(input: SubmissionGateInput): boolean {
