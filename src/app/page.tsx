@@ -395,14 +395,14 @@ export default function HomePage() {
             */}
             {!isLoggedIn && (
               <div className="mt-3 flex flex-wrap items-center gap-2 sm:mt-4 sm:gap-3">
-                <Link
+                <Link prefetch={false}
                   href="/login"
                   className="inline-flex items-center gap-2 rounded-xl bg-[#7B63A8] px-4 py-2.5 text-sm font-extrabold text-white shadow-[0_4px_0_#5f55b8] transition hover:bg-[#6A5299] active:translate-y-0.5 active:shadow-[0_2px_0_#5f55b8] sm:px-6 sm:py-3.5 sm:text-base"
                 >
                   <Camera className="h-5 w-5" />
                   無料で旅の記録をはじめる
                 </Link>
-                <Link
+                <Link prefetch={false}
                   href="/visits"
                   className="inline-flex items-center gap-1.5 px-2 py-2 text-sm font-bold text-[#7B63A8] underline-offset-4 transition hover:underline"
                 >
@@ -419,7 +419,7 @@ export default function HomePage() {
             スタンプ（バッジ集め）を入口にする。「近くを探す」は下タブの「探す」と同じ先なので、最新の投稿の下へ下げた。
           */}
           <div className="relative mt-3 grid grid-cols-2 gap-2 sm:mt-4 sm:gap-3 lg:flex">
-            <Link
+            <Link prefetch={false}
               href="/badges"
               className="group flex min-w-0 items-center gap-2 rounded-[8px] border border-[#7B63A8]/20 bg-white p-2.5 shadow-sm transition hover:shadow max-sm:hidden sm:gap-3 sm:p-4 lg:hidden"
             >
@@ -448,14 +448,14 @@ export default function HomePage() {
                   <p className="text-sm font-extrabold text-[#4A4A4A] sm:text-base">この{legends.length}人に続け！</p>
                   <p className="whitespace-nowrap text-[10px] font-bold text-[#8A6A1F] sm:text-xs">🏆 LEGEND トレーナーのみなさん</p>
                   {/* 2026-10-24 に称号を枚数の5段階に変えたお知らせ。スマホはここが /badges への入口 */}
-                  <Link href="/badges" className="mt-0.5 inline-block whitespace-nowrap text-[10px] font-bold text-[#7B63A8] hover:underline sm:text-[11px]">
+                  <Link prefetch={false} href="/badges" className="mt-0.5 inline-block whitespace-nowrap text-[10px] font-bold text-[#7B63A8] hover:underline sm:text-[11px]">
                     称号をアップデートしました ›
                   </Link>
                 </div>
                 <ul className="ml-auto flex min-w-0 shrink-0 gap-1 sm:gap-2.5">
                   {legends.slice(0, 3).map((legend) => (
                     <li key={legend.id}>
-                      <Link
+                      <Link prefetch={false}
                         href={`/users/${encodeURIComponent(legend.id)}`}
                         className="group flex w-12 flex-col items-center sm:w-[4.5rem] lg:w-20 xl:w-16"
                         title={`${legend.name}（🏆 LEGEND）のスタンプ帳`}
@@ -487,7 +487,7 @@ export default function HomePage() {
                 </ul>
               </div>
             ) : (
-              <Link
+              <Link prefetch={false}
                 href="/badges#badges-legend"
                 className="group flex min-w-0 items-center gap-2 rounded-[8px] border border-[#B98A2E]/30 bg-gradient-to-br from-white to-[#FFF6DC] p-2.5 shadow-sm transition hover:shadow max-sm:col-span-2 sm:order-last sm:col-span-2 sm:h-[76px] sm:gap-3 sm:px-4 sm:py-0 lg:h-auto lg:flex-[1.5] lg:py-3"
               >
@@ -503,7 +503,7 @@ export default function HomePage() {
               </Link>
             )}
             {newWanted.total > 0 && (
-              <Link
+              <Link prefetch={false}
                 // 未ログインなら middleware がログインへ送り、?kind=pokefuta ごと戻す
                 href={NEW_POKEFUTA_UPLOAD_PATH}
                 className="group flex min-w-0 items-center gap-2 rounded-[8px] border border-[#B5483C]/25 bg-white p-2.5 shadow-sm transition hover:shadow sm:gap-3 sm:p-4 lg:flex-1 max-sm:col-span-2"
@@ -539,7 +539,7 @@ export default function HomePage() {
                 return (
                   <li key={visit?.id ?? `hero-slot-${index}`} className="h-[104px] w-[104px] overflow-hidden rounded-[8px] bg-[#EFE4CC] shadow-sm ring-1 ring-[#7B63A8]/10">
                     {visit && photo?.thumbnail_url && manholeId && (
-                      <Link href={manholePhotoHref(manholeId, photo.id)} title={label} className="group block h-full w-full">
+                      <Link prefetch={false} href={manholePhotoHref(manholeId, photo.id)} title={label} className="group block h-full w-full">
                         <img
                           src={photo.thumbnail_url}
                           alt={label}
@@ -570,7 +570,7 @@ export default function HomePage() {
             <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               {activeGiftManholes.map((manhole) => (
                 <li key={manhole.id}>
-                  <Link
+                  <Link prefetch={false}
                     href={`/manhole/${manhole.id}#gift-heading`}
                     className="group flex h-full items-center gap-2 rounded-lg border border-[#e9dfc7] bg-[#fffdf7] p-2.5 text-[#4F3828] shadow-sm transition hover:border-[#B5483C]/45 sm:gap-3"
                   >
@@ -648,7 +648,7 @@ export default function HomePage() {
                       // 投稿が多い人ほどここに畳まれるので、個別カードと同じバッジを出す
                       const collapsedTier = regularBadges.get(item.public_user_id);
                       return (
-                        <Link
+                        <Link prefetch={false}
                           key={`collapsed-${item.public_user_id}`}
                           href={`/users/${encodeURIComponent(item.public_user_id)}`}
                           className="group relative aspect-square overflow-hidden rounded-[8px] bg-[#2E2346] shadow-sm ring-1 ring-[#7B63A8]/15 transition hover:-translate-y-0.5 hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-[#FFB347]"
@@ -740,7 +740,7 @@ export default function HomePage() {
                         {(hasGift || chips.length > 0 || photo?.is_landscape || (photo && photoAiTags(photo).length > 0)) && (
                           <div className="absolute left-2 right-14 top-2 flex flex-wrap gap-1">
                             {hasGift && (
-                              <Link
+                              <Link prefetch={false}
                                 href={`/manhole/${manholeId}#gift-heading`}
                                 aria-label={`${locationLabel || 'ポケふた'}のギフト配布を見る`}
                                 className="relative z-[2] inline-flex items-center gap-1 rounded-full bg-[#fffdf7] px-2 py-1 text-xs font-bold leading-none text-[#723928] shadow-sm"
@@ -847,7 +847,7 @@ export default function HomePage() {
                         className="group relative aspect-square overflow-hidden rounded-[8px] bg-[#FFF8EB] shadow-sm ring-1 ring-[#7B63A8]/15 transition hover:-translate-y-0.5 hover:shadow-lg has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-[#FFB347]"
                       >
                         {cardContent}
-                        <Link
+                        <Link prefetch={false}
                           href={to}
                           className="absolute inset-0 z-[1] focus:outline-none"
                           aria-label={commonAriaLabel}
@@ -909,14 +909,14 @@ export default function HomePage() {
                   全国制覇率や都道府県別の進捗も見られます。
                 </p>
                 <div className="mt-6 flex flex-wrap justify-center gap-3">
-                  <Link
+                  <Link prefetch={false}
                     href="/login"
                     className="inline-flex items-center gap-2 rounded-lg bg-[#7B63A8] px-6 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#6A5299]"
                   >
                     <Camera className="h-4 w-4" />
                     無料で新規登録
                   </Link>
-                  <Link
+                  <Link prefetch={false}
                     href="/login"
                     className="inline-flex items-center gap-2 rounded-lg border border-[#7B63A8] bg-white px-6 py-3 text-sm font-bold text-[#7B63A8] shadow-sm transition hover:bg-[#7B63A8]/5"
                   >
@@ -943,7 +943,7 @@ export default function HomePage() {
         */}
         {feedSettled && allCollected && (
           <section className="mt-8">
-            <Link
+            <Link prefetch={false}
               href={isLoggedIn ? '/upload' : '/login?redirect=/upload'}
               className="group flex min-w-0 items-center gap-2 rounded-[8px] border border-[#E8A33D]/35 bg-white p-2.5 shadow-sm transition hover:shadow sm:gap-3 sm:p-4"
             >
@@ -977,7 +977,7 @@ export default function HomePage() {
               {rareManholes.map((manhole) => {
                 const label = manholeDisplayName(manhole);
                 return (
-                  <Link
+                  <Link prefetch={false}
                     key={manhole.id}
                     href={isLoggedIn ? `/upload?manhole_id=${manhole.id}` : '/login'}
                     className="flex items-center gap-2 rounded-[8px] border border-[#7B63A8]/15 bg-[#FFF8EB] px-3 py-2.5 text-sm font-bold text-[#4A4A4A] shadow-sm transition hover:border-[#7B63A8]/40 hover:bg-white"
@@ -1007,7 +1007,7 @@ export default function HomePage() {
               特集
             </h2>
             {showTenKMap && (
-              <Link
+              <Link prefetch={false}
                 href="/features/10k-map"
                 className="group mb-2 flex items-center gap-3 rounded-lg bg-[#FFF8EB] p-2 shadow-sm transition hover:shadow"
               >
@@ -1059,7 +1059,7 @@ export default function HomePage() {
             ) : null}
 
             {designFeature && designFeature.length > 0 ? (
-            <Link
+            <Link prefetch={false}
               href="/design-manholes"
               className="group flex min-w-0 flex-col gap-1.5 rounded-lg bg-white p-2 shadow-sm transition hover:shadow sm:flex-row sm:items-center sm:gap-3"
             >

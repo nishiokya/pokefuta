@@ -24,14 +24,14 @@ export default function SharedPhotoNotFound() {
           </div>
 
           <div className="grid gap-3 p-5 sm:grid-cols-3 sm:p-6">
-            <Link
+            <Link prefetch={false}
               href="/"
               className="inline-flex items-center justify-center gap-2 rounded-[8px] bg-[#7B63A8] px-4 py-3 text-sm font-extrabold text-white shadow-sm transition hover:bg-[#6A5299]"
             >
               <Home className="h-4 w-4" />
               ホーム
             </Link>
-            <Link
+            <Link prefetch={false}
               href="/nearby"
               className="inline-flex items-center justify-center gap-2 rounded-[8px] border border-[#2E8B74]/25 bg-[#DFF4EA] px-4 py-3 text-sm font-extrabold text-[#236B59] transition hover:bg-[#CDEDDD]"
             >

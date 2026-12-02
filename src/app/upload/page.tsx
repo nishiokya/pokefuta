@@ -1081,7 +1081,7 @@ function UploadPageInner() {
           </p>
           {completedVisit?.giftStatus === 'published' && completedVisit.manholeId != null && (
             <p className="mt-2 text-sm font-bold text-[#4F3828]">
-              <Link href={`/manhole/${completedVisit.manholeId}#gift-heading`} className="underline underline-offset-2">
+              <Link prefetch={false} href={`/manhole/${completedVisit.manholeId}#gift-heading`} className="underline underline-offset-2">
                 ポケふた詳細
               </Link>
               に「ギフトを配れます」を設定しました。
@@ -1117,7 +1117,7 @@ function UploadPageInner() {
             </div>
           )}
           <div className="mt-6 flex justify-center gap-3">
-            <Link
+            <Link prefetch={false}
               href="/visits"
               onClick={() => trackNavClick('投稿完了:訪問記録を見る')}
               className="rounded-lg bg-[#7B63A8] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#6A5299]"
@@ -1480,14 +1480,14 @@ function UploadPageInner() {
                   // 新しいポケふたを撮った人はほぼ必ずここに来る（公式に無いので近くの蓋が見つからない）。
                   // 「ポケふた以外なら」だけだと自分は違うと読めるか、ふつうのデザインふたとして投稿されていた
                   <div className="mt-1 flex flex-col items-start gap-1">
-                    <Link
+                    <Link prefetch={false}
                       href="/design-manholes/new?kind=pokefuta"
                       onClick={() => trackSubmissionEntry({ submission_kind: 'design', surface: 'upload_no_nearby_manhole' })}
                       className="font-bold underline hover:opacity-80"
                     >
                       公式サイトに載っていない新しいポケふたなら → こちらから投稿
                     </Link>
-                    <Link
+                    <Link prefetch={false}
                       href="/design-manholes/new"
                       onClick={() => trackSubmissionEntry({ submission_kind: 'design', surface: 'upload_no_nearby_manhole' })}
                       className="font-bold underline hover:opacity-80"
@@ -1577,7 +1577,7 @@ function UploadPageInner() {
           </h2>
           <ol className="mt-2 list-decimal space-y-1.5 pl-5 text-sm leading-relaxed text-[#2A2A2A]">
             <li>
-              <Link href="/profile" className="font-bold text-[#8A5A12] underline underline-offset-2">プロフィール</Link>
+              <Link prefetch={false} href="/profile" className="font-bold text-[#8A5A12] underline underline-offset-2">プロフィール</Link>
               でトレーナーコードを入力し、「フレンド募集中」の公開設定をオンにして保存します。
               交換の希望があれば「ひとこと」に書けます。
             </li>
@@ -1594,7 +1594,7 @@ function UploadPageInner() {
         {isAndroid ? (
           <p className="mt-3 text-sm leading-relaxed text-[#2A2A2A]/75">
             撮ってある写真のまとめて投稿は PC からできます。{' '}
-            <Link
+            <Link prefetch={false}
               href="/help/android-photos"
               onClick={() => trackNavClick('投稿:Androidの写真をPCへ')}
               className="font-bold text-[#7B63A8] underline hover:opacity-80"
@@ -1604,7 +1604,7 @@ function UploadPageInner() {
           </p>
         ) : (
           <p className="mt-3 text-sm">
-            <Link
+            <Link prefetch={false}
               href="/upload/bulk"
               onClick={() => trackNavClick('投稿:まとめて投稿へ')}
               className="font-bold text-[#7B63A8] underline hover:opacity-80"

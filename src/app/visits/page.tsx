@@ -577,13 +577,13 @@ export default function VisitsPage() {
     const unAuthRail = (
       <div className="rounded-[14px] border border-[#e9dfc7] bg-[#fffdf7] p-4 shadow-sm space-y-3">
         <p className="font-bold text-sm text-[#7B63A8]">あなた専用のスタンプ帳を無料で作れます</p>
-        <Link
+        <Link prefetch={false}
           href="/login"
           className="flex items-center justify-center gap-2 rounded-lg bg-[#7B63A8] px-4 py-3 text-sm font-bold text-white shadow-[0_2px_0_#5f55b8] transition hover:bg-[#6A5299]"
         >
           <Stamp className="h-4 w-4" /> 無料でスタンプ帳を作る
         </Link>
-        <Link
+        <Link prefetch={false}
           href="/nearby"
           className="flex items-center justify-center gap-2 rounded-lg border border-[#7B63A8]/30 bg-white px-4 py-2 text-sm font-bold text-[#7B63A8]"
         >
@@ -629,14 +629,14 @@ export default function VisitsPage() {
 
                 {/* CTA Buttons */}
                 <div className="mt-3 flex flex-wrap gap-2 sm:mt-4">
-                  <Link
+                  <Link prefetch={false}
                     href="/login"
                     className="inline-flex items-center gap-2 rounded-lg bg-[#7B63A8] px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-[#6A5299] sm:py-2.5"
                   >
                     <Stamp className="h-4 w-4" />
                     無料でスタンプ帳を作る
                   </Link>
-                  <Link
+                  <Link prefetch={false}
                     href="/nearby"
                     className="inline-flex items-center gap-2 rounded-lg border border-[#7B63A8]/30 bg-white/80 px-4 py-2 text-sm font-bold text-[#7B63A8] shadow-sm transition hover:bg-white sm:py-2.5"
                   >
@@ -759,7 +759,7 @@ export default function VisitsPage() {
           {/* 公開設定は旅の記録にしかないので、非公開があるときだけここで知らせる。
               件数は取得できた範囲（limit=1000）の訪問記録の数で、重複をまとめる前のもの */}
           {privateVisitCount > 0 && (
-            <Link
+            <Link prefetch={false}
               href="/visits/trip"
               className="flex items-center justify-between gap-2 rounded-[12px] border border-[#e9dfc7] bg-[#fffdf7] px-4 py-2.5 font-pixelJp text-xs font-bold text-[#7B63A8]"
             >
@@ -791,7 +791,7 @@ export default function VisitsPage() {
               </div>
               <div className="grid grid-cols-8 gap-[7px]">
                 {visitedManholesForDex.slice(0, 48).map(({ id, thumbUrl, aiTags }) => (
-                  <Link
+                  <Link prefetch={false}
                     key={id}
                     href={`/manhole/${id}`}
                     className="aspect-square overflow-hidden rounded-full border-2 border-[#bf5640]/40 bg-[#e9dfc7]"
@@ -805,7 +805,7 @@ export default function VisitsPage() {
                 ))}
                 {/* 空き枠（次の目標） */}
                 {Array.from({ length: Math.min(3, Math.max(0, 8 - (visitedManholesForDex.length % 8 || 8))) }).map((_, i) => (
-                  <Link
+                  <Link prefetch={false}
                     key={`empty-${i}`}
                     href="/nearby"
                     className="aspect-square rounded-full border-2 border-dashed border-[#8C6A4A]/30 bg-[#efe6cf] flex items-center justify-center"
@@ -865,11 +865,11 @@ export default function VisitsPage() {
 
       <div className="fixed inset-x-0 bottom-[4.6rem] z-30 px-4 lg:hidden">
         <div className="mx-auto flex max-w-3xl gap-2 rounded-[12px] border border-[#e9dfc7] bg-[#fffdf7]/95 p-2 shadow-lg backdrop-blur">
-          <Link href="/upload" className="flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-[10px] bg-[#bf5640] px-3 font-pixelJp text-xs font-bold text-white">
+          <Link prefetch={false} href="/upload" className="flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-[10px] bg-[#bf5640] px-3 font-pixelJp text-xs font-bold text-white">
             <PlusCircle className="h-4 w-4" />
             訪問を記録
           </Link>
-          <Link href="/nearby" className="flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-[10px] border border-[#e9dfc7] bg-white px-3 font-pixelJp text-xs font-bold text-[#4F3828]">
+          <Link prefetch={false} href="/nearby" className="flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-[10px] border border-[#e9dfc7] bg-white px-3 font-pixelJp text-xs font-bold text-[#4F3828]">
             <Navigation className="h-4 w-4" />
             近くの未訪問
           </Link>
@@ -898,7 +898,7 @@ function EmptyPassport() {
         最初のポケふたを記録すると、ここに旅の達成記録がたまっていきます。
       </p>
       <div className="mt-6 flex justify-center gap-2">
-        <Link href="/nearby" className="rounded-md bg-[#B5483C] px-4 py-3 font-pixelJp text-xs font-bold text-white">
+        <Link prefetch={false} href="/nearby" className="rounded-md bg-[#B5483C] px-4 py-3 font-pixelJp text-xs font-bold text-white">
           近くを探す
         </Link>
       </div>

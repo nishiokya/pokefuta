@@ -66,7 +66,7 @@ export default function CommentComposer({
         <p className="mb-2 font-pixelJp text-xs leading-relaxed text-[#6f6657]">
           ログインすると、このポケふたにコメントを書けます。
         </p>
-        <Link
+        <Link prefetch={false}
           href={loginHref}
           onClick={onLoginPromptClick}
           className="inline-block rounded-[12px] bg-[#bf5640] px-4 py-2 font-pixelJp text-xs font-bold text-white"

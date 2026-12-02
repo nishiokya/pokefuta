@@ -31,7 +31,7 @@ export default function AndroidPhotosHelpPage() {
               <span className="font-bold">スマホから</span>：どのポケふたの写真かを選んで投稿する（下の手順。ベータ）
             </li>
             <li>
-              蓋の前にいるなら、<Link href="/upload" className="font-bold underline">投稿画面</Link>の「カメラで撮影」でその場で撮って投稿できます
+              蓋の前にいるなら、<Link prefetch={false} href="/upload" className="font-bold underline">投稿画面</Link>の「カメラで撮影」でその場で撮って投稿できます
             </li>
             <li>たくさんあるなら、Google フォトのウェブ版から PC にダウンロードして、PC の「まとめて投稿」から投稿できます</li>
           </ul>
@@ -40,7 +40,7 @@ export default function AndroidPhotosHelpPage() {
         <Section title="スマホから: ポケふたを選んで投稿する（ベータ）">
           <Steps>
             <li>
-              <Link href="/upload" className="font-bold underline">投稿画面</Link>の「撮ってある写真を投稿する」で、
+              <Link prefetch={false} href="/upload" className="font-bold underline">投稿画面</Link>の「撮ってある写真を投稿する」で、
               地域名やポケモン名からポケふたを探して選びます（マンホールの詳細ページの投稿ボタンからでも同じです）
             </li>
             <li>「端末の写真から選ぶ」で、そのポケふたの写真を選びます</li>
@@ -74,7 +74,7 @@ export default function AndroidPhotosHelpPage() {
             <li>投稿したい写真を選びます（写真の左上の丸をクリック。Shift キーを押しながらで範囲を選べます）</li>
             <li>右上の「︙」から「ダウンロード」を選びます（Shift + D でも同じ）。複数枚は zip ファイルで保存されるので、展開します</li>
             <li>
-              PC で <Link href="/upload/bulk" className="font-bold underline">まとめて投稿</Link> を開き、写真かフォルダごとドラッグ＆ドロップします
+              PC で <Link prefetch={false} href="/upload/bulk" className="font-bold underline">まとめて投稿</Link> を開き、写真かフォルダごとドラッグ＆ドロップします
             </li>
           </Steps>
         </Section>

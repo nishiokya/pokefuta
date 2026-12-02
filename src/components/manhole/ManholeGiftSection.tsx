@@ -146,7 +146,7 @@ export default function ManholeGiftSection({ manholeId, isLoggedIn, onAvailabili
         </p>
       )}
       <button type="button" disabled={saving || (!own.gift_until && (!own.can_offer || !own.is_public))} onClick={toggle} className="mt-2 rounded-full bg-[#bf5640] px-4 py-2 text-sm font-bold text-white disabled:opacity-50">{saving?'更新中…':own.gift_until?'配り終わった':'配れます'}</button>
-      {!own.friend_open && <p className="mt-2 text-xs text-[#887760]">一覧に載るにはトレーナーコードの公開が必要です。<Link className="underline text-[#bf5640]" href="/profile">プロフィールで設定</Link></p>}
+      {!own.friend_open && <p className="mt-2 text-xs text-[#887760]">一覧に載るにはトレーナーコードの公開が必要です。<Link prefetch={false} className="underline text-[#bf5640]" href="/profile">プロフィールで設定</Link></p>}
       {!own.is_public && <p className="mt-2 text-xs text-[#887760]">記録を公開すると一覧に載ります。</p>}
       {!own.gift_until && !own.can_offer && <p className="mt-2 text-xs text-[#887760]">撮影から10日以内の公開記録に印を付けられます。</p>}{message && <p role="status" className="mt-2 text-xs text-[#bf5640]">{message}</p>}</div>}
   </section>;

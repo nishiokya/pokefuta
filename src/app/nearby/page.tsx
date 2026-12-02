@@ -524,14 +524,14 @@ export default function NearbyPage() {
         <span className="flex items-center gap-1.5"><Navigation className="h-3.5 w-3.5 text-[#B5483C]" />都道府県の達成状況</span>
         <span className="flex items-center gap-1.5"><Search className="h-3.5 w-3.5 text-[#B5483C]" />近くの未訪問を探せる</span>
       </div>
-      <Link
+      <Link prefetch={false}
         href="/login"
         className="flex items-center justify-center gap-2 rounded-lg bg-[#7B63A8] px-4 py-3 text-sm font-bold text-white shadow-[0_2px_0_#5f55b8] transition hover:bg-[#6A5299]"
       >
         <Stamp className="h-4 w-4" />
         スタンプ帳をはじめる
       </Link>
-      <Link
+      <Link prefetch={false}
         href="/nearby"
         className="flex items-center justify-center gap-2 rounded-lg border border-[#7B63A8]/30 bg-white px-4 py-2 text-sm font-bold text-[#7B63A8]"
       >
@@ -588,14 +588,14 @@ export default function NearbyPage() {
                   <PhraseText text="旅先で見つけたポケふたを写真と一緒に記録。訪問済みの場所やみんなの投稿写真を見ながら、ポケふた巡りを楽しく残しましょう。" />
                 </p>
                 <div className="mt-3 flex flex-wrap gap-2 sm:mt-4">
-                  <Link
+                  <Link prefetch={false}
                     href="/login"
                     className="inline-flex items-center gap-2 rounded-lg bg-[#7B63A8] px-4 py-2.5 text-sm font-bold text-white shadow-[0_2px_0_#5f55b8] transition hover:bg-[#6A5299]"
                   >
                     <Stamp className="h-4 w-4" />
                     スタンプ帳をはじめる
                   </Link>
-                  <Link
+                  <Link prefetch={false}
                     href="/nearby"
                     className="inline-flex items-center gap-2 rounded-lg border border-[#7B63A8]/30 bg-white/80 px-4 py-2.5 text-sm font-bold text-[#7B63A8] shadow-sm transition hover:bg-white"
                   >
@@ -625,7 +625,7 @@ export default function NearbyPage() {
           <div className="mt-4 lg:hidden rounded-[8px] border border-[#7B63A8]/10 bg-white/70 px-4 py-4 shadow-sm space-y-3">
             <div className="flex items-center justify-between gap-3 flex-wrap">
               <p className="font-bold text-sm text-[#7B63A8]">無料でポケふたスタンプ帳を作れます</p>
-              <Link
+              <Link prefetch={false}
                 href="/login"
                 className="shrink-0 inline-flex items-center gap-1.5 rounded-lg bg-[#7B63A8] px-3 py-2 text-xs font-bold text-white shadow-[0_2px_0_#5f55b8] transition hover:bg-[#6A5299]"
               >
@@ -888,7 +888,7 @@ export default function NearbyPage() {
 
       </PCShell>
 
-      <Link
+      <Link prefetch={false}
         href={uploadHref}
         // 投稿は唯一の主要CTA なので、ヘッダーの「投稿する」やレールと同じ
         // --chrome-cta（#bf5640）に揃える。紫はナビ／サインアップ用のアクセント。

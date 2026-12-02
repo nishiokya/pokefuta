@@ -96,7 +96,7 @@ export default function VisitPhotoCard({
           {isPrivate ? '非公開' : '公開中'}
         </button>
       )}
-      <Link href={`/manhole/${manholeId}`} style={{ display: 'block', textDecoration: 'none', color: 'inherit' }}>
+      <Link prefetch={false} href={`/manhole/${manholeId}`} style={{ display: 'block', textDecoration: 'none', color: 'inherit' }}>
       <div
         style={{
           background: '#fffdf7',

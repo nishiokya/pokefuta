@@ -71,7 +71,7 @@ export default function MyBadgesPanel({ manholes, visited, publicCount }: MyBadg
 
   return (
     <div className="space-y-3">
-      <Card title="称号" right={<Link href="/badges" className="font-pixelJp text-[10px] font-bold text-[#B5483C]">トレーナーカードとは ›</Link>}>
+      <Card title="称号" right={<Link prefetch={false} href="/badges" className="font-pixelJp text-[10px] font-bold text-[#B5483C]">トレーナーカードとは ›</Link>}>
         <div className="flex items-center gap-2">
           {tier.current ? <RegularBadge tier={tier.current} size="md" /> : <span className="text-xs text-[#8C6A4A]">まだありません</span>}
           <span className="font-pixelJp text-xs text-[#6A4D36]">公開 <b className="font-pixel text-sm text-[#4F3828]">{publicCount}</b>枚</span>
@@ -92,11 +92,11 @@ export default function MyBadgesPanel({ manholes, visited, publicCount }: MyBadg
       </Card>
 
       {/* 都道府県・ポケモンのバッジは、メダルの一覧をスタンプ帳のスタンプの下に置き、ここは金・銀・銅の数だけにする */}
-      <Card title="都道府県バッジ" right={<Link href="/visits#badges" className="font-pixelJp text-[10px] font-bold text-[#B5483C]">一覧 ›</Link>}>
+      <Card title="都道府県バッジ" right={<Link prefetch={false} href="/visits#badges" className="font-pixelJp text-[10px] font-bold text-[#B5483C]">一覧 ›</Link>}>
         <RankSummary items={prefectures} />
       </Card>
 
-      <Card title="ポケモンバッジ" right={<Link href="/visits#badges" className="font-pixelJp text-[10px] font-bold text-[#B5483C]">一覧 ›</Link>}>
+      <Card title="ポケモンバッジ" right={<Link prefetch={false} href="/visits#badges" className="font-pixelJp text-[10px] font-bold text-[#B5483C]">一覧 ›</Link>}>
         <RankSummary items={pokemon} />
       </Card>
     </div>

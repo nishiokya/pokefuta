@@ -78,7 +78,7 @@ export default function RecentComments() {
               key={`${item.kind}-${manhole.id}`}
               className={index >= MOBILE_VISIBLE ? 'hidden md:block' : undefined}
             >
-              <Link
+              <Link prefetch={false}
                 href={`/manhole/${manhole.id}`}
                 className="flex h-full gap-3 rounded-[8px] border border-[#7B63A8]/15 bg-white p-3 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-[#FFB347]"
               >

@@ -59,7 +59,7 @@ export default function VisitsDesignManholesPage() {
     <div className="min-h-content safe-area-body bg-[#efe6cf]">
       <PCShell className="pb-32 pt-4 lg:pt-6">
         <div className="space-y-5">
-          <Link href="/visits" className="inline-block font-pixelJp text-xs font-bold text-[#7B63A8]">
+          <Link prefetch={false} href="/visits" className="inline-block font-pixelJp text-xs font-bold text-[#7B63A8]">
             ← スタンプ帳へ戻る
           </Link>
           <div className="flex items-baseline justify-between gap-2">

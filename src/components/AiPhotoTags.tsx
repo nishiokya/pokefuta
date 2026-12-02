@@ -42,7 +42,7 @@ export default function AiPhotoTags({
         );
         if (linkFeatures && tag.key === 'plush') {
           return (
-            <Link key={tag.key} href="https://data.pokefuta.com/gallery/plush/" aria-label="ぬいぐるみと一緒の写真をもっと見る" className="hover:opacity-80">
+            <Link prefetch={false} key={tag.key} href="https://data.pokefuta.com/gallery/plush/" aria-label="ぬいぐるみと一緒の写真をもっと見る" className="hover:opacity-80">
               {chip}
             </Link>
           );

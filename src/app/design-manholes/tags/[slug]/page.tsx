@@ -134,12 +134,12 @@ export default async function DesignManholeTagPage({ params, searchParams }: Pag
 
       <main className="mx-auto max-w-page px-4 pb-8 pt-5 sm:pt-8 lg:px-8">
         <nav aria-label="パンくず" className="flex flex-wrap items-center gap-x-3 text-sm font-bold text-dm-line">
-          <Link href="/design-manholes" className="inline-flex items-center gap-0.5 hover:underline">
+          <Link prefetch={false} href="/design-manholes" className="inline-flex items-center gap-0.5 hover:underline">
             <ChevronLeft className="h-4 w-4" aria-hidden="true" />
             みんなのデザインマンホール（{total}枚）
           </Link>
           {parent && (
-            <Link href={tagHref(parent.group.slug)} className="inline-flex items-center gap-0.5 hover:underline">
+            <Link prefetch={false} href={tagHref(parent.group.slug)} className="inline-flex items-center gap-0.5 hover:underline">
               <ChevronLeft className="h-4 w-4" aria-hidden="true" />
               {parent.group.label}
             </Link>
