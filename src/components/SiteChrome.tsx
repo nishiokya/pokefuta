@@ -212,7 +212,7 @@ function SiteSwitcher({ variant }: { variant: 'sp' | 'pc' }) {
           }}
         >
           {/* 「いま写真館にいる」というサイト単位の現在地。ホーム以外でも付くので page は使わない */}
-          <Link href="/" aria-current="true" onClick={closeAndRestoreFocus} style={itemStyle(true)}>
+          <Link prefetch={false} href="/" aria-current="true" onClick={closeAndRestoreFocus} style={itemStyle(true)}>
             <b style={{ display: 'block', fontSize: 14, fontWeight: 700 }}>写真館</b>
             <small style={{ display: 'block', fontSize: 11, color: 'var(--chrome-pc-nav)' }}>撮る・記録する</small>
           </Link>
@@ -224,10 +224,10 @@ function SiteSwitcher({ variant }: { variant: 'sp' | 'pc' }) {
               （図鑑側の .site-switch__sep / .site-switch__sub と同じ見た目・同じ並び）。
               ブログは PC ヘッダーと SP フッターにあるので、メニューには入れない */}
           <hr style={{ margin: '6px 4px', border: 0, borderTop: '1px solid var(--chrome-accent-border)' }} />
-          <Link href="/design-manholes" onClick={closeAndRestoreFocus} style={subItemStyle}>
+          <Link prefetch={false} href="/design-manholes" onClick={closeAndRestoreFocus} style={subItemStyle}>
             デザインふた
           </Link>
-          <Link href="/about" onClick={closeAndRestoreFocus} style={subItemStyle}>
+          <Link prefetch={false} href="/about" onClick={closeAndRestoreFocus} style={subItemStyle}>
             このサイトについて
           </Link>
       </div>
@@ -283,7 +283,7 @@ function SpHeader({ user, authLoaded, pathname, ownAvatarPhotoId }: ChromeState)
         <div className="flex-1" />
 
         {authLoaded && user && (
-          <Link
+          <Link prefetch={false}
             href="/"
             aria-label="ホーム"
             title="ホーム"
@@ -302,7 +302,7 @@ function SpHeader({ user, authLoaded, pathname, ownAvatarPhotoId }: ChromeState)
         {authLoaded &&
           (user ? (
             // 名前クリック → /profile（プロフィール編集・ログアウトの唯一の場所）
-            <Link
+            <Link prefetch={false}
               href="/profile"
               aria-label="プロフィール"
               className="flex max-w-[7.5rem] flex-shrink-0 items-center gap-1.5 truncate rounded-lg border px-2.5 text-xs font-bold"
@@ -323,7 +323,7 @@ function SpHeader({ user, authLoaded, pathname, ownAvatarPhotoId }: ChromeState)
           ) : (
             <div className="flex flex-shrink-0 items-center gap-2">
               {/* 図鑑の .site-auth__login / .site-auth__signup と同じ形（枠線のピル＋塗りのピル） */}
-              <Link
+              <Link prefetch={false}
                 href="/login?mode=login"
                 className="flex items-center whitespace-nowrap rounded-full border font-bold"
                 style={{
@@ -336,7 +336,7 @@ function SpHeader({ user, authLoaded, pathname, ownAvatarPhotoId }: ChromeState)
               >
                 ログイン
               </Link>
-              <Link
+              <Link prefetch={false}
                 href="/login?mode=signup"
                 className="flex items-center whitespace-nowrap rounded-full font-bold text-white"
                 style={{
@@ -418,11 +418,11 @@ function PcTopNav({ user, authLoaded, activeNav, pathname, ownAvatarPhotoId }: C
       */}
       <div style={{ display: 'flex', gap: 4, marginLeft: 18 }}>
         {/* ロゴはサイト切り替えのボタンなので、ホームはここに出す。SP 下タブには足さない（中央の投稿 FAB の左右がそろわなくなる） */}
-        <Link href="/" aria-current={pathname === '/' ? 'page' : undefined} style={pcNavLinkStyle(pathname === '/')}>
+        <Link prefetch={false} href="/" aria-current={pathname === '/' ? 'page' : undefined} style={pcNavLinkStyle(pathname === '/')}>
           ホーム
         </Link>
         {NAV_ITEMS.map(({ key, label, href }) => (
-          <Link key={key} href={href} style={pcNavLinkStyle(activeNav ? activeNav === key : isActivePath(pathname, href))}>
+          <Link prefetch={false} key={key} href={href} style={pcNavLinkStyle(activeNav ? activeNav === key : isActivePath(pathname, href))}>
             {label}
           </Link>
         ))}
@@ -430,14 +430,14 @@ function PcTopNav({ user, authLoaded, activeNav, pathname, ownAvatarPhotoId }: C
         <a href={DATA_SITE_URL} style={pcNavLinkStyle(false)}>
           図鑑
         </a>
-        <Link href="/design-manholes" style={pcNavLinkStyle(activeNav === 'design')}>
+        <Link prefetch={false} href="/design-manholes" style={pcNavLinkStyle(activeNav === 'design')}>
           デザインふた
         </Link>
       </div>
 
       <div style={{ flex: 1 }} />
 
-      <Link href="/about" style={pcIconBtn} title="このサイトについて" aria-label="このサイトについて">
+      <Link prefetch={false} href="/about" style={pcIconBtn} title="このサイトについて" aria-label="このサイトについて">
         <Info size={18} strokeWidth={2} />
       </Link>
 
@@ -455,7 +455,7 @@ function PcTopNav({ user, authLoaded, activeNav, pathname, ownAvatarPhotoId }: C
       </a>
 
       {isLoggedIn && (
-        <Link
+        <Link prefetch={false}
           href="/upload"
           aria-current={isUploading ? 'page' : undefined}
           onClick={() => trackSubmissionEntry({ submission_kind: 'character', surface: 'header' })}
@@ -483,7 +483,7 @@ function PcTopNav({ user, authLoaded, activeNav, pathname, ownAvatarPhotoId }: C
 
       {authLoaded &&
         (user ? (
-          <Link
+          <Link prefetch={false}
             href="/profile"
             title="プロフィール"
             aria-label="プロフィール"
@@ -514,7 +514,7 @@ function PcTopNav({ user, authLoaded, activeNav, pathname, ownAvatarPhotoId }: C
           </Link>
         ) : (
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
-            <Link
+            <Link prefetch={false}
               href="/login?mode=login"
               style={{
                 fontSize: 13,
@@ -529,7 +529,7 @@ function PcTopNav({ user, authLoaded, activeNav, pathname, ownAvatarPhotoId }: C
             >
               ログイン
             </Link>
-            <Link
+            <Link prefetch={false}
               href="/login?mode=signup"
               aria-label="新規登録"
               className="flex items-center gap-1.5"
@@ -592,10 +592,10 @@ function SpUtilityFooter({ user, authLoaded }: ChromeState) {
           <a href={DATA_SITE_URL} className="inline-flex items-center px-2" style={footerLinkStyle}>
             図鑑
           </a>
-          <Link href="/design-manholes" className="inline-flex items-center px-2" style={footerLinkStyle}>
+          <Link prefetch={false} href="/design-manholes" className="inline-flex items-center px-2" style={footerLinkStyle}>
             デザインふた
           </Link>
-          <Link href="/about" className="inline-flex items-center gap-1.5 px-2" style={footerLinkStyle}>
+          <Link prefetch={false} href="/about" className="inline-flex items-center gap-1.5 px-2" style={footerLinkStyle}>
             <Info className="h-4 w-4" />
             このサイトについて
           </Link>
@@ -643,7 +643,7 @@ function BottomNav({ user, authLoaded, activeNav, pathname }: ChromeState) {
   const hideUploadFab = isSubmissionPage(pathname);
 
   const tab = ({ key, label, href }: { key: NavKey; label: string; href: string }) => (
-    <Link
+    <Link prefetch={false}
       key={key}
       href={href}
       className={`nav-rpg-item ${activeNav ? (activeNav === key ? 'active' : '') : isActivePath(pathname, href) ? 'active' : ''}`}
@@ -674,7 +674,7 @@ function BottomNav({ user, authLoaded, activeNav, pathname }: ChromeState) {
         <div style={{ width: 72, flexShrink: 0, position: 'relative' }}>
           {!hideUploadFab && (
             <div style={{ position: 'absolute', left: '50%', top: -22, transform: 'translateX(-50%)', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-              <Link
+              <Link prefetch={false}
                 href="/upload"
                 onClick={() => {
                   trackNavClick('投稿');

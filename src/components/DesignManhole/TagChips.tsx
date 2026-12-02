@@ -34,7 +34,7 @@ type Item = { key: string; href: string; label: string; count: number; coverId: 
 function ChipItem({ item }: { item: Item }) {
   return (
     <li className="shrink-0">
-      <Link
+      <Link prefetch={false}
         href={item.href}
         aria-current={item.isCurrent ? 'page' : undefined}
         className={`${CHIP_CLASS} ${item.plain ? 'h-9 pl-3' : ''} ${item.isCurrent ? CURRENT_CLASS : IDLE_CLASS}`}

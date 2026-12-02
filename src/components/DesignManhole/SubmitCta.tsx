@@ -27,7 +27,7 @@ export function SubmitCta({ className, surface = 'design_manhole' }: { className
     );
   }
   return (
-    <Link
+    <Link prefetch={false}
       href="/design-manholes/new"
       onClick={() => trackSubmissionEntry({ submission_kind: 'design', surface })}
       className={className}
@@ -51,7 +51,7 @@ export function DesignManholeAfterUploadLink({ surface, className = '' }: { surf
   return (
     <p className={`text-xs text-[#2A2A2A]/70 ${className}`}>
       この旅で、ご当地デザインのマンホールも撮りましたか？
-      <Link
+      <Link prefetch={false}
         href="/design-manholes/new"
         onClick={() => trackSubmissionEntry({ submission_kind: 'design', surface })}
         className="ml-1 font-bold text-[#2A2A2A] underline hover:opacity-80"
@@ -75,7 +75,7 @@ export function SuspendedNotice({ className = 'mt-5' }: { className?: string }) 
         <p className="text-sm font-bold">{DESIGN_MANHOLE_SUBMISSION_SUSPENDED_MESSAGE}</p>
         <p className="mt-1 text-xs leading-relaxed text-[#2A2A2A]/70">
           閲覧はそのままご利用いただけます。ポケふた（ポケモンマンホール）の写真投稿は
-          <Link href="/upload" className="mx-0.5 underline hover:opacity-80">
+          <Link prefetch={false} href="/upload" className="mx-0.5 underline hover:opacity-80">
             こちら
           </Link>
           から通常どおりどうぞ。

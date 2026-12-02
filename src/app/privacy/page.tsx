@@ -111,10 +111,10 @@ export default function PrivacyPage() {
         </Section>
 
         <div className="mt-10 flex flex-wrap gap-x-5 gap-y-2">
-          <Link href="/terms" className="text-sm font-bold text-[#bf5640] underline decoration-[#e9dfc7] underline-offset-2">
+          <Link prefetch={false} href="/terms" className="text-sm font-bold text-[#bf5640] underline decoration-[#e9dfc7] underline-offset-2">
             利用規約
           </Link>
-          <Link href="/about" className="text-sm font-bold text-[#bf5640] underline decoration-[#e9dfc7] underline-offset-2">
+          <Link prefetch={false} href="/about" className="text-sm font-bold text-[#bf5640] underline decoration-[#e9dfc7] underline-offset-2">
             本サービスについて
           </Link>
         </div>

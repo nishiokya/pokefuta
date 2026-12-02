@@ -16,7 +16,7 @@ export default function HelpIndexPage() {
       <ul className="mt-6 grid gap-3">
         {HELP_PAGES.map((page) => (
           <li key={page.href}>
-            <Link href={page.href} className="block rounded-xl border border-[#4F3828]/10 bg-white/80 p-4 hover:bg-white">
+            <Link prefetch={false} href={page.href} className="block rounded-xl border border-[#4F3828]/10 bg-white/80 p-4 hover:bg-white">
               <span className="font-bold text-[#4F3828]">{page.title}</span>
               <span className="mt-1 block text-xs leading-relaxed text-[#6A4D36]">{page.description}</span>
             </Link>

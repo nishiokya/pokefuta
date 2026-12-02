@@ -600,14 +600,14 @@ export default function BulkUploadPage() {
             LINE で送った写真は位置情報が消えています。
           </p>
           <p className="mt-2">
-            <Link href="/help/android-photos" className="font-bold underline">
+            <Link prefetch={false} href="/help/android-photos" className="font-bold underline">
               Android の写真を PC に移す方法（手順）
             </Link>
           </p>
           <CopyLinkButton />
         </div>
         <p className="mt-4 text-sm">
-          その場で撮るなら <Link href="/upload" className="font-bold underline">1枚ずつの投稿（カメラで撮影）</Link> を使えます。
+          その場で撮るなら <Link prefetch={false} href="/upload" className="font-bold underline">1枚ずつの投稿（カメラで撮影）</Link> を使えます。
         </p>
       </Shell>
     );
@@ -622,8 +622,8 @@ export default function BulkUploadPage() {
         </h1>
         <span className="flex gap-3 text-sm">
           {/* 読み込んだ写真と選択を残すため、別タブで開く */}
-          <Link href="/help/bulk-upload" target="_blank" className="underline hover:opacity-80">使い方</Link>
-          <Link href="/upload" className="underline hover:opacity-80">1枚ずつ投稿する</Link>
+          <Link prefetch={false} href="/help/bulk-upload" target="_blank" className="underline hover:opacity-80">使い方</Link>
+          <Link prefetch={false} href="/upload" className="underline hover:opacity-80">1枚ずつ投稿する</Link>
         </span>
       </div>
       <p className="mt-1 text-sm leading-relaxed text-[#2A2A2A]/70">
@@ -770,7 +770,7 @@ export default function BulkUploadPage() {
                 <summary className="cursor-pointer font-bold">近くにポケふたが無い {classification.far.length} 枚</summary>
                 <p className="mt-2 text-xs text-[#2A2A2A]/60">
                   蓋から 50m 以内で撮った写真だけを投稿できます。一番近い蓋と距離を出しています。
-                  <Link href="/help/bulk-upload-trouble#far" target="_blank" className="underline">蓋の写真なのにここに入るとき</Link>
+                  <Link prefetch={false} href="/help/bulk-upload-trouble#far" target="_blank" className="underline">蓋の写真なのにここに入るとき</Link>
                 </p>
                 <ul className="mt-2 grid gap-1 text-xs">
                   {classification.far.map(({ photoId, nearest }) => (
@@ -789,7 +789,7 @@ export default function BulkUploadPage() {
                 <p className="mt-2 text-xs leading-relaxed text-[#2A2A2A]/60">
                   撮影時にカメラの位置情報が OFF だった写真、Google フォトで場所が「推定」の写真、LINE で受け取った写真、
                   iPhone の写真選択の「オプション」で位置情報を外した写真には位置情報がありません。
-                  <Link href="/help/bulk-upload-trouble#no-gps" target="_blank" className="ml-1 underline">詳しく</Link>
+                  <Link prefetch={false} href="/help/bulk-upload-trouble#no-gps" target="_blank" className="ml-1 underline">詳しく</Link>
                 </p>
                 <ul className="mt-2 grid gap-1 text-xs text-[#2A2A2A]/70">
                   {classification.noGps.map((id) => (
@@ -808,7 +808,7 @@ export default function BulkUploadPage() {
                     <span className="font-bold">公開で投稿します</span>
                     <span className="block text-xs text-[#2A2A2A]/60">
                       写真は蓋のページに並びます。非公開にしたい写真は
-                      <Link href="/upload" target="_blank" className="underline">1枚ずつの投稿</Link>から
+                      <Link prefetch={false} href="/upload" target="_blank" className="underline">1枚ずつの投稿</Link>から
                     </span>
                   </p>
                   <button
@@ -954,7 +954,7 @@ function VisitCard({
           <div className="flex flex-wrap items-center gap-2">
             {group.isNewManhole && <span className="rounded-full bg-[#BF5640] px-2 py-0.5 text-xs font-bold text-white">初めて</span>}
             {posted && <span className="rounded-full bg-[#7B63A8]/15 px-2 py-0.5 text-xs font-bold text-[#5B4688]">投稿済みの訪問</span>}
-            <Link href={`/manhole/${group.manhole.id}`} target="_blank" className="font-bold hover:underline">
+            <Link prefetch={false} href={`/manhole/${group.manhole.id}`} target="_blank" className="font-bold hover:underline">
               {manholeLabel(group.manhole)}
             </Link>
           </div>
@@ -966,7 +966,7 @@ function VisitCard({
             {privateVisit && (
               <span>
                 この日の訪問は非公開なので、まとめて投稿では写真を足せません。
-                <Link href="/visits/trip" target="_blank" className="underline">スタンプ帳の「旅の記録」</Link>
+                <Link prefetch={false} href="/visits/trip" target="_blank" className="underline">スタンプ帳の「旅の記録」</Link>
                 で公開にしてから、このページを開き直して写真を選び直すと足せます
               </span>
             )}
@@ -1088,7 +1088,7 @@ function DoneSummary({
       )}
       <p className="mt-3 text-xs text-[#2A2A2A]/70">次に来る人へのひとことは、下の蓋の名前から蓋のページで書けます。</p>
       <div className="mt-3 flex flex-wrap gap-2">
-        <Link
+        <Link prefetch={false}
           href="/visits"
           onClick={() => trackNavClick('まとめて投稿完了:スタンプ帳')}
           className="rounded-lg bg-[#BF5640] px-4 py-2 text-sm font-bold text-white"

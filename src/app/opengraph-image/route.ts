@@ -1,5 +1,5 @@
 import { SITE_NAME } from '@/lib/constants';
-import { renderOgpFallback } from '@/lib/pokefuta-ogp-template';
+import { OGP_CONTENT_TYPE, renderOgpFallback } from '@/lib/pokefuta-ogp-template';
 
 // 旧サイト共通の OG 画像。2026-11-24 から OGP_IMAGE_URL は静的な public/ogp/site-card-*.jpg を指す
 // （tools/build-site-ogp.js）。すでに SNS に配られた旧 URL のために残している。
@@ -9,13 +9,13 @@ import { renderOgpFallback } from '@/lib/pokefuta-ogp-template';
 export const runtime = 'nodejs';
 
 export async function GET() {
-  const png = await renderOgpFallback({
+  const card = await renderOgpFallback({
     title: SITE_NAME,
     subtitle: '旅先で見つけたポケふたを記録しよう',
   });
-  return new Response(png as unknown as BodyInit, {
+  return new Response(card as unknown as BodyInit, {
     headers: {
-      'Content-Type': 'image/png',
+      'Content-Type': OGP_CONTENT_TYPE,
       'Cache-Control': 'public, max-age=3600, stale-while-revalidate=86400',
     },
   });

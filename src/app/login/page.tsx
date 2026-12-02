@@ -105,7 +105,7 @@ function RareFomoBox({ items }: { items: RarePreviewItem[] }) {
       </div>
       <div className="flex flex-col gap-1.5">
         {items.map((item) => (
-          <Link
+          <Link prefetch={false}
             key={item.id}
             href={`/manhole/${item.id}`}
             className="flex items-center gap-2.5 rounded-xl border border-[#8C6A4A]/15 bg-white/80 px-3 py-2 hover:bg-white transition"
@@ -532,11 +532,11 @@ function LoginForm() {
       {mode === 'signup' ? (
         <p className="text-[11px] text-[#8C6A4A] leading-relaxed text-center">
           登録すると{' '}
-          <Link href="/terms" className="text-[#7B63A8] font-bold underline-offset-2 hover:underline">
+          <Link prefetch={false} href="/terms" className="text-[#7B63A8] font-bold underline-offset-2 hover:underline">
             利用規約
           </Link>{' '}
           と{' '}
-          <Link href="/privacy" className="text-[#7B63A8] font-bold underline-offset-2 hover:underline">
+          <Link prefetch={false} href="/privacy" className="text-[#7B63A8] font-bold underline-offset-2 hover:underline">
             プライバシーポリシー
           </Link>{' '}
           に同意したものとみなします。
@@ -558,7 +558,7 @@ function LoginForm() {
       <header className="shrink-0 bg-[#FFF8EB] border-b border-[#8C6A4A]/20 px-4 py-3 flex items-center gap-2">
         <span className="font-extrabold text-[#7B63A8] text-base leading-tight">ポケふた写真館</span>
         <span className="flex-1" />
-        <Link
+        <Link prefetch={false}
           href="/nearby"
           className="flex items-center gap-1 text-xs font-bold text-[#8C6A4A] hover:text-[#7B63A8] transition"
         >

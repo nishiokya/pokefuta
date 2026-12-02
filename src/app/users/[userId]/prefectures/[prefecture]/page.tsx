@@ -155,7 +155,7 @@ export default async function UserPrefectureBadgePage({ params }: PageProps) {
         )}
 
         <div className="mt-10 text-center">
-          <Link
+          <Link prefetch={false}
             href={stampBookUrl}
             className="inline-flex items-center gap-2 rounded-[8px] border border-[#8C6A4A]/25 bg-[#FFF7E5] px-5 py-3 text-sm font-extrabold text-[#4F3828] shadow-sm transition hover:bg-[#F8D9C4]"
           >
@@ -235,7 +235,7 @@ function ManholeTile({ manhole }: { manhole: PublicPrefectureManhole }) {
     : null;
 
   return (
-    <Link
+    <Link prefetch={false}
       href={`/manhole/${manhole.id}`}
       className={`group flex aspect-[4/5] flex-col overflow-hidden rounded-[8px] border shadow-sm transition hover:-translate-y-0.5 hover:shadow-md ${
         manhole.visited

@@ -122,13 +122,13 @@ export default function TermsPage() {
         </Section>
 
         <div className="mt-10 flex flex-wrap gap-x-5 gap-y-2">
-          <Link
+          <Link prefetch={false}
             href="/privacy"
             className="text-sm font-bold text-[#bf5640] underline decoration-[#e9dfc7] underline-offset-2"
           >
             プライバシーポリシー
           </Link>
-          <Link
+          <Link prefetch={false}
             href="/about"
             className="text-sm font-bold text-[#bf5640] underline decoration-[#e9dfc7] underline-offset-2"
           >

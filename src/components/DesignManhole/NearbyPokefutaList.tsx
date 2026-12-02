@@ -37,7 +37,7 @@ export default function NearbyPokefutaList({ items }: { items: Item[] }) {
         const photo = photos[String(id)];
         return (
           <li key={id}>
-            <Link
+            <Link prefetch={false}
               href={`/manhole/${id}`}
               className="flex items-center gap-3 rounded-lg border border-dm-line/15 bg-white px-3 py-2.5 transition hover:bg-dm-line/5"
             >

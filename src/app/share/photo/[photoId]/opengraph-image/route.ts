@@ -1,6 +1,7 @@
 import { NextRequest } from 'next/server';
 import { SITE_NAME } from '@/lib/constants';
-import { renderOgpFallback, renderPokefutaOgpTemplate } from '@/lib/pokefuta-ogp-template';
+import { OGP_CONTENT_TYPE, renderOgpFallback, renderPokefutaOgpTemplate } from '@/lib/pokefuta-ogp-template';
+import { ogpCacheKey, readOgpObject, writeOgpObject } from '@/lib/ogp-r2-cache';
 import {
   getSortedTitles,
   loadPublicSharedPhoto,
@@ -24,10 +25,31 @@ export async function GET(
   if (!photo) {
     return new Response(await fallbackImage() as unknown as BodyInit, {
       headers: {
-        'Content-Type': 'image/png',
+        'Content-Type': OGP_CONTENT_TYPE,
         'Cache-Control': 'public, max-age=300',
       },
     });
+  }
+
+  const pokemonText = photo.manhole.pokemons.length > 0
+    ? photo.manhole.pokemons.join('・')
+    : 'ポケふた写真';
+  const topTitle = getSortedTitles(photo.manhole.titles)[0];
+  const successHeaders = {
+    'Content-Type': OGP_CONTENT_TYPE,
+    'Cache-Control': 'public, max-age=3600, stale-while-revalidate=86400',
+  };
+  // 公開中かどうかは上の読み込みで毎回確かめ（非公開なら代替画像）、そのあとで R2 の描画済みカードを使う
+  const cacheKey = ogpCacheKey('photo', photo.id, [
+    photo.storage_key,
+    photo.manhole.prefecture,
+    photo.manhole.municipality,
+    pokemonText,
+    topTitle?.label,
+  ]);
+  const cached = cacheKey ? await readOgpObject(cacheKey) : null;
+  if (cached) {
+    return new Response(cached as unknown as BodyInit, { headers: { ...successHeaders, 'X-OGP-Cache': 'r2-hit' } });
   }
 
   try {
@@ -37,11 +59,7 @@ export async function GET(
     if (!imageResponse.ok) throw new Error(`Photo fetch failed: ${imageResponse.status}`);
 
     const input = Buffer.from(await imageResponse.arrayBuffer());
-    const pokemonText = photo.manhole.pokemons.length > 0
-      ? photo.manhole.pokemons.join('・')
-      : 'ポケふた写真';
-    const topTitle = getSortedTitles(photo.manhole.titles)[0];
-    const png = await renderPokefutaOgpTemplate({
+    const card = await renderPokefutaOgpTemplate({
       photoBuffer: input,
       prefecture: photo.manhole.prefecture,
       city: photo.manhole.municipality || photo.manhole.prefecture,
@@ -49,17 +67,13 @@ export async function GET(
       badgeLabel: topTitle?.label,
     });
 
-    return new Response(png as unknown as BodyInit, {
-      headers: {
-        'Content-Type': 'image/png',
-        'Cache-Control': 'public, max-age=3600, stale-while-revalidate=86400',
-      },
-    });
+    if (cacheKey) await writeOgpObject(cacheKey, card);
+    return new Response(card as unknown as BodyInit, { headers: { ...successHeaders, 'X-OGP-Cache': 'miss' } });
   } catch (error) {
     console.error('Failed to render shared photo OGP:', error);
     return new Response(await fallbackImage() as unknown as BodyInit, {
       headers: {
-        'Content-Type': 'image/png',
+        'Content-Type': OGP_CONTENT_TYPE,
         'Cache-Control': 'public, max-age=300',
       },
     });
