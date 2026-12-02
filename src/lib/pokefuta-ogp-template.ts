@@ -7,6 +7,11 @@ import { sniffImageFormat } from '@/lib/image-sniff';
 
 const WIDTH = 1200;
 const HEIGHT = 630;
+// 仕上がりは JPEG。写真とモザイクを敷いたカードは PNG だと1枚約1.3MBあり、
+// ボットが OGP を順に取るだけで配信量が跳ねていた（2026-11-27 に1日2GB）。
+// サイト共通のカード（public/ogp/site-card-*.jpg）も JPEG
+export const OGP_CONTENT_TYPE = 'image/jpeg';
+const OGP_JPEG_OPTIONS = { quality: 82, mozjpeg: true } as const;
 const OGP_FONT_NAME = 'Noto Sans CJK JP';
 const OGP_FONT_RELATIVE_PATH = path.join('public', 'ogp', 'fonts', 'NotoSansCJKjp-Bold.otf');
 const TEMPLATE_RELATIVE_PATH = path.join('public', 'ogp', 'pokefuta_ogp_template.svg');
@@ -258,7 +263,7 @@ async function renderAssetlessFallback(): Promise<Buffer> {
     </g>
   </svg>`;
 
-  return sharp(Buffer.from(svg)).resize(WIDTH, HEIGHT).png().toBuffer();
+  return sharp(Buffer.from(svg)).resize(WIDTH, HEIGHT).jpeg(OGP_JPEG_OPTIONS).toBuffer();
 }
 
 async function renderCard(slots: CardSlots): Promise<Buffer> {
@@ -357,7 +362,7 @@ async function renderCardWithAssets(slots: CardSlots): Promise<Buffer> {
     color: INK.cream,
   });
 
-  return sharp(base).composite(await buildTextLayers(layers)).png().toBuffer();
+  return sharp(base).composite(await buildTextLayers(layers)).jpeg(OGP_JPEG_OPTIONS).toBuffer();
 }
 
 /** 円の外接矩形いっぱいに写真を敷く。はみ出しは clipPath 側で落ちる */

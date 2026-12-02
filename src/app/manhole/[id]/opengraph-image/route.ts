@@ -2,10 +2,12 @@ import { NextRequest } from 'next/server';
 import { parseManholeIdParam } from '@/lib/manhole-detail';
 import { SITE_NAME } from '@/lib/constants';
 import {
+  OGP_CONTENT_TYPE,
   renderOgpFallback,
   renderPokefutaNoPhotoTemplate,
   renderPokefutaOgpTemplate,
 } from '@/lib/pokefuta-ogp-template';
+import { ogpCacheKey, readOgpObject, writeOgpObject } from '@/lib/ogp-r2-cache';
 import {
   loadManholeForOgp,
   loadPhotoForOgp,
@@ -46,14 +48,14 @@ export async function GET(
   const manholeId = parseManholeIdParam(params.id);
   if (manholeId === null) {
     return new Response(await buildDefaultFallback() as unknown as BodyInit, {
-      headers: { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=300' },
+      headers: { 'Content-Type': OGP_CONTENT_TYPE, 'Cache-Control': 'public, max-age=300' },
     });
   }
 
   const manhole = await loadManholeForOgp(manholeId);
   if (!manhole) {
     return new Response(await buildDefaultFallback() as unknown as BodyInit, {
-      headers: { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=300' },
+      headers: { 'Content-Type': OGP_CONTENT_TYPE, 'Cache-Control': 'public, max-age=300' },
     });
   }
 
@@ -68,10 +70,32 @@ export async function GET(
   }
 
   if (!photo?.signed_url) {
-    const png = await buildNoPhotoCard(manhole);
-    return new Response(png as unknown as BodyInit, {
-      headers: { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=3600, stale-while-revalidate=86400' },
+    const card = await buildNoPhotoCard(manhole);
+    return new Response(card as unknown as BodyInit, {
+      headers: { 'Content-Type': OGP_CONTENT_TYPE, 'Cache-Control': 'public, max-age=3600, stale-while-revalidate=86400' },
     });
+  }
+
+  const topTitle = getSortedTitles(manhole.titles)[0];
+  const city = manhole.municipality || manhole.prefecture;
+  const pokemonNames = manhole.pokemons.slice(0, 3).join('・');
+  const successHeaders = {
+    'Content-Type': OGP_CONTENT_TYPE,
+    'Cache-Control': 'public, max-age=3600, stale-while-revalidate=86400',
+  };
+
+  // 描いたカードは R2 に置いて使い回す。キーは選ばれた公開写真と、カードに載せる文字だけから作る
+  const cacheKey = ogpCacheKey('manhole', manhole.id, [
+    photo.id,
+    photo.storage_key,
+    manhole.prefecture,
+    city,
+    pokemonNames,
+    topTitle?.label,
+  ]);
+  const cached = cacheKey ? await readOgpObject(cacheKey) : null;
+  if (cached) {
+    return new Response(cached as unknown as BodyInit, { headers: { ...successHeaders, 'X-OGP-Cache': 'r2-hit' } });
   }
 
   try {
@@ -80,11 +104,7 @@ export async function GET(
 
     const imageBuffer = Buffer.from(await imageResponse.arrayBuffer());
 
-    const topTitle = getSortedTitles(manhole.titles)[0];
-    const city = manhole.municipality || manhole.prefecture;
-    const pokemonNames = manhole.pokemons.slice(0, 3).join('・');
-
-    const png = await renderPokefutaOgpTemplate({
+    const card = await renderPokefutaOgpTemplate({
       photoBuffer: imageBuffer,
       prefecture: manhole.prefecture,
       city,
@@ -92,17 +112,13 @@ export async function GET(
       badgeLabel: topTitle ? topTitle.label : '',
     });
 
-    return new Response(png as unknown as BodyInit, {
-      headers: {
-        'Content-Type': 'image/png',
-        'Cache-Control': 'public, max-age=3600, stale-while-revalidate=86400',
-      },
-    });
+    if (cacheKey) await writeOgpObject(cacheKey, card);
+    return new Response(card as unknown as BodyInit, { headers: { ...successHeaders, 'X-OGP-Cache': 'miss' } });
   } catch (error) {
     console.error('Failed to render manhole OGP:', error);
-    const png = await buildNoPhotoCard(manhole);
-    return new Response(png as unknown as BodyInit, {
-      headers: { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=300' },
+    const card = await buildNoPhotoCard(manhole);
+    return new Response(card as unknown as BodyInit, {
+      headers: { 'Content-Type': OGP_CONTENT_TYPE, 'Cache-Control': 'public, max-age=300' },
     });
   }
 }
