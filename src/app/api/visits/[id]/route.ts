@@ -5,6 +5,7 @@ import { Database } from '@/types/database';
 import { storage, photoObjectKeys } from '@/lib/storage';
 import { VISIT_COMMENT_MAX_LENGTH } from '@/lib/visit-tip';
 import { canOfferGift, giftUntilFor } from '@/lib/visit-gift';
+import { getVerifiedUser } from '@/lib/supabase/verified-user';
 
 /**
  * @swagger
@@ -61,9 +62,9 @@ export async function PATCH(
     const supabase = createRouteHandlerClient({ cookies });
     const visitId = params.id;
 
-    const { data: { session } } = await supabase.auth.getSession();
+    const authUser = await getVerifiedUser(supabase);
 
-    if (!session?.user) {
+    if (!authUser) {
       return NextResponse.json({
         success: false,
         error: 'Authentication required'
@@ -139,7 +140,7 @@ export async function PATCH(
       }, { status: 404 });
     }
 
-    if (visit.user_id !== session.user.id) {
+    if (visit.user_id !== authUser.id) {
       return NextResponse.json({
         success: false,
         error: 'Permission denied: You can only update your own visits'
@@ -183,7 +184,7 @@ export async function PATCH(
         updated_at: new Date().toISOString(),
       })
       .eq('id', visitId)
-      .eq('user_id', session.user.id)
+      .eq('user_id', authUser.id)
       .select('id, is_public, comment, gift_until')
       .single();
 
@@ -222,9 +223,9 @@ export async function DELETE(
     const supabase = createRouteHandlerClient({ cookies });
     const visitId = params.id;
 
-    const { data: { session } } = await supabase.auth.getSession();
+    const authUser = await getVerifiedUser(supabase);
 
-    if (!session?.user) {
+    if (!authUser) {
       return NextResponse.json({
         success: false,
         error: 'Authentication required'
@@ -244,7 +245,7 @@ export async function DELETE(
       }, { status: 404 });
     }
 
-    if (visit.user_id !== session.user.id) {
+    if (visit.user_id !== authUser.id) {
       return NextResponse.json({
         success: false,
         error: 'Permission denied: You can only delete your own visits'
@@ -306,7 +307,7 @@ export async function DELETE(
       .from('visit')
       .delete()
       .eq('id', visitId)
-      .eq('user_id', session.user.id);
+      .eq('user_id', authUser.id);
 
     if (deleteVisitError) {
       console.error('Error deleting visit from database:', deleteVisitError);

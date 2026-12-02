@@ -3,6 +3,7 @@ import { createRouteHandlerClient } from '@/lib/supabase/route-handler';
 import { cookies } from 'next/headers';
 import { Database } from '@/types/database';
 import { isOwnManholeComment } from '@/lib/manhole-comments';
+import { getVerifiedUser } from '@/lib/supabase/verified-user';
 
 /**
  * @swagger
@@ -45,16 +46,16 @@ export async function DELETE(
   try {
     const supabase = createRouteHandlerClient({ cookies });
 
-    const { data: { session } } = await supabase.auth.getSession();
+    const authUser = await getVerifiedUser(supabase);
 
-    if (!session?.user) {
+    if (!authUser) {
       return NextResponse.json({
         success: false,
         error: 'Authentication required'
       }, { status: 401 });
     }
 
-    const userId = session.user.id;
+    const userId = authUser.id;
     const { commentId } = params;
 
     const manholeId = Number(params.manholeId);

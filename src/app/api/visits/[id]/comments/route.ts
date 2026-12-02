@@ -5,6 +5,7 @@ import { Database } from '@/types/database';
 import { ensureAppUser } from '@/lib/auth/ensureAppUser';
 import { getAuthUserDisplayName } from '@/lib/auth/displayName';
 import { loadPublicDisplayNameMap } from '@/lib/public-display-names';
+import { getVerifiedUser } from '@/lib/supabase/verified-user';
 
 /**
  * @swagger
@@ -98,8 +99,8 @@ export async function GET(
 ) {
   try {
     const supabase = createRouteHandlerClient({ cookies });
-    const { data: { session } } = await supabase.auth.getSession();
-    const viewerUserId = session?.user?.id ?? null;
+    const authUser = await getVerifiedUser(supabase);
+    const viewerUserId = authUser?.id ?? null;
 
     const { searchParams } = new URL(request.url);
     const limit = parseInt(searchParams.get('limit') || '20');
@@ -172,9 +173,9 @@ export async function POST(
     const supabase = createRouteHandlerClient({ cookies });
 
     // ✅ 1. 認証チェック
-    const { data: { session } } = await supabase.auth.getSession();
+    const authUser = await getVerifiedUser(supabase);
 
-    if (!session?.user) {
+    if (!authUser) {
       return NextResponse.json({
         success: false,
         error: 'Authentication required'
@@ -184,8 +185,8 @@ export async function POST(
     const body = await request.json();
     const { content } = body;
     const visitId = params.id;
-    const userId = session.user.id;
-    const metadataDisplayName = getAuthUserDisplayName(session.user);
+    const userId = authUser.id;
+    const metadataDisplayName = getAuthUserDisplayName(authUser);
 
     // ✅ Ensure app_user exists, auto-create if missing
     await ensureAppUser(supabase, userId, metadataDisplayName);

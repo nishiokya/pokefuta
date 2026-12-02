@@ -9,6 +9,7 @@ import {
   fetchManholeCommentPage,
   serializeOwnManholeComment,
 } from '@/lib/manhole-comments';
+import { getVerifiedUser } from '@/lib/supabase/verified-user';
 
 /**
  * @swagger
@@ -182,8 +183,8 @@ export async function POST(
   try {
     const supabase = createRouteHandlerClient({ cookies });
 
-    const { data: { session } } = await supabase.auth.getSession();
-    if (!session?.user) {
+    const authUser = await getVerifiedUser(supabase);
+    if (!authUser) {
       return NextResponse.json(
         { success: false, error: 'Authentication required' },
         { status: 401 }
@@ -228,11 +229,11 @@ export async function POST(
       );
     }
 
-    const userId = session.user.id;
+    const userId = authUser.id;
 
     // app_user が無いと表示名が解決できず「名無し」のコメントになる。
     // visit 側の POST には元からあるのに、こちらだけ抜けていた。
-    await ensureAppUser(supabase, userId, getAuthUserDisplayName(session.user));
+    await ensureAppUser(supabase, userId, getAuthUserDisplayName(authUser));
 
     const { data: comment, error: commentError } = await supabase
       .from('manhole_comment')

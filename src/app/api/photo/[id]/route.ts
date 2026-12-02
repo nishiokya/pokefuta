@@ -6,6 +6,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { createAnonClient } from '@/lib/supabase/anon';
 import { storage, deriveSmallKey, photoObjectKeys } from '@/lib/storage';
 import { photoRedirectCachePolicy } from '@/lib/photo-redirect-cache';
+import { getVerifiedUser } from '@/lib/supabase/verified-user';
 
 export const dynamic = 'force-dynamic';
 // 公開写真はクッキーを読まずに anon で引く（#275）。クッキーを読まないと Next が
@@ -118,8 +119,8 @@ export async function GET(
     if (!error && !photo) {
       readCookies = true;
       const supabase = createRouteHandlerClient({ cookies });
-      const { data: { session } } = await supabase.auth.getSession();
-      viewerUserId = session?.user?.id ?? null;
+      const authUser = await getVerifiedUser(supabase);
+      viewerUserId = authUser?.id ?? null;
       if (viewerUserId) {
         ({ data: photo, error } = await selectPhoto(supabase));
       }
@@ -199,9 +200,9 @@ export async function DELETE(
     const photoId = params.id;
 
     // ✅ 1. 認証チェック
-    const { data: { session } } = await supabase.auth.getSession();
+    const authUser = await getVerifiedUser(supabase);
 
-    if (!session?.user) {
+    if (!authUser) {
       return NextResponse.json({
         success: false,
         error: 'Authentication required'
@@ -233,7 +234,7 @@ export async function DELETE(
     }
 
     // ✅ 3. 所有者チェック（visitのuser_idと一致するか確認）
-    if (!photo.visit || (photo.visit as any).user_id !== session.user.id) {
+    if (!photo.visit || (photo.visit as any).user_id !== authUser.id) {
       return NextResponse.json({
         success: false,
         error: 'Permission denied: You can only delete your own photos'

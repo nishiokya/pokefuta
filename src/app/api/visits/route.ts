@@ -13,6 +13,7 @@ import {
   toLatestCommentPreview,
   type LatestManholeComment,
 } from '@/lib/latest-manhole-comment';
+import { getVerifiedUser } from '@/lib/supabase/verified-user';
 
 /**
  * 蓋ごとの最新の口コミの抜粋。蓋をまたいで新しい順に1回で読み、上限で切られて
@@ -237,8 +238,8 @@ export async function GET(request: NextRequest) {
     const snapshotNamesPromise = fetchSnapshotNames();
 
     // Get user (optional - for authenticated users)
-    const { data: { session } } = await supabase.auth.getSession();
-    const viewerUserId = session?.user?.id ?? null;
+    const authUser = await getVerifiedUser(supabase);
+    const viewerUserId = authUser?.id ?? null;
 
     // `view=manhole_ids`: どの蓋を訪れたかだけを返す軽い形。
     // マンホール詳細の「この県で何枚」は、以前は自分の訪問を写真・AI タグごと最大1000件読んでいた

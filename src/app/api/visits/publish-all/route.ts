@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createRouteHandlerClient } from '@/lib/supabase/route-handler';
 import { cookies } from 'next/headers';
+import { getVerifiedUser } from '@/lib/supabase/verified-user';
 
 /**
  * @swagger
@@ -21,9 +22,9 @@ export async function POST(_request: NextRequest) {
   try {
     const supabase = createRouteHandlerClient({ cookies });
 
-    const { data: { session } } = await supabase.auth.getSession();
+    const authUser = await getVerifiedUser(supabase);
 
-    if (!session?.user) {
+    if (!authUser) {
       return NextResponse.json({
         success: false,
         error: 'Authentication required'
@@ -36,7 +37,7 @@ export async function POST(_request: NextRequest) {
     const { data: updated, error: updateError } = await supabase
       .from('visit')
       .update({ is_public: true, updated_at: new Date().toISOString() })
-      .eq('user_id', session.user.id)
+      .eq('user_id', authUser.id)
       .eq('is_public', false)
       .select('id');
 

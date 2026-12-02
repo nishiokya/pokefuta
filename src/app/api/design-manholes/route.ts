@@ -25,6 +25,7 @@ import {
   DESIGN_MANHOLE_SUBMISSION_SUSPENDED_CODE,
   DESIGN_MANHOLE_SUBMISSION_SUSPENDED_MESSAGE,
 } from '@/lib/design-manhole-submission-status';
+import { getVerifiedUser } from '@/lib/supabase/verified-user';
 
 export const dynamic = 'force-dynamic';
 // supabase-js の PostgREST GET が Next の Data Cache に乗るのを防ぐ
@@ -103,15 +104,15 @@ export async function POST(request: NextRequest) {
   try {
     // 1. 認証（image-upload と同じ cookie セッション方式）
     const supabase = createRouteHandlerClient({ cookies });
-    const { data: { session } } = await supabase.auth.getSession();
-    if (!session?.user) {
+    const authUser = await getVerifiedUser(supabase);
+    if (!authUser) {
       return NextResponse.json(
         { success: false, error: 'ログインが必要です' },
         { status: 401 }
       );
     }
-    const userId = session.user.id;
-    const displayName = getAuthUserDisplayName(session.user);
+    const userId = authUser.id;
+    const displayName = getAuthUserDisplayName(authUser);
     await ensureAppUser(supabase, userId, displayName);
 
     const formData = await request.formData();
