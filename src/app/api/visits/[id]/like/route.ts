@@ -4,7 +4,7 @@ import { cookies } from 'next/headers';
 import { Database } from '@/types/database';
 import { ensureAppUser } from '@/lib/auth/ensureAppUser';
 import { getAuthUserDisplayName } from '@/lib/auth/displayName';
-import { getVerifiedUser } from '@/lib/supabase/verified-user';
+import { verifyUser, authUnavailableResponse } from '@/lib/supabase/verified-user';
 
 /**
  * @swagger
@@ -75,7 +75,8 @@ export async function POST(
     const supabase = createRouteHandlerClient({ cookies });
 
     // ✅ 1. 認証チェック
-    const authUser = await getVerifiedUser(supabase);
+    const { user: authUser, unavailable: authUnavailable } = await verifyUser(supabase);
+    if (authUnavailable) return authUnavailableResponse();
 
     if (!authUser) {
       return NextResponse.json({
@@ -165,7 +166,8 @@ export async function DELETE(
     const supabase = createRouteHandlerClient({ cookies });
 
     // ✅ 1. 認証チェック
-    const authUser = await getVerifiedUser(supabase);
+    const { user: authUser, unavailable: authUnavailable } = await verifyUser(supabase);
+    if (authUnavailable) return authUnavailableResponse();
 
     if (!authUser) {
       return NextResponse.json({

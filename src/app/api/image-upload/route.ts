@@ -14,7 +14,7 @@ import { allowedUploadDistanceKm } from '@/lib/upload-nearby-candidates';
 import { PHOTO_SIGNED_URL_TTL_SECONDS } from '@/lib/constants';
 import { classifySubmissionError } from '@/lib/api-error-code';
 import { canOfferGift, giftUntilFor } from '@/lib/visit-gift';
-import { getVerifiedUser } from '@/lib/supabase/verified-user';
+import { getVerifiedUser, verifyUser, authUnavailableResponse } from '@/lib/supabase/verified-user';
 
 /**
  * @swagger
@@ -171,7 +171,8 @@ export async function POST(request: NextRequest) {
     const supabase = createRouteHandlerClient({ cookies });
 
     // ✅ 認証チェック
-    const authUser = await getVerifiedUser(supabase);
+    const { user: authUser, unavailable: authUnavailable } = await verifyUser(supabase);
+    if (authUnavailable) return authUnavailableResponse();
 
     if (!authUser) {
       return NextResponse.json({

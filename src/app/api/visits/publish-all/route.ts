@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createRouteHandlerClient } from '@/lib/supabase/route-handler';
 import { cookies } from 'next/headers';
-import { getVerifiedUser } from '@/lib/supabase/verified-user';
+import { verifyUser, authUnavailableResponse } from '@/lib/supabase/verified-user';
 
 /**
  * @swagger
@@ -22,7 +22,9 @@ export async function POST(_request: NextRequest) {
   try {
     const supabase = createRouteHandlerClient({ cookies });
 
-    const authUser = await getVerifiedUser(supabase);
+    const { user: authUser, unavailable: authUnavailable } = await verifyUser(supabase);
+
+    if (authUnavailable) return authUnavailableResponse();
 
     if (!authUser) {
       return NextResponse.json({

@@ -13,7 +13,7 @@ import {
   toLatestCommentPreview,
   type LatestManholeComment,
 } from '@/lib/latest-manhole-comment';
-import { getVerifiedUser } from '@/lib/supabase/verified-user';
+import { verifyUser, authUnavailableResponse } from '@/lib/supabase/verified-user';
 
 /**
  * 蓋ごとの最新の口コミの抜粋。蓋をまたいで新しい順に1回で読み、上限で切られて
@@ -238,7 +238,10 @@ export async function GET(request: NextRequest) {
     const snapshotNamesPromise = fetchSnapshotNames();
 
     // Get user (optional - for authenticated users)
-    const authUser = await getVerifiedUser(supabase);
+    // 未ログインでも読めるが、ログイン中なら本人の訪問を返す。Auth に届かないときに
+    // 未ログイン（authenticated: false・訪問0件）として返すと本人の記録が消えたように見えるので止める
+    const { user: authUser, unavailable: authUnavailable } = await verifyUser(supabase);
+    if (authUnavailable) return authUnavailableResponse();
     const viewerUserId = authUser?.id ?? null;
 
     // `view=manhole_ids`: どの蓋を訪れたかだけを返す軽い形。

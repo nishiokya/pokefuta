@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { createRouteHandlerClient } from '@/lib/supabase/route-handler';
 import { cookies } from 'next/headers';
 import { Database } from '@/types/database';
-import { getVerifiedUser } from '@/lib/supabase/verified-user';
+import { verifyUser, authUnavailableResponse } from '@/lib/supabase/verified-user';
 
 export async function DELETE(
   _request: Request,
@@ -11,7 +11,9 @@ export async function DELETE(
   try {
     const supabase = createRouteHandlerClient({ cookies });
 
-    const authUser = await getVerifiedUser(supabase);
+    const { user: authUser, unavailable: authUnavailable } = await verifyUser(supabase);
+
+    if (authUnavailable) return authUnavailableResponse();
 
     if (!authUser) {
       return NextResponse.json({

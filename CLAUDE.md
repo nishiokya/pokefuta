@@ -77,10 +77,13 @@ DDL 後は PostgREST がスキーマを認識しているかも確かめる。�
 - CloudFront のキャッシュキーにクッキーは入らない。ログイン中の人が開いた応答が、同じ URL を開いた別人にそのまま返る
 - 上の3点は `tools/check-session-shared-cache.js`（type-check）が見張る
 
-**サーバーで本人を扱うときは `getVerifiedUser()`（`src/lib/supabase/verified-user.ts`）を使い、`auth.getSession()` を使わない。**
+**サーバーで本人を扱うときは `verifyUser()` / `getVerifiedUser()`（`src/lib/supabase/verified-user.ts`）を使い、`auth.getSession()` を使わない。**
 
 - `getSession()` の `session.user` はクッキーの中身をそのままで、署名を検証しない。クッキーの user ID を書き換えれば他人として通る
-- `getVerifiedUser()` は `auth.getUser()` で Supabase Auth に確かめる。持ち主の照合・名義・副作用（R2 の削除など）は必ずこの user で行う
+- どちらも `auth.getUser()` で Supabase Auth に確かめる。持ち主の照合・名義・副作用（R2 の削除など）は必ずこの user で行う
+- ログイン必須の処理は `verifyUser()`。`unavailable`（Auth の 5xx・通信失敗）なら `authUnavailableResponse()`（503）で止める。
+  401 にすると画面がログインし直しへ誘導する（投稿一覧はログイン画面へ飛び、投稿画面は「セッションが切れました」と出す）
+- 未ログインでも読める読み取りだけ `getVerifiedUser()`（一時障害も null = 未ログイン扱い）
 - `tools/check-server-verified-user.js`（type-check）が、'use client' でないファイルの `getSession()` を落とす（例外はミドルウェアの振り分けだけ）
 
 背景: 2026-09-26、CloudFront（Amplify）がトークン更新の Set-Cookie ごと API 応答を共有キャッシュし、

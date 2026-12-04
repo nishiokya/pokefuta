@@ -6,7 +6,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { createAnonClient } from '@/lib/supabase/anon';
 import { storage, deriveSmallKey, photoObjectKeys } from '@/lib/storage';
 import { photoRedirectCachePolicy } from '@/lib/photo-redirect-cache';
-import { getVerifiedUser } from '@/lib/supabase/verified-user';
+import { getVerifiedUser, verifyUser, authUnavailableResponse } from '@/lib/supabase/verified-user';
 
 export const dynamic = 'force-dynamic';
 // 公開写真はクッキーを読まずに anon で引く（#275）。クッキーを読まないと Next が
@@ -200,7 +200,8 @@ export async function DELETE(
     const photoId = params.id;
 
     // ✅ 1. 認証チェック
-    const authUser = await getVerifiedUser(supabase);
+    const { user: authUser, unavailable: authUnavailable } = await verifyUser(supabase);
+    if (authUnavailable) return authUnavailableResponse();
 
     if (!authUser) {
       return NextResponse.json({

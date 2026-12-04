@@ -5,7 +5,7 @@ import { Database } from '@/types/database';
 import { storage, photoObjectKeys } from '@/lib/storage';
 import { VISIT_COMMENT_MAX_LENGTH } from '@/lib/visit-tip';
 import { canOfferGift, giftUntilFor } from '@/lib/visit-gift';
-import { getVerifiedUser } from '@/lib/supabase/verified-user';
+import { verifyUser, authUnavailableResponse } from '@/lib/supabase/verified-user';
 
 /**
  * @swagger
@@ -62,7 +62,9 @@ export async function PATCH(
     const supabase = createRouteHandlerClient({ cookies });
     const visitId = params.id;
 
-    const authUser = await getVerifiedUser(supabase);
+    const { user: authUser, unavailable: authUnavailable } = await verifyUser(supabase);
+
+    if (authUnavailable) return authUnavailableResponse();
 
     if (!authUser) {
       return NextResponse.json({
@@ -223,7 +225,9 @@ export async function DELETE(
     const supabase = createRouteHandlerClient({ cookies });
     const visitId = params.id;
 
-    const authUser = await getVerifiedUser(supabase);
+    const { user: authUser, unavailable: authUnavailable } = await verifyUser(supabase);
+
+    if (authUnavailable) return authUnavailableResponse();
 
     if (!authUser) {
       return NextResponse.json({
