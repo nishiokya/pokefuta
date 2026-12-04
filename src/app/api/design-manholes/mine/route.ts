@@ -8,6 +8,7 @@ import {
   type OwnDesignManhole,
   type OwnDesignManholeRow,
 } from '@/lib/own-design-manholes';
+import { verifyUser, authUnavailableResponse } from '@/lib/supabase/verified-user';
 
 export const dynamic = 'force-dynamic';
 // supabase-js の PostgREST GET が Next の Data Cache に乗らないようにする
@@ -54,8 +55,9 @@ async function signedUrlFor(storageKey: string): Promise<string | null> {
 export async function GET() {
   try {
     const supabase = createRouteHandlerClient({ cookies });
-    const { data: { session } } = await supabase.auth.getSession();
-    if (!session?.user) {
+    const { user: authUser, unavailable: authUnavailable } = await verifyUser(supabase);
+    if (authUnavailable) return authUnavailableResponse();
+    if (!authUser) {
       return NextResponse.json(
         { success: false, error: 'ログインが必要です' },
         { status: 401, headers: PRIVATE_HEADERS }

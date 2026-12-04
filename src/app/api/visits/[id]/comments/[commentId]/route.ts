@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { createRouteHandlerClient } from '@/lib/supabase/route-handler';
 import { cookies } from 'next/headers';
 import { Database } from '@/types/database';
+import { verifyUser, authUnavailableResponse } from '@/lib/supabase/verified-user';
 
 export async function DELETE(
   _request: Request,
@@ -10,16 +11,18 @@ export async function DELETE(
   try {
     const supabase = createRouteHandlerClient({ cookies });
 
-    const { data: { session } } = await supabase.auth.getSession();
+    const { user: authUser, unavailable: authUnavailable } = await verifyUser(supabase);
 
-    if (!session?.user) {
+    if (authUnavailable) return authUnavailableResponse();
+
+    if (!authUser) {
       return NextResponse.json({
         success: false,
         error: 'Authentication required'
       }, { status: 401 });
     }
 
-    const userId = session.user.id;
+    const userId = authUser.id;
     const { id: visitId, commentId } = params;
 
     const { data: comment, error: fetchError } = await supabase

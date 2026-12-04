@@ -3,6 +3,7 @@ import { cookies } from 'next/headers';
 import { createRouteHandlerClient } from '@/lib/supabase/route-handler';
 import { canOfferGift, isGiftActive } from '@/lib/visit-gift';
 import { INSTAGRAM_HOSTS, X_HOSTS, safeSocialUrl } from '@/lib/social-url';
+import { getVerifiedUser } from '@/lib/supabase/verified-user';
 
 /**
  * @swagger
@@ -110,8 +111,8 @@ export async function GET(
       friend_open: boolean;
     } | null = null;
 
-    const { data: { session } } = await supabase.auth.getSession();
-    const userId = session?.user.id;
+    const authUser = await getVerifiedUser(supabase);
+    const userId = authUser?.id;
     if (userId) {
       const ownVisits = () => supabase
         .from('visit')

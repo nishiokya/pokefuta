@@ -14,6 +14,7 @@ import { allowedUploadDistanceKm } from '@/lib/upload-nearby-candidates';
 import { PHOTO_SIGNED_URL_TTL_SECONDS } from '@/lib/constants';
 import { classifySubmissionError } from '@/lib/api-error-code';
 import { canOfferGift, giftUntilFor } from '@/lib/visit-gift';
+import { getVerifiedUser, verifyUser, authUnavailableResponse } from '@/lib/supabase/verified-user';
 
 /**
  * @swagger
@@ -170,17 +171,18 @@ export async function POST(request: NextRequest) {
     const supabase = createRouteHandlerClient({ cookies });
 
     // ✅ 認証チェック
-    const { data: { session } } = await supabase.auth.getSession();
+    const { user: authUser, unavailable: authUnavailable } = await verifyUser(supabase);
+    if (authUnavailable) return authUnavailableResponse();
 
-    if (!session?.user) {
+    if (!authUser) {
       return NextResponse.json({
         success: false,
         error: 'Authentication required'
       }, { status: 401 });
     }
 
-    const userId = session.user.id;
-    const displayName = getAuthUserDisplayName(session.user);
+    const userId = authUser.id;
+    const displayName = getAuthUserDisplayName(authUser);
 
     // ✅ Ensure app_user exists, auto-create if missing
     await ensureAppUser(supabase, userId, displayName);
@@ -616,8 +618,8 @@ export async function POST(request: NextRequest) {
 export async function GET(request: NextRequest) {
   try {
     const supabase = createRouteHandlerClient({ cookies });
-    const { data: { session } } = await supabase.auth.getSession();
-    const viewerUserId = session?.user?.id ?? null;
+    const authUser = await getVerifiedUser(supabase);
+    const viewerUserId = authUser?.id ?? null;
     const { searchParams } = new URL(request.url);
     const storageKey = searchParams.get('key');
     const manholeId = searchParams.get('manhole_id');

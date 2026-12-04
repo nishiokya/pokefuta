@@ -2,13 +2,15 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createRouteHandlerClient } from '@/lib/supabase/route-handler';
 import { cookies } from 'next/headers';
 import { Database } from '@/types/database';
+import { verifyUser, authUnavailableResponse } from '@/lib/supabase/verified-user';
 
 export async function GET(request: NextRequest) {
   try {
     const supabase = createRouteHandlerClient({ cookies });
-    const { data: { session } } = await supabase.auth.getSession();
+    const { user: authUser, unavailable: authUnavailable } = await verifyUser(supabase);
+    if (authUnavailable) return authUnavailableResponse();
 
-    if (!session?.user) {
+    if (!authUser) {
       return NextResponse.json({
         authenticated: false,
         user: null
@@ -18,8 +20,8 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({
       authenticated: true,
       user: {
-        id: session.user.id,
-        email: session.user.email
+        id: authUser.id,
+        email: authUser.email
       }
     });
 

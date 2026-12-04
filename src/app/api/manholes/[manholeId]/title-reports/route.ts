@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createRouteHandlerClient } from '@/lib/supabase/route-handler';
 import { cookies } from 'next/headers';
 import type { ManholeTitle } from '@/types/database';
+import { verifyUser, authUnavailableResponse } from '@/lib/supabase/verified-user';
 
 /** 提案の行の title_key の接頭辞。運営は `title_key LIKE '@suggest:%'` で提案だけを拾える */
 const SUGGEST_KEY_PREFIX = '@suggest:';
@@ -64,8 +65,10 @@ export async function POST(
   try {
     const supabase = createRouteHandlerClient({ cookies });
 
-    const { data: { session } } = await supabase.auth.getSession();
-    if (!session?.user) {
+    const { user: authUser, unavailable: authUnavailable } = await verifyUser(supabase);
+
+    if (authUnavailable) return authUnavailableResponse();
+    if (!authUser) {
       return NextResponse.json({ success: false, error: 'Authentication required' }, { status: 401 });
     }
 
@@ -146,7 +149,7 @@ export async function POST(
         manhole_id: manholeId,
         title_key: reportKey,
         title_label: kind === 'suggest' ? suggestedLabel : title?.label ?? null,
-        reporter_user_id: session.user.id,
+        reporter_user_id: authUser.id,
         reason,
       });
 
