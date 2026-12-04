@@ -45,6 +45,14 @@ test('Auth の 500 も一時障害', async () => {
   assert.equal(r.unavailable, true);
 });
 
+test('Auth の 429（レート制限）も一時障害', async () => {
+  const r = await verifyUser(
+    clientWithAuthResponse(429, { code: 'over_request_rate_limit', message: 'rate limited' })
+  );
+  assert.equal(r.user, null);
+  assert.equal(r.unavailable, true);
+});
+
 test('Auth に届かない（通信失敗）は一時障害', async () => {
   const r = await verifyUser(clientWithAuthResponse(0, null, { throws: true }));
   assert.equal(r.unavailable, true);

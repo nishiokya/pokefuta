@@ -25,11 +25,15 @@ export type VerifyUserResult =
   | { user: User; unavailable: false }
   | { user: null; unavailable: boolean };
 
-/** Auth の一時障害（通信失敗・5xx）か。期限切れ・不正なトークン・未ログインは含めない。 */
+/**
+ * Auth の一時障害（通信失敗・5xx・429）か。期限切れ・不正なトークン・未ログインは含めない。
+ * SDK は 5xx の多くを AuthRetryableFetchError にするが、429（レート制限）は AuthApiError の
+ * まま返すので、status でも見る。
+ */
 function isAuthUnavailable(error: unknown): boolean {
   if (isAuthRetryableFetchError(error)) return true;
   const status = (error as { status?: unknown } | null)?.status;
-  return typeof status === 'number' && status >= 500;
+  return typeof status === 'number' && (status === 429 || status >= 500);
 }
 
 export async function verifyUser(supabase: SupabaseClient<any>): Promise<VerifyUserResult> {

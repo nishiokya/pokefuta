@@ -427,19 +427,29 @@ export default function ManholeDetailPage({ initial = null }: { initial?: Manhol
   // 方が検索エンジンには届いていなかった。JSON-LD に至っては JS を実行しない
   // クローラには1件も届いていない。
 
+  // セッション取得は蓋の取得と別便なので、返るまでは「未ログイン」と区別する。
+  // コメント欄はこれを見て、判定前にログインCTAを出さないようにしている。
+  //
+  // 確かめられなかったとき（Auth の一時障害で 503、通信失敗など）は判定済みにしない。
+  // 判定済みにすると利用者 ID が空のまま「未ログイン」としてログインを案内してしまう。
+  // 間を空けて取り直し、それでも駄目なら「判定前」のまま（ログインCTAは出さない）にする。
   const loadCurrentUser = async () => {
-    try {
-      const response = await fetch('/api/auth/session');
-      if (response.ok) {
-        const data = await response.json();
-        if (data.authenticated && data.user?.id) setCurrentUserId(data.user.id);
+    const retryDelaysMs = [2000, 5000, 10000];
+    for (let attempt = 0; ; attempt++) {
+      try {
+        const response = await fetch('/api/auth/session');
+        if (response.ok) {
+          const data = await response.json();
+          setCurrentUserId(data.authenticated && data.user?.id ? data.user.id : null);
+          setAuthChecked(true);
+          return;
+        }
+        console.error('Failed to load current user: status', response.status);
+      } catch (err) {
+        console.error('Failed to load current user:', err);
       }
-    } catch (err) {
-      console.error('Failed to load current user:', err);
-    } finally {
-      // セッション取得は蓋の取得と別便なので、返るまでは「未ログイン」と区別する。
-      // コメント欄はこれを見て、判定前にログインCTAを出さないようにしている。
-      setAuthChecked(true);
+      if (attempt >= retryDelaysMs.length) return;
+      await new Promise((resolve) => setTimeout(resolve, retryDelaysMs[attempt]));
     }
   };
 
