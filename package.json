@@ -47,7 +47,7 @@
     "verify:visit-location-source": "node tools/verify-visit-location-source.js",
     "capture": "node tools/capture/capture.js",
     "test:auth-redirect": "tsx --test tests/auth-redirect.test.ts",
-    "test:photo-redirect-cache": "tsx --test tests/photo-redirect-cache.test.ts",
+    "test:photo-redirect-cache": "tsx --test tests/photo-redirect-cache.test.ts tests/ogp-r2-cache.test.ts",
     "test:own-visits-cache": "tsx --test tests/own-visits-cache.test.ts",
     "test:storage-small-key": "tsx --test tests/storage-small-key.test.ts",
     "test:public-avatars": "tsx --test tests/public-avatars.test.ts tests/avatar-snapshot.test.ts",
