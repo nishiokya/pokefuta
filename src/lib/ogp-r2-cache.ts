@@ -53,8 +53,9 @@ export async function readOgpObject(key: string): Promise<Buffer | null> {
  *
  * 呼び出し側は保存を待ってから応答する（Lambda は応答後の処理を続ける保証が無いため、
  * 投げっぱなしにはしない）。R2 が遅いと描画済みの JPEG まで返せなくなるので、
- * 待つのは R2_WRITE_TIMEOUT_MS まで。期限を過ぎたら保存を諦めて応答を返す
- * （次のアクセスでもう一度生成して保存する）。
+ * 待つのは R2_WRITE_TIMEOUT_MS まで。期限を過ぎたら送信を中断し（abort）、保存を諦めて応答を返す
+ * （次のアクセスでもう一度生成して保存する）。中断しないと、送信が応答の後も・次の呼び出しの間も
+ * 続き、ソケットと JPEG を抱えたまま溜まる。
  */
 export async function writeOgpObject(
   key: string,
@@ -62,12 +63,20 @@ export async function writeOgpObject(
   timeoutMs: number = R2_WRITE_TIMEOUT_MS,
   put: typeof storage.put = storage.put.bind(storage),
 ): Promise<'done' | 'failed' | 'timeout'> {
+  const controller = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timedOut = new Promise<'timeout'>((resolve) => {
-    timer = setTimeout(() => resolve('timeout'), timeoutMs);
+    timer = setTimeout(() => {
+      controller.abort();
+      resolve('timeout');
+    }, timeoutMs);
   });
   const write = Promise.resolve()
-    .then(() => put(key, jpeg, { contentType: 'image/jpeg', cacheControl: OGP_OBJECT_CACHE_CONTROL }))
+    .then(() => put(key, jpeg, {
+      contentType: 'image/jpeg',
+      cacheControl: OGP_OBJECT_CACHE_CONTROL,
+      signal: controller.signal,
+    }))
     .then(() => 'done' as const)
     .catch((error) => {
       console.error('[OGP] R2 write failed:', error);

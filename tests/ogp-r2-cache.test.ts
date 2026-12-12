@@ -37,9 +37,15 @@ test('R2 が返ってこなくても期限で諦め、応答を止めない', as
   const restore = silence();
   try {
     const started = Date.now();
-    const result = await writeOgpObject('ogp/photo/1/a.jpg', jpeg, 50, () => new Promise(() => {}));
+    let signal: AbortSignal | undefined;
+    const result = await writeOgpObject('ogp/photo/1/a.jpg', jpeg, 50, (_key, _data, options) => {
+      signal = options?.signal;
+      return new Promise(() => {});
+    });
     assert.equal(result, 'timeout');
     assert.ok(Date.now() - started < 1000);
+    // 送信そのものも中断する（応答の後まで続けない）
+    assert.equal(signal?.aborted, true);
   } finally {
     restore();
   }
