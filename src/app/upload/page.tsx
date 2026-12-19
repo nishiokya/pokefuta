@@ -9,7 +9,7 @@ import imageCompression from 'browser-image-compression';
 import { Manhole } from '@/types/database';
 import { fetchAllManholes } from '@/lib/manhole-list-client';
 import { matchesManholeQuery } from '@/lib/manhole-search';
-import { manholeHeadingPlace, pokemonText } from '@/lib/manhole-label';
+import { manholeDisplayName, manholeHeadingPlace, pokemonText, filterPokemons } from '@/lib/manhole-label';
 import { calculateDistance, isValidCoordinates, MAX_DISTANCE_KM } from '@/lib/location';
 import { findNearbyPickCandidates, NEARBY_PICK_MAX_KM, type NearbyCandidate } from '@/lib/upload-nearby-candidates';
 import { buildAutoVisitNote, extractPhotoMetadata, type PhotoMetadata } from '@/lib/photo-exif';
@@ -24,7 +24,9 @@ import { collectVisitComments } from '@/lib/visit-comment-quality';
 import { VISIT_COMMENT_MAX_LENGTH } from '@/lib/visit-tip';
 import { MISSING_PARKING_MESSAGE, PARKING_SUGGESTION, parseReviewTips } from '@/lib/review-tips';
 import { canOfferGift } from '@/lib/visit-gift';
-import { pageTitle } from '@/lib/constants';
+import { pageTitle, SITE_URL } from '@/lib/constants';
+import ShareButtons from '@/components/ShareButtons';
+import { photoShareText } from '@/lib/share';
 import { DESIGN_MANHOLE_SUBMISSION_SUSPENDED } from '@/lib/design-manhole-submission-status';
 import { DesignManholeAfterUploadLink } from '@/components/DesignManhole/SubmitCta';
 import SubmissionTypeSwitcher from '@/components/SubmissionTypeSwitcher';
@@ -1071,6 +1073,7 @@ function UploadPageInner() {
   const allUploaded = photos.length > 0 && photos.every(p => p.uploaded);
 
   if (allUploaded) {
+    const sharedPhoto = isPublic ? photos.find((photo) => photo.uploadedImageId && photo.matchedManhole) : undefined;
     return (
       <div className="min-h-content safe-area-body bg-[#F6EEDC] pb-nav-safe text-[#2A2A2A]">
         <main className="mx-auto max-w-read px-4 pb-8 pt-10 text-center">
@@ -1115,6 +1118,16 @@ function UploadPageInner() {
                 }
               />
             </div>
+          )}
+          {sharedPhoto?.matchedManhole && sharedPhoto.uploadedImageId && (
+            <ShareButtons
+              className="mt-6"
+              label="投稿した写真を共有する"
+              shareText={photoShareText(manholeDisplayName(sharedPhoto.matchedManhole), [], filterPokemons(sharedPhoto.matchedManhole.pokemons))}
+              shareUrl={`${SITE_URL}/p/${encodeURIComponent(sharedPhoto.uploadedImageId)}`}
+              campaign="upload_complete"
+              analyticsParams={{ surface: 'upload_complete', manhole_id: sharedPhoto.matchedManhole.id }}
+            />
           )}
           <div className="mt-6 flex justify-center gap-3">
             <Link

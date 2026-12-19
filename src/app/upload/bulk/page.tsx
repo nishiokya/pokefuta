@@ -21,7 +21,8 @@ import { pokefutaEvents } from '@/lib/analytics/gtag';
 import { useAnalytics } from '@/lib/hooks/useAnalytics';
 import { DesignManholeAfterUploadLink } from '@/components/DesignManhole/SubmitCta';
 import { classifyClientSubmissionError } from '@/lib/analytics/submission-error';
-import { pageTitle } from '@/lib/constants';
+import { pageTitle, SITE_URL } from '@/lib/constants';
+import ShareButtons from '@/components/ShareButtons';
 import { filesFromDataTransfer, isImageFile, makeThumbnail } from './browser-files';
 import { ownVisitsWrite } from '@/lib/own-visits-cache';
 
@@ -127,6 +128,7 @@ export default function BulkUploadPage() {
   const abortRef = useRef(false);
   // 訪問ができたら、その訪問に残りの写真を足す（再送でも同じ訪問に足す）
   const visitIdByGroupRef = useRef<Record<string, string>>({});
+  const publicPhotoIdsRef = useRef<Record<string, string>>({});
   const inputRef = useRef<HTMLInputElement>(null);
   // 写真の取り込み中に、もう一度選ばれた分を受け付けない（フォルダの読み込みは時間がかかり、
   // 遅い方が先の取り込み結果を上書きする）
@@ -335,6 +337,7 @@ export default function BulkUploadPage() {
     setAborted(false);
     abortRef.current = false;
     visitIdByGroupRef.current = {};
+    publicPhotoIdsRef.current = {};
     uncertainIdsRef.current = new Set();
     sentSizeByIdRef.current = {};
     runRef.current = null;
@@ -399,6 +402,10 @@ export default function BulkUploadPage() {
       const code = typeof body?.code === 'string' ? body.code : classifyClientSubmissionError(new Error(message), res.status);
       // 5xx と、成功のはずの応答が読めなかったときは、保存されたか分からない
       throw new BulkSendError(message, code, { uncertain: res.status >= 500 || (res.ok && !body) });
+    }
+    // 既存の非公開訪問への追加では共有を出さない。
+    if ((!group.existingVisitId || group.existingVisitIsPublic === true) && typeof body.image?.id === 'string') {
+      publicPhotoIdsRef.current[photo.id] = body.image.id;
     }
     return (typeof body.visit_id === 'string' ? body.visit_id : visitId) as string;
   };
@@ -708,6 +715,7 @@ export default function BulkUploadPage() {
           <div className="grid min-w-0 gap-4">
             {phase === 'done' && (
               <DoneSummary
+                sharePhotoId={Object.values(publicPhotoIdsRef.current)[0]}
                 doneCount={doneCount}
                 failedCount={failedCount}
                 placeCount={succeededKeys.size}
@@ -1041,6 +1049,7 @@ function SendBadge({ state }: { state?: SendState }) {
 }
 
 function DoneSummary({
+  sharePhotoId,
   doneCount,
   failedCount,
   placeCount,
@@ -1050,6 +1059,7 @@ function DoneSummary({
   onRestart,
   trackNavClick,
 }: {
+  sharePhotoId?: string;
   doneCount: number;
   failedCount: number;
   placeCount: number;
@@ -1106,6 +1116,16 @@ function DoneSummary({
           続けて投稿する
         </button>
       </div>
+      {sharePhotoId && (
+        <ShareButtons
+          className="mt-4"
+          label="投稿した写真を共有する"
+          shareText="ポケふた巡りの写真を記録しました！"
+          shareUrl={`${SITE_URL}/p/${encodeURIComponent(sharePhotoId)}`}
+          campaign="bulk_upload_complete"
+          analyticsParams={{ surface: 'bulk_upload_complete' }}
+        />
+      )}
       {doneCount > 0 && <DesignManholeAfterUploadLink surface="bulk_upload_complete" className="mt-4" />}
     </section>
   );
