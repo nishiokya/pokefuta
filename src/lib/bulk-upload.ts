@@ -82,6 +82,19 @@ export function jstDayKey(date: Date): string {
   return JST_DAY.format(date);
 }
 
+/**
+ * 送信の失敗応答のうち、サーバーで保存されたか分からないもの。再送の前に保存済みの照合にかける。
+ * 5xx と、成功のはずの応答が読めなかったときが当たる。ただし auth_unavailable（503）は
+ * 本人確認で止めた応答で、写真を保存する前に返るので、未保存と確定している。照合にかけると、
+ * 同じ蓋・同じ日・同じファイルサイズの別の写真を保存済みと取り違えて送らないことがある。
+ */
+export function isUncertainSendFailure(status: number, ok: boolean, body: unknown): boolean {
+  if (ok) return !body;
+  const code = body && typeof body === 'object' ? (body as { code?: unknown }).code : undefined;
+  if (code === 'auth_unavailable') return false;
+  return status >= 500;
+}
+
 /** 距離の上限なしで一番近い蓋。50m を少し超えただけの写真に気づけるよう、蓋なしの写真にも出す */
 export function findNearestManholeAnyDistance<M extends BulkManhole>(
   lat: number,
