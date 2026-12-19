@@ -1423,6 +1423,7 @@ function UploadPageInner() {
                 {!DESIGN_MANHOLE_SUBMISSION_SUSPENDED && (
                   <Link
                     href="/design-manholes/new"
+                    prefetch={false}
                     onClick={() => trackSubmissionEntry({ submission_kind: 'design', surface: 'upload_matched_manhole' })}
                     className="mt-1 inline-block font-bold text-[#2A2A2A]/70 underline hover:opacity-80"
                   >
