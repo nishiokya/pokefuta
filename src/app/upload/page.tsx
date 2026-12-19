@@ -1413,10 +1413,23 @@ function UploadPageInner() {
               );
             }
             return (
-              <p className={`mt-2 text-xs ${isHintMismatch ? 'text-[#8A5E10]' : 'text-[#4C9A57]'}`}>
-                {isHintMismatch ? '別のマンホールが検出されました' : 'マンホールを検出しました'}:
-                {' '}{m.name}（{m.city}{distanceM != null ? `・約${distanceM}m` : ''}）
-              </p>
+              <div className="mt-2 text-xs">
+                <p className={isHintMismatch ? 'text-[#8A5E10]' : 'text-[#4C9A57]'}>
+                  {isHintMismatch ? '別のマンホールが検出されました' : 'マンホールを検出しました'}:
+                  {' '}{m.name}（{m.city}{distanceM != null ? `・約${distanceM}m` : ''}）
+                </p>
+                {/* 50m 以内は位置だけで自動で決まるので、ポケふたの前で撮ったデザインマンホールも
+                    このポケふたの訪問として入ってしまう。別の蓋ならこちらへ */}
+                {!DESIGN_MANHOLE_SUBMISSION_SUSPENDED && (
+                  <Link
+                    href="/design-manholes/new"
+                    onClick={() => trackSubmissionEntry({ submission_kind: 'design', surface: 'upload_matched_manhole' })}
+                    className="mt-1 inline-block font-bold text-[#2A2A2A]/70 underline hover:opacity-80"
+                  >
+                    写っているのがポケふたではない別のマンホールなら → デザインマンホール投稿へ
+                  </Link>
+                )}
+              </div>
             );
           })()}
           {selectedPhoto && !loading && selectedPhoto.error && (
