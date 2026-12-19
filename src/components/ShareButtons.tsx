@@ -1,7 +1,7 @@
 'use client';
 
 import { MessageCircle, Share2 } from 'lucide-react';
-import { buildLineShareUrl, buildXShareUrl } from '@/lib/share';
+import { buildLineShareUrl, buildXShareUrl, socialCampaignUrl } from '@/lib/share';
 import { useAnalytics } from '@/lib/hooks/useAnalytics';
 import type { PokefutaEventParams } from '@/lib/analytics/gtag';
 import { SITE_NAME } from '@/lib/constants';
@@ -12,6 +12,7 @@ interface ShareButtonsProps {
   label?: string;
   hashtags?: string[];
   analyticsParams?: PokefutaEventParams;
+  campaign?: string;
   className?: string;
   // 小さな丸いアイコンだけで横に並べる（ページの主役が別にあり、共有は脇に置きたいとき）
   compact?: boolean;
@@ -31,6 +32,7 @@ export default function ShareButtons({
   label,
   hashtags = [],
   analyticsParams,
+  campaign,
   className,
   compact = false,
 }: ShareButtonsProps) {
@@ -38,12 +40,12 @@ export default function ShareButtons({
 
   const handleShareX = () => {
     trackShareX(analyticsParams);
-    window.open(buildXShareUrl(shareText, shareUrl, hashtags), '_blank', 'noopener,noreferrer');
+    window.open(buildXShareUrl(shareText, campaign ? socialCampaignUrl(shareUrl, 'x', campaign) : shareUrl, hashtags), '_blank', 'noopener,noreferrer');
   };
 
   const handleShareLine = () => {
     trackShareLine(analyticsParams);
-    window.open(buildLineShareUrl(shareUrl), '_blank', 'noopener,noreferrer');
+    window.open(buildLineShareUrl(campaign ? socialCampaignUrl(shareUrl, 'line', campaign) : shareUrl), '_blank', 'noopener,noreferrer');
   };
 
   const handleShare = async () => {

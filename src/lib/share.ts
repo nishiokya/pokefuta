@@ -6,6 +6,15 @@ function normalizeHashtag(tag: string): string {
   return tag.replace(/^#+/, '').trim();
 }
 
+/** SNSへ渡すURLだけに付ける外部流入計測用のUTM。 */
+export function socialCampaignUrl(pageUrl: string, channel: 'x' | 'line', campaign: string): string {
+  const url = new URL(pageUrl);
+  url.searchParams.set('utm_source', channel);
+  url.searchParams.set('utm_medium', 'social');
+  url.searchParams.set('utm_campaign', campaign);
+  return url.toString();
+}
+
 export function buildXShareUrl(
   text: string,
   pageUrl: string,
