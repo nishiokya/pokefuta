@@ -6,6 +6,7 @@ import MapSection from '../MapSection';
 import { SubmitCta } from '@/components/DesignManhole/SubmitCta';
 import { DESIGN_MANHOLE_SUBMISSION_SUSPENDED } from '@/lib/design-manhole-submission-status';
 import { loadDesignManholeForPage } from '@/lib/design-manhole-ogp';
+import { buildDesignManholeMeta } from '@/lib/design-manhole-meta';
 import {
   loadDesignManholeSubmitterProfile,
   loadSnapshotDesignManholesForNearby,
@@ -53,10 +54,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   const pageUrl = `${SITE_URL}/design-manholes/${designManhole.id}`;
   const ogImageUrl = `${SITE_URL}/design-manholes/${designManhole.id}/opengraph-image?v=${OGP_IMAGE_VERSION}`;
-  const title = `${displayTitle(designManhole.title)} | みんなのデザインマンホール | ${SITE_NAME}`;
-  const description =
-    designManhole.description ||
-    `${designManhole.submitter_name ? `${designManhole.submitter_name}さんが見つけた` : 'みんなで集める'}ご当地デザインマンホール。ポケふた以外のオンリーワンなマンホールのコレクション。`;
+  // 都道府県・市区町村は図鑑のスナップショットから引く（本文の「近くのデザインマンホール」と同じ読み込みを共有する）
+  const snapshot = await loadSnapshotDesignManholesForNearby();
+  const place = snapshot.find((row) => row.id === designManhole.id) ?? null;
+  const { title, description } = buildDesignManholeMeta(designManhole, place, SITE_NAME);
 
   return {
     title,
