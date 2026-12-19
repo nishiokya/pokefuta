@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Manhole } from '@/types/database';
+import TripCardPicker from '@/components/visits/TripCardPicker';
+import { publicTripDays } from '@/lib/trip-day';
 import VisitPhotoCard from '@/components/VisitPhotoCard';
 import VisitVisibilityModal from '@/components/VisitVisibilityModal';
 import { useAnalytics } from '@/lib/hooks/useAnalytics';
@@ -228,6 +230,7 @@ export default function TripDiary({ initialVisits }: { initialVisits: JourneyVis
         </div>
       )}
 
+      {!showPrivateOnly && <TripCardPicker days={publicTripDays(visits)} surface="my_trip" />}
       {/* Monthly diary */}
       {visitsByMonth.length === 0 ? (
         <div className="py-16 text-center">
