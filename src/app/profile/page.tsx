@@ -259,7 +259,8 @@ export default function ProfilePage() {
                       style={{ fontFamily: ROUND }}
                     />
                   </label>
-                  <Field label="X URL" name="xUrl" type="text" autoCapitalize="none" autoCorrect="off" spellCheck={false} defaultValue={profile.xUrl || ''} maxLength={300} placeholder="x.com/username または @username" inputMode="url" />
+                  <p id="x-profile" className="scroll-mt-24 text-sm">Xのユーザー名を登録すると、ポケふた仲間があなたのXを見つけられます。公開スタンプ帳と旅カードのページにリンクが表示されます。自動投稿はありません。</p>
+                  <Field label="X（任意）" name="xUrl" type="text" autoCapitalize="none" autoCorrect="off" spellCheck={false} defaultValue={profile.xUrl || ''} maxLength={300} placeholder="x.com/username または @username" inputMode="url" />
                   <Field label="Instagram URL" name="instagramUrl" type="text" autoCapitalize="none" autoCorrect="off" spellCheck={false} defaultValue={profile.instagramUrl || ''} maxLength={300} placeholder="instagram.com/username または @username" inputMode="url" />
                 </div>
 

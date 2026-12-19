@@ -65,6 +65,9 @@ const nextConfig = {
         './public/ogp/pokefuta_ogp_template.svg',
         './public/ogp/manhole-photo-mosaic-left-600x630.webp',
       ],
+      '/users/[userId]/trips/[day]/opengraph-image': [
+        './public/ogp/fonts/NotoSansCJKjp-Bold.otf',
+      ],
       '/users/[userId]/recap/2026/opengraph-image': [
         './public/ogp/fonts/NotoSansCJKjp-Bold.otf',
       ],

@@ -1,10 +1,14 @@
 import 'server-only';
+import { tripRange } from './trip-day';
+import { safeSocialUrl, X_HOSTS } from './social-url';
 import { cache } from 'react';
 import { createHash } from 'node:crypto';
 import { getPublicLiveClient, FALLBACK_DISPLAY_NAME, type PublicProfileRow } from '@/lib/user-prefecture-progress';
 import { recapYearRange, RECAP_YEAR, summarizeRecapVisits, selectRecapPhotos, type RecapVisit } from '@/lib/year-recap';
 
-export const loadPublicYearRecap = cache(async (userId: string) => {
+export const loadPublicYearRecap = cache(async (userId: string, day?: string) => {
+  const range = day === undefined ? recapYearRange(RECAP_YEAR) : tripRange(day);
+  if (!range) return null;
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(userId)) return null;
   const client = getPublicLiveClient();
   if (!client) throw new Error('Supabase client is not configured');
@@ -16,7 +20,7 @@ export const loadPublicYearRecap = cache(async (userId: string) => {
   const user = (profile as PublicProfileRow[] | null)?.[0];
   if (!user) return null;
 
-  const { start, end } = recapYearRange(RECAP_YEAR);
+  const { start, end } = range;
   const visits: (RecapVisit & { latest_photo_id: string | null })[] = [];
   // 撮影順に公開訪問と代表写真IDを一括取得し、集計と写真選定で共有する。
   const pageSize = 500;
@@ -39,9 +43,10 @@ export const loadPublicYearRecap = cache(async (userId: string) => {
 
   const displayName = user.display_name || FALLBACK_DISPLAY_NAME;
   const version = createHash('sha256')
-    .update(JSON.stringify(['v2', displayName, stats, photoIds]))
+    .update(JSON.stringify(['v2', day, displayName, stats, photoIds]))
     .digest('hex').slice(0, 16);
-  return { userId, displayName, ...stats, photoIds, version };
+  if (day && !stats.manholeCount) return null;
+  return { userId, day, xUrl: safeSocialUrl(user.x_url, X_HOSTS), displayName, ...stats, photoIds, version };
 });
 
 export type PublicYearRecap = NonNullable<Awaited<ReturnType<typeof loadPublicYearRecap>>>;

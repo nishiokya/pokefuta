@@ -25,6 +25,8 @@ import { VISIT_COMMENT_MAX_LENGTH } from '@/lib/visit-tip';
 import { MISSING_PARKING_MESSAGE, PARKING_SUGGESTION, parseReviewTips } from '@/lib/review-tips';
 import { canOfferGift } from '@/lib/visit-gift';
 import { pageTitle, SITE_URL } from '@/lib/constants';
+import TripCardPicker from '@/components/visits/TripCardPicker';
+import { tripDay } from '@/lib/trip-day';
 import ShareButtons from '@/components/ShareButtons';
 import { photoShareText } from '@/lib/share';
 import { DESIGN_MANHOLE_SUBMISSION_SUSPENDED } from '@/lib/design-manhole-submission-status';
@@ -98,6 +100,7 @@ interface UploadedPhoto {
   isLandscape: boolean;
   uploadedImageId?: string;
   visitIsPublic?: boolean;
+  visitShotAt?: string;
   error?: string;
   // valid_no_gps: 位置情報の無い写真を、マンホール詳細から来た蓋（manhole_id）の写真として受け付けた
   // hint_gps_mismatch: マンホール詳細から来たが、写真の位置が 50m 以内の別の蓋を指している（どちらか選ぶまで送れない）
@@ -872,6 +875,7 @@ function UploadPageInner() {
           ...p,
           uploading: false,
           uploaded: true,
+          visitShotAt: uploadResult.visit_shot_at,
           visitIsPublic: uploadResult.visit_is_public === true,
           uploadedImageId: uploadResult.image.id
         } : p
@@ -1121,6 +1125,7 @@ function UploadPageInner() {
               />
             </div>
           )}
+          {sharedPhoto && <TripCardPicker days={[tripDay(sharedPhoto.visitShotAt)]} surface="upload_complete" />}
           {sharedPhoto?.matchedManhole && sharedPhoto.uploadedImageId && (
             <ShareButtons
               className="mt-6"
