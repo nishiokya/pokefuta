@@ -404,7 +404,7 @@ export default function BulkUploadPage() {
       throw new BulkSendError(message, code, { uncertain: res.status >= 500 || (res.ok && !body) });
     }
     // 既存の非公開訪問への追加では共有を出さない。
-    if ((!group.existingVisitId || group.existingVisitIsPublic === true) && typeof body.image?.id === 'string') {
+    if (body.visit_is_public === true && typeof body.image?.id === 'string') {
       publicPhotoIdsRef.current[photo.id] = body.image.id;
     }
     return (typeof body.visit_id === 'string' ? body.visit_id : visitId) as string;

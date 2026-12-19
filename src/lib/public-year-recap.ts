@@ -2,7 +2,7 @@ import 'server-only';
 import { cache } from 'react';
 import { createHash } from 'node:crypto';
 import { getPublicLiveClient, FALLBACK_DISPLAY_NAME, type PublicProfileRow } from '@/lib/user-prefecture-progress';
-import { recapYearRange, RECAP_YEAR, summarizeRecapVisits, type RecapVisit } from '@/lib/year-recap';
+import { recapYearRange, RECAP_YEAR, summarizeRecapVisits, selectRecapPhotos, type RecapVisit } from '@/lib/year-recap';
 
 export const loadPublicYearRecap = cache(async (userId: string) => {
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(userId)) return null;
@@ -17,15 +17,16 @@ export const loadPublicYearRecap = cache(async (userId: string) => {
   if (!user) return null;
 
   const { start, end } = recapYearRange(RECAP_YEAR);
-  const visits: RecapVisit[] = [];
-  // 写真を含まない公開ビューから年内の全訪問を読み、再訪した蓋は1枚と数える。
+  const visits: (RecapVisit & { latest_photo_id: string | null })[] = [];
+  // 撮影順に公開訪問と代表写真IDを一括取得し、集計と写真選定で共有する。
   const pageSize = 500;
   for (let offset = 0; ; offset += pageSize) {
-    const { data, error } = await client.from('public_user_visit_base')
-      .select('manhole_id, manhole_prefecture, manhole_pokemons')
+    const { data, error } = await client.from('public_user_visit_card')
+      .select('manhole_id, manhole_prefecture, manhole_pokemons, latest_photo_id')
       .eq('public_user_id', userId)
       .gte('shot_at', start)
       .lt('shot_at', end)
+      .order('shot_at')
       .order('id')
       .range(offset, offset + pageSize - 1);
     if (error) throw new Error(error.message);
@@ -34,29 +35,11 @@ export const loadPublicYearRecap = cache(async (userId: string) => {
   }
 
   const stats = summarizeRecapVisits(visits);
-  const { data: photos, error: photoError } = await client.from('public_user_visit_card')
-    .select('manhole_id, latest_photo_id')
-    .eq('public_user_id', userId)
-    .gte('shot_at', start)
-    .lt('shot_at', end)
-    .not('latest_photo_id', 'is', null)
-    .order('shot_at', { ascending: false })
-    .order('id')
-    .limit(12);
-  if (photoError) console.warn('Year recap photos unavailable:', photoError.message);
-
-  const photoIds: string[] = [];
-  const seen = new Set<number>();
-  for (const photo of photos ?? []) {
-    if (photo.manhole_id === null || !photo.latest_photo_id || seen.has(photo.manhole_id)) continue;
-    seen.add(photo.manhole_id);
-    photoIds.push(photo.latest_photo_id);
-    if (photoIds.length === 3) break;
-  }
+  const photoIds = selectRecapPhotos(visits);
 
   const displayName = user.display_name || FALLBACK_DISPLAY_NAME;
   const version = createHash('sha256')
-    .update(JSON.stringify([displayName, stats, photoIds]))
+    .update(JSON.stringify(['v2', displayName, stats, photoIds]))
     .digest('hex').slice(0, 16);
   return { userId, displayName, ...stats, photoIds, version };
 });

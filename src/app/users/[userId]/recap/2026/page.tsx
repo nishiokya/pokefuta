@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import ShareButtons from '@/components/ShareButtons';
-import GuestOnly from '@/components/users/GuestOnly';
+import RecapAction from './RecapAction';
 import { SITE_NAME, SITE_URL } from '@/lib/constants';
 import { loadPublicYearRecap } from '@/lib/public-year-recap';
 import { RECAP_YEAR } from '@/lib/year-recap';
@@ -66,15 +66,7 @@ export default async function YearRecapPage({ params }: Props) {
       ) : (
         <p className="mt-6 rounded-xl bg-white/70 p-4 text-sm">{RECAP_YEAR}年の公開訪問記録がまだありません。</p>
       )}
-      <GuestOnly fallback={
-        <Link href="/visits" className="mt-6 block rounded-lg bg-[#7B63A8] px-4 py-3 text-center text-sm font-bold text-white">
-          自分のスタンプ帳を見る
-        </Link>
-      }>
-        <Link href="/visits" className="mt-6 block rounded-lg bg-[#7B63A8] px-4 py-3 text-center text-sm font-bold text-white">
-          自分のスタンプ帳を作る（無料）
-        </Link>
-      </GuestOnly>
+      <RecapAction ownerId={recap.userId} />
     </main>
   );
 }

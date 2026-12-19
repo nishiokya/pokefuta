@@ -341,11 +341,12 @@ export async function POST(request: NextRequest) {
     }
 
     // ✅ visit_id指定時: 自分のvisitで、かつ同じマンホールのものだけ許可（R2アップロード前に検証）
+    let visitIsPublic = false;
     let reusedVisitId: string | null = null;
     if (existingVisitId) {
       const { data: existingVisit, error: existingVisitError } = await supabase
         .from('visit')
-        .select('id, user_id, manhole_id')
+        .select('id, user_id, manhole_id, is_public')
         .eq('id', existingVisitId as string)
         .single();
 
@@ -358,6 +359,7 @@ export async function POST(request: NextRequest) {
         }, { status: 400 });
       }
       reusedVisitId = existingVisit.id;
+      visitIsPublic = existingVisit.is_public === true;
     }
 
     // Read file as ArrayBuffer
@@ -450,11 +452,12 @@ export async function POST(request: NextRequest) {
           .insert(visitInsert)
           // 列を名指しする。引数なしの select() は RETURNING * になり、
           // SELECT を渡していない note（20261012110000）で 42501 になる。
-          .select('id')
+          .select('id, is_public')
           .single();
 
         if (!visitError && visitData) {
           visitId = visitData.id;
+          visitIsPublic = visitData.is_public === true;
         } else {
           console.error('Failed to create visit record:', visitError?.message);
           // PostgrestError の code（PGRST204 など）を cause に残す。
@@ -540,6 +543,7 @@ export async function POST(request: NextRequest) {
       message: 'Image uploaded successfully',
       visit_id: visitId,
       gift_until: giftUntil,
+      visit_is_public: visitIsPublic,
       image: {
         id: imageId,
         is_landscape: isLandscape,

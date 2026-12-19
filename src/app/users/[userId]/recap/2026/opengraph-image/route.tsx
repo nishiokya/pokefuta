@@ -53,6 +53,6 @@ export async function GET(_request: Request, { params }: { params: { userId: str
     },
   );
   return new Response(await image.arrayBuffer(), {
-    headers: { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=300, s-maxage=300' },
+    headers: { 'Content-Type': 'image/png', 'Cache-Control': photos.length === recap.photoIds.length ? 'public, max-age=300, s-maxage=300' : 'no-store' },
   });
 }

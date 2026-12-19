@@ -97,6 +97,7 @@ interface UploadedPhoto {
   uploaded: boolean;
   isLandscape: boolean;
   uploadedImageId?: string;
+  visitIsPublic?: boolean;
   error?: string;
   // valid_no_gps: 位置情報の無い写真を、マンホール詳細から来た蓋（manhole_id）の写真として受け付けた
   // hint_gps_mismatch: マンホール詳細から来たが、写真の位置が 50m 以内の別の蓋を指している（どちらか選ぶまで送れない）
@@ -871,6 +872,7 @@ function UploadPageInner() {
           ...p,
           uploading: false,
           uploaded: true,
+          visitIsPublic: uploadResult.visit_is_public === true,
           uploadedImageId: uploadResult.image.id
         } : p
       ));
@@ -1073,7 +1075,7 @@ function UploadPageInner() {
   const allUploaded = photos.length > 0 && photos.every(p => p.uploaded);
 
   if (allUploaded) {
-    const sharedPhoto = isPublic ? photos.find((photo) => photo.uploadedImageId && photo.matchedManhole) : undefined;
+    const sharedPhoto = photos.find((photo) => photo.visitIsPublic && photo.uploadedImageId && photo.matchedManhole);
     return (
       <div className="min-h-content safe-area-body bg-[#F6EEDC] pb-nav-safe text-[#2A2A2A]">
         <main className="mx-auto max-w-read px-4 pb-8 pt-10 text-center">
@@ -1112,7 +1114,7 @@ function UploadPageInner() {
                 }
                 highlightSuggestion={completedVisit.missingParking ? PARKING_SUGGESTION : undefined}
                 description={
-                  isPublic
+                  sharedPhoto
                     ? '蓋のページのコメント欄に、あなたの写真と一緒に並びます'
                     : 'この記録は非公開なので、あなただけが見られます'
                 }
@@ -1709,6 +1711,7 @@ function UploadPageInner() {
                   </div>
                   <button
                     type="button"
+                    disabled={photos.some((photo) => photo.uploading)}
                     onClick={() => {
                       const newValue = !isPublic;
                       setIsPublic(newValue);
