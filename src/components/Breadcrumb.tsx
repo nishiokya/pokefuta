@@ -51,7 +51,7 @@ import { ArrowLeft } from 'lucide-react';
 export default function Breadcrumb({ href, label }: { href: string; label: string }) {
   return (
     <nav aria-label="パンくず" className="mb-1">
-      <Link
+      <Link prefetch={false}
         href={href}
         className="inline-flex items-center gap-1.5 py-2 text-sm font-bold text-[#4F3828] transition hover:opacity-70"
         style={{ minHeight: 'var(--chrome-tap-min)' }}

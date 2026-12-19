@@ -27,10 +27,10 @@ export default function BulkUploadHelpPage() {
       <Section title="使える端末">
         <ul className="ml-4 list-disc space-y-1">
           <li>PC（Windows・Mac）のブラウザ</li>
-          <li>iPhone の Safari・Chrome（<Link href="/help/iphone-photos" className="underline">iPhone の写真を投稿する</Link>）</li>
+          <li>iPhone の Safari・Chrome（<Link prefetch={false} href="/help/iphone-photos" className="underline">iPhone の写真を投稿する</Link>）</li>
           <li>
             Android のスマホでは使えません。写真を PC に移して投稿してください（
-            <Link href="/help/android-photos" className="underline">Android の写真を PC に移す方法</Link>）
+            <Link prefetch={false} href="/help/android-photos" className="underline">Android の写真を PC に移す方法</Link>）
           </li>
         </ul>
       </Section>
@@ -38,7 +38,7 @@ export default function BulkUploadHelpPage() {
       <Section title="使い方">
         <Steps>
           <li>
-            <Link href="/upload/bulk" className="font-bold underline">まとめて投稿</Link> を開きます（ログインが要ります）
+            <Link prefetch={false} href="/upload/bulk" className="font-bold underline">まとめて投稿</Link> を開きます（ログインが要ります）
           </li>
           <li>
             「写真を選ぶ」から写真を選びます。PC では写真やフォルダをドラッグ＆ドロップできます。1回 {BULK_MAX_FILES} 枚まで、JPEG・PNG・HEIC
@@ -62,7 +62,7 @@ export default function BulkUploadHelpPage() {
           </li>
           <li>
             <span className="font-bold">位置情報が無い</span>: 写真に位置情報が入っていません（
-            <Link href="/help/bulk-upload-trouble#no-gps" className="underline">理由と対処</Link>）
+            <Link prefetch={false} href="/help/bulk-upload-trouble#no-gps" className="underline">理由と対処</Link>）
           </li>
         </ul>
       </Section>
@@ -83,11 +83,11 @@ export default function BulkUploadHelpPage() {
       <Section title="公開について">
         <p>
           まとめて投稿した写真は<strong>すべて公開</strong>になり、蓋のページに並びます。非公開にしたい写真は
-          <Link href="/upload" className="underline">1枚ずつの投稿</Link>から投稿してください。
+          <Link prefetch={false} href="/upload" className="underline">1枚ずつの投稿</Link>から投稿してください。
         </p>
         <p>
           同じ蓋・同じ日の訪問が非公開のときは、その訪問に写真を足せません。
-          <Link href="/visits/trip" className="underline">スタンプ帳の「旅の記録」</Link>でその訪問を公開にしてから、まとめて投稿を開き直して写真を選び直すと足せます。
+          <Link prefetch={false} href="/visits/trip" className="underline">スタンプ帳の「旅の記録」</Link>でその訪問を公開にしてから、まとめて投稿を開き直して写真を選び直すと足せます。
         </p>
       </Section>
 
@@ -102,7 +102,7 @@ export default function BulkUploadHelpPage() {
       <div className="mt-8">
         <Note>
           ベータ版です。うまく動かないときは、
-          <Link href="/help/bulk-upload-trouble" className="font-bold underline">うまくいかないとき</Link>
+          <Link prefetch={false} href="/help/bulk-upload-trouble" className="font-bold underline">うまくいかないとき</Link>
           を読むか、X の <span className="font-bold">@pokemonmanhole</span> に教えてください。
         </Note>
       </div>

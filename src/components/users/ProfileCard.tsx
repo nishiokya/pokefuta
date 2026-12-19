@@ -130,7 +130,7 @@ export default function ProfileCard({
         <p style={{ fontFamily: ROUND, fontSize: 10, fontWeight: 800, letterSpacing: '0.08em', color: '#c47e0f', textTransform: 'uppercase' }}>
           トレーナー情報
         </p>
-        <Link
+        <Link prefetch={false}
           href="/profile"
           className="inline-flex items-center gap-1.5 rounded-full border border-[#8C6A4A]/25 bg-[#efe6cf] px-3 py-1 font-pixelJp text-[11px] font-bold text-[#4F3828] transition hover:bg-[#e9dfc7]"
         >
@@ -167,7 +167,7 @@ export default function ProfileCard({
             </a>
           )}
           {profile.publicUserId && (
-            <Link
+            <Link prefetch={false}
               href={`/users/${encodeURIComponent(profile.publicUserId)}`}
               className="inline-flex items-center gap-1.5 rounded-full border border-[#bf5640]/30 bg-[#fdf1ec] px-3 py-1 font-pixelJp text-[11px] font-bold text-[#bf5640]"
             >

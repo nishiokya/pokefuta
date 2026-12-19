@@ -1166,7 +1166,7 @@ export default function ManholeDetailPage({ initial = null }: { initial?: Manhol
                   <PhotoPosterAvatar photo={photo} size={28} />
                   <div className="flex min-w-0 flex-1 flex-col leading-tight">
                     {profileHref ? (
-                      <Link
+                      <Link prefetch={false}
                         href={profileHref}
                         className="pointer-events-auto min-w-0 truncate font-pixelJp text-[11px] font-bold underline decoration-white/60 underline-offset-2 hover:text-white/80"
                       >
@@ -1487,7 +1487,7 @@ export default function ManholeDetailPage({ initial = null }: { initial?: Manhol
                 <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center gap-2 overflow-hidden rounded-b-[16px] bg-gradient-to-t from-black/70 to-transparent px-3 pb-3 pt-12 text-left text-white lg:rounded-b-[18px]">
                   <PhotoPosterAvatar photo={allDisplayPhotos[0]} size={32} />
                   {posterProfileHref(allDisplayPhotos[0]) ? (
-                      <Link href={posterProfileHref(allDisplayPhotos[0])!} className="pointer-events-auto min-w-0 truncate text-xs font-bold underline decoration-white/60 underline-offset-2 hover:text-white/80">
+                      <Link prefetch={false} href={posterProfileHref(allDisplayPhotos[0])!} className="pointer-events-auto min-w-0 truncate text-xs font-bold underline decoration-white/60 underline-offset-2 hover:text-white/80">
                         {getPhotoUserLabel(allDisplayPhotos[0])}
                       </Link>
                     ) : (
@@ -1558,7 +1558,7 @@ export default function ManholeDetailPage({ initial = null }: { initial?: Manhol
                         <span className="flex w-full min-w-0 flex-1 items-center gap-1">
                           <PhotoPosterAvatar photo={photo} size={isRepresentative ? 32 : 26} />
                           {posterProfileHref(photo) ? (
-                      <Link href={posterProfileHref(photo)!} className="pointer-events-auto min-w-0 flex-1 truncate text-[11px] font-bold lg:text-xs underline decoration-white/60 underline-offset-2 hover:text-white/80">
+                      <Link prefetch={false} href={posterProfileHref(photo)!} className="pointer-events-auto min-w-0 flex-1 truncate text-[11px] font-bold lg:text-xs underline decoration-white/60 underline-offset-2 hover:text-white/80">
                         {getPhotoUserLabel(photo)}
                       </Link>
                     ) : (

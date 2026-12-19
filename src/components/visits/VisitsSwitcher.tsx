@@ -24,7 +24,7 @@ export default function VisitsSwitcher({ current }: { current: 'collection' | 't
   return (
     <nav aria-label="スタンプ帳の表示" className="flex gap-1.5 rounded-[12px] border border-[#e9dfc7] bg-[#fffdf7] p-1">
       {items.map((item) => (
-        <Link
+        <Link prefetch={false}
           key={item.key}
           href={item.href}
           aria-current={current === item.key ? 'page' : undefined}

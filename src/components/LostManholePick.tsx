@@ -33,7 +33,7 @@ export default function LostManholePick() {
 
   return (
     <>
-      <Link
+      <Link prefetch={false}
         ref={linkRef}
         className="lost__pick"
         href={`/manhole/${SLOWPOKE_ID}`}
@@ -64,12 +64,12 @@ export default function LostManholePick() {
           </a>
         </li>
         <li>
-          <Link className="lost__link" href="/" onClick={() => trackClick('album')}>
+          <Link prefetch={false} className="lost__link" href="/" onClick={() => trackClick('album')}>
             ポケふた写真館<small>みんなの写真を見る</small>
           </Link>
         </li>
         <li>
-          <Link className="lost__link" href="/design-manholes" onClick={() => trackClick('design')}>
+          <Link prefetch={false} className="lost__link" href="/design-manholes" onClick={() => trackClick('design')}>
             デザインマンホール<small>ご当地のマンホールを見る</small>
           </Link>
         </li>

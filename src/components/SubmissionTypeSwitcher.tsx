@@ -55,7 +55,7 @@ export default function SubmissionTypeSwitcher({
           const Icon = option.icon;
 
           return (
-            <Link
+            <Link prefetch={false}
               key={option.id}
               href={option.href}
               aria-current={active ? 'page' : undefined}
@@ -86,7 +86,7 @@ export default function SubmissionTypeSwitcher({
       {current === 'pokefuta' && (
         <p className="mt-2 text-xs leading-relaxed text-[#5F574F]">
           公式サイトに載っていない新しいポケふたは{' '}
-          <Link
+          <Link prefetch={false}
             href="/design-manholes/new?kind=pokefuta"
             onClick={() => trackSubmissionEntry({ submission_kind: 'design', surface: 'submission_type_switcher' })}
             className="font-bold text-dm-line underline"

@@ -28,7 +28,7 @@ export default function IphonePhotosHelpPage() {
       <Section title="iPhone から直接まとめて投稿する">
         <Steps>
           <li>
-            Safari か Chrome で <Link href="/upload/bulk" className="font-bold underline">まとめて投稿</Link> を開きます
+            Safari か Chrome で <Link prefetch={false} href="/upload/bulk" className="font-bold underline">まとめて投稿</Link> を開きます
           </li>
           <li>「写真を選ぶ」を押し、「フォトライブラリ」から投稿したい写真を選びます</li>
           <li>写真選択の画面に「オプション」がある場合は、開いて「位置情報」が ON になっているか確かめます（OFF だと位置情報が消えます）</li>
@@ -44,7 +44,7 @@ export default function IphonePhotosHelpPage() {
           </li>
           <li>投稿したい写真を選び、右上の「︙」から「ダウンロード」を選びます（複数枚は zip で保存されるので展開します）</li>
           <li>
-            <Link href="/upload/bulk" className="font-bold underline">まとめて投稿</Link> を開き、写真かフォルダをドラッグ＆ドロップします
+            <Link prefetch={false} href="/upload/bulk" className="font-bold underline">まとめて投稿</Link> を開き、写真かフォルダをドラッグ＆ドロップします
           </li>
         </Steps>
         <p>Google フォトのウェブ版から落とした写真は、位置情報が残ります。場所に「推定」と出ている写真は位置情報が無いので投稿できません。</p>

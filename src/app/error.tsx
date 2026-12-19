@@ -81,7 +81,7 @@ export default function Error({
               <RefreshCw className="w-4 h-4" />
               <span className="font-pixelJp">もう一度試す</span>
             </button>
-            <Link href="/" className="rpg-button w-full text-center block">
+            <Link prefetch={false} href="/" className="rpg-button w-full text-center block">
               <span className="font-pixelJp">ホームに戻る</span>
             </Link>
           </div>
@@ -97,11 +97,11 @@ export default function Error({
               <MapPin className="w-4 h-4 text-rpg-blue" />
               <span className="font-pixelJp text-xs text-rpg-textDark">マップから探す</span>
             </a>
-            <Link href="/nearby" className="flex items-center gap-2 p-2 hover:bg-white/70 transition-colors">
+            <Link prefetch={false} href="/nearby" className="flex items-center gap-2 p-2 hover:bg-white/70 transition-colors">
               <Navigation className="w-4 h-4 text-rpg-blue" />
               <span className="font-pixelJp text-xs text-rpg-textDark">近くのポケふたを探す</span>
             </Link>
-            <Link href="/visits" className="flex items-center gap-2 p-2 hover:bg-white/70 transition-colors">
+            <Link prefetch={false} href="/visits" className="flex items-center gap-2 p-2 hover:bg-white/70 transition-colors">
               <History className="w-4 h-4 text-rpg-yellow" />
               <span className="font-pixelJp text-xs text-rpg-textDark">訪問履歴を見る</span>
             </Link>

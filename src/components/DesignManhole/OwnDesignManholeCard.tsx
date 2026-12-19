@@ -29,7 +29,7 @@ export default function OwnDesignManholeCard({ item, eager }: { item: OwnDesignM
     <div className="overflow-hidden rounded-[10px] bg-[#FFF8EB] shadow-sm ring-1 ring-[#7B63A8]/15">
       <div className="relative">
         {item.href ? (
-          <Link
+          <Link prefetch={false}
             href={item.href}
             aria-label={[title, label, `投稿 ${formatDateJaJst(item.created_at)}`].filter(Boolean).join('、')}
             className="block focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FFB347]"

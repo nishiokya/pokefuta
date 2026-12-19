@@ -108,14 +108,14 @@ export default function AboutPage() {
               </p>
 
               <div className="mt-6 flex flex-wrap gap-3">
-                <Link
+                <Link prefetch={false}
                   href="/login"
                   className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg bg-[#7B63A8] px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#6A5299]"
                 >
                   <UserPlus className="h-4 w-4" />
                   無料でスタンプ帳をはじめる
                 </Link>
-                <Link
+                <Link prefetch={false}
                   href="/visits"
                   className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg border border-[#7B63A8] bg-white px-5 py-3 text-sm font-bold text-[#7B63A8] shadow-sm transition hover:bg-[#7B63A8]/5"
                 >
@@ -259,10 +259,10 @@ export default function AboutPage() {
         <section className="mt-6 rounded-[8px] border border-[#8C6A4A]/10 bg-white/55 px-4 py-3 text-center">
           <p className="text-xs font-medium text-[#6A4D36]">Version 1.0.0</p>
           <div className="mt-2 flex flex-wrap justify-center gap-x-4 gap-y-1">
-            <Link href="/terms" className="text-xs font-bold text-[#7B63A8] underline underline-offset-2">
+            <Link prefetch={false} href="/terms" className="text-xs font-bold text-[#7B63A8] underline underline-offset-2">
               利用規約
             </Link>
-            <Link href="/privacy" className="text-xs font-bold text-[#7B63A8] underline underline-offset-2">
+            <Link prefetch={false} href="/privacy" className="text-xs font-bold text-[#7B63A8] underline underline-offset-2">
               プライバシーポリシー
             </Link>
           </div>

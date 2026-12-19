@@ -26,8 +26,8 @@ export default function BulkUploadTroublePage() {
         </ul>
         <p>
           位置情報の無い写真は投稿できません。次から撮るときは、カメラの位置情報を ON にしてください（
-          <Link href="/help/iphone-photos" className="underline">iPhone</Link>・
-          <Link href="/help/android-photos" className="underline">Android</Link>）。
+          <Link prefetch={false} href="/help/iphone-photos" className="underline">iPhone</Link>・
+          <Link prefetch={false} href="/help/android-photos" className="underline">Android</Link>）。
         </p>
       </Qa>
 
@@ -48,14 +48,14 @@ export default function BulkUploadTroublePage() {
         <p>
           同じ蓋・同じ日の投稿がもうあります。最初は外してあり、選ぶとその投稿に写真を足します（訪問は増えません）。
           もう投稿した写真を選ぶと同じ写真が二重になるので、足したい写真だけを選んでください。
-          その訪問が非公開のときは足せないので、<Link href="/visits/trip" className="underline">スタンプ帳の「旅の記録」</Link>で公開にしてから、
+          その訪問が非公開のときは足せないので、<Link prefetch={false} href="/visits/trip" className="underline">スタンプ帳の「旅の記録」</Link>で公開にしてから、
           まとめて投稿を開き直して写真を選び直してください。
         </p>
       </Qa>
 
       <Qa q="非公開で投稿したい" id="private">
         <p>
-          まとめて投稿はすべて公開です。非公開にしたい写真は<Link href="/upload" className="underline">1枚ずつの投稿</Link>から投稿してください。
+          まとめて投稿はすべて公開です。非公開にしたい写真は<Link prefetch={false} href="/upload" className="underline">1枚ずつの投稿</Link>から投稿してください。
         </p>
       </Qa>
 
@@ -66,7 +66,7 @@ export default function BulkUploadTroublePage() {
         <ul className="ml-4 list-disc space-y-1">
           <li>Mac なら Safari でまとめて投稿を開く</li>
           <li>iPhone から直接まとめて投稿する</li>
-          <li>これから撮る写真を JPEG にする（<Link href="/help/iphone-photos#heic" className="underline">iPhone の写真を投稿する</Link>）</li>
+          <li>これから撮る写真を JPEG にする（<Link prefetch={false} href="/help/iphone-photos#heic" className="underline">iPhone の写真を投稿する</Link>）</li>
         </ul>
       </Qa>
 
@@ -77,7 +77,7 @@ export default function BulkUploadTroublePage() {
         </p>
         <p>
           ただし、通信が切れて送れたかどうか分からない写真は、再送すると二重になることがあります。
-          気になるときは、<Link href="/visits/trip" className="underline">スタンプ帳の「旅の記録」</Link>で投稿されているかを確かめ、
+          気になるときは、<Link prefetch={false} href="/visits/trip" className="underline">スタンプ帳の「旅の記録」</Link>で投稿されているかを確かめ、
           まとめて投稿を開き直して、まだ投稿されていない写真だけを選んでください。
         </p>
         <p>

@@ -196,7 +196,7 @@ export default async function SharedPhotoPage({ params }: PageProps) {
               <div className="min-w-0 flex-1">
                 <p className="text-[11px] font-bold text-[#8b816f]">投稿者</p>
                 {posterHref ? (
-                  <Link href={posterHref} className="flex min-w-0 items-center gap-0.5 font-extrabold text-[#7B63A8] hover:underline">
+                  <Link prefetch={false} href={posterHref} className="flex min-w-0 items-center gap-0.5 font-extrabold text-[#7B63A8] hover:underline">
                     <span className="truncate">@{extras.posterName}</span>
                     <PosterRegularBadge publicUserId={extras.posterPublicId} />
                     <ChevronRight className="h-4 w-4 shrink-0" />
@@ -251,7 +251,7 @@ export default async function SharedPhotoPage({ params }: PageProps) {
                 <ul className="grid grid-cols-4 gap-2 sm:grid-cols-8 lg:grid-cols-4">
                   {extras.otherPhotos.map((other) => (
                     <li key={other.id}>
-                      <Link href={`/p/${other.id}`} className="block aspect-square overflow-hidden rounded-[6px] bg-[#ece2cd]" aria-label={`${formatDateJaJst(other.shotAt ?? '')}撮影の写真`}>
+                      <Link prefetch={false} href={`/p/${other.id}`} className="block aspect-square overflow-hidden rounded-[6px] bg-[#ece2cd]" aria-label={`${formatDateJaJst(other.shotAt ?? '')}撮影の写真`}>
                         <img src={`/api/photo/${other.id}?size=small`} alt="" width={120} height={120} loading="lazy" className="h-full w-full object-cover" />
                       </Link>
                     </li>
@@ -269,14 +269,14 @@ export default async function SharedPhotoPage({ params }: PageProps) {
 
             {/* 蓋の詳細へはいちばん下から */}
             <div className="flex flex-col gap-2 border-t border-[#8C6A4A]/15 pt-4 sm:flex-row sm:flex-wrap sm:items-center">
-              <Link
+              <Link prefetch={false}
                 href={manholeHref}
                 className="inline-flex items-center justify-center gap-1 rounded-lg bg-[#7B63A8] px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#6A5299]"
               >
                 このポケふたの詳細へ
                 <ChevronRight className="h-4 w-4" />
               </Link>
-              <Link
+              <Link prefetch={false}
                 href="/upload"
                 className="inline-flex items-center justify-center rounded-lg border border-[#7B63A8] bg-white px-5 py-3 text-sm font-bold text-[#7B63A8] shadow-sm transition hover:bg-[#7B63A8]/5"
               >

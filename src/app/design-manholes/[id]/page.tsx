@@ -176,7 +176,7 @@ export default async function Page({ params }: Props) {
 
       <main className="mx-auto max-w-page px-4 lg:px-8 pb-8 pt-5 sm:pt-8">
         <nav className="text-xs text-[#2A2A2A]/60">
-          <Link href="/design-manholes" className="hover:underline">
+          <Link prefetch={false} href="/design-manholes" className="hover:underline">
             みんなのデザインマンホール
           </Link>
           <span className="mx-1">/</span>
@@ -198,7 +198,7 @@ export default async function Page({ params }: Props) {
             <p className="mt-1 text-xs text-[#2A2A2A]/50">
               {submitterHref ? (
                 <>
-                  <Link href={submitterHref} className="font-bold text-dm-line hover:underline">
+                  <Link prefetch={false} href={submitterHref} className="font-bold text-dm-line hover:underline">
                     {designManhole.submitter_name || '投稿者'}のスタンプ帳 ›
                   </Link>
                   {' ・ '}
@@ -233,7 +233,7 @@ export default async function Page({ params }: Props) {
                 ))}
                 {groupTags.map((tag) => (
                   <li key={tag.slug}>
-                    <Link href={tagHref(tag.slug)} className={TAG_CLASS}>
+                    <Link prefetch={false} href={tagHref(tag.slug)} className={TAG_CLASS}>
                       <Tag className="h-3 w-3" aria-hidden="true" />
                       {tag.label}
                     </Link>
@@ -273,7 +273,7 @@ export default async function Page({ params }: Props) {
             {submitterProfile && submitterHref && (
               <section aria-label="投稿者" className="mt-5 rounded-lg border border-dm-line/15 bg-[#F6EEDC]/60 p-4">
                 <p className="text-xs font-bold tracking-wide text-dm-line">投稿したトレーナー</p>
-                <Link href={submitterHref} className="mt-2 flex items-center gap-3 hover:opacity-80">
+                <Link prefetch={false} href={submitterHref} className="mt-2 flex items-center gap-3 hover:opacity-80">
                   <UserAvatar
                     photoId={submitterProfile.avatarPhotoId}
                     size={44}
@@ -390,7 +390,7 @@ export default async function Page({ params }: Props) {
                 <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                   {nearbyDesignItems.map((item) => (
                     <li key={item.id}>
-                      <Link
+                      <Link prefetch={false}
                         href={`/design-manholes/${item.id}`}
                         className="block overflow-hidden rounded-lg border border-dm-line/15 bg-white transition hover:shadow-md"
                       >

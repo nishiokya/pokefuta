@@ -82,7 +82,7 @@ export default function VisitsTripPage() {
           <div className="hidden lg:block">
             <div className="sticky top-[20px] flex flex-col gap-[14px]">
               <TripActivity visits={visits} />
-              <Link href="/nearby" className="flex items-center justify-center gap-2 rounded-[14px] bg-[#bf5640] px-4 py-3 font-pixelJp text-sm font-bold text-white shadow-sm">
+              <Link prefetch={false} href="/nearby" className="flex items-center justify-center gap-2 rounded-[14px] bg-[#bf5640] px-4 py-3 font-pixelJp text-sm font-bold text-white shadow-sm">
                 <Camera className="h-4 w-4" />
                 近くのポケふたを撮りに行く
               </Link>

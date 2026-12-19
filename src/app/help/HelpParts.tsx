@@ -15,7 +15,7 @@ export function HelpShell({ title, lead, children, current }: { title: string; l
     <div className="min-h-content safe-area-body bg-[#F6EEDC] pb-nav-safe text-[#2A2A2A]">
       <main className="mx-auto max-w-read px-4 pb-12 pt-5 sm:pt-8">
         <p className="text-xs text-[#8C6A4A]">
-          <Link href="/help" className="underline hover:opacity-80">ヘルプ</Link>
+          <Link prefetch={false} href="/help" className="underline hover:opacity-80">ヘルプ</Link>
         </p>
         <h1 className="mt-1 font-pixelJp text-2xl font-extrabold text-[#4F3828]">{title}</h1>
         {lead && <div className="mt-4 text-sm leading-relaxed text-[#6A4D36]">{lead}</div>}
@@ -62,17 +62,17 @@ function RelatedHelp({ current }: { current: string }) {
       <ul className="mt-2 space-y-1.5 text-sm">
         {others.map((page) => (
           <li key={page.href}>
-            <Link href={page.href} className="font-bold text-[#7B63A8] underline hover:opacity-80">
+            <Link prefetch={false} href={page.href} className="font-bold text-[#7B63A8] underline hover:opacity-80">
               {page.title}
             </Link>
           </li>
         ))}
       </ul>
       <div className="mt-6 flex flex-wrap gap-2">
-        <Link href="/upload/bulk" className="rounded-lg bg-[#BF5640] px-4 py-2 text-sm font-bold text-white">
+        <Link prefetch={false} href="/upload/bulk" className="rounded-lg bg-[#BF5640] px-4 py-2 text-sm font-bold text-white">
           まとめて投稿を開く
         </Link>
-        <Link href="/upload" className="rounded-lg border border-[#2A2A2A]/20 bg-white px-4 py-2 text-sm font-bold">
+        <Link prefetch={false} href="/upload" className="rounded-lg border border-[#2A2A2A]/20 bg-white px-4 py-2 text-sm font-bold">
           1枚ずつ投稿する
         </Link>
       </div>

@@ -27,7 +27,7 @@ export function MovedToPokefutaNotice({ className = 'mt-5', now }: { className?:
           公式サイトが止まっていた間にデザインふたとして投稿いただいた新しいポケふた（ポケモンマンホール）を、
           公式の情報をもとに、ポケふたの訪問記録へ移しました（2026年11月9日）。
           写真とひとことは、投稿した方の
-          <Link href="/visits" className="mx-0.5 underline hover:opacity-80">
+          <Link prefetch={false} href="/visits" className="mx-0.5 underline hover:opacity-80">
             スタンプ帳
           </Link>
           にそのまま入っています。

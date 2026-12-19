@@ -77,8 +77,8 @@ export default function TenThousandMapPage() {
           <p className="font-bold text-[#4F3828]">投稿してくれたみなさん、ありがとうございます。</p>
           <p className="mt-1">次の1枚も、地図のどこかのマスになります。</p>
           <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1">
-            <Link href="/" className="font-bold text-[#7B63A8] underline hover:opacity-80">みんなの写真を見る</Link>
-            <Link href="/upload" className="font-bold text-[#7B63A8] underline hover:opacity-80">写真を投稿する</Link>
+            <Link prefetch={false} href="/" className="font-bold text-[#7B63A8] underline hover:opacity-80">みんなの写真を見る</Link>
+            <Link prefetch={false} href="/upload" className="font-bold text-[#7B63A8] underline hover:opacity-80">写真を投稿する</Link>
           </p>
         </section>
       </main>

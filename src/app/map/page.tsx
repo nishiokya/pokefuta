@@ -348,7 +348,7 @@ export default function MapPage() {
                     : '全国のポケふたを表示します。ログインすると自分の訪問済み・未訪問を確認できます。'}
                 </p>
 
-                {!isLoggedIn && <Link href="/login?redirect=/visits/map" className="mb-3 inline-block underline">ログインして訪問状況を見る</Link>}
+                {!isLoggedIn && <Link prefetch={false} href="/login?redirect=/visits/map" className="mb-3 inline-block underline">ログインして訪問状況を見る</Link>}
 
                 {isLoggedIn && (
                   <div role="group" aria-label="表示する蓋" className="mb-3 flex gap-1 rounded-[10px] bg-[#efe6cf] p-1">
@@ -438,7 +438,7 @@ export default function MapPage() {
                             <Navigation className="h-4 w-4" /> 経路案内
                           </a>
                         )}
-                        <Link href={`/manhole/${selected.id}`} className="inline-flex min-h-[40px] shrink-0 items-center rounded-lg border border-[#7B63A8]/30 bg-white px-3 font-pixelJp text-xs font-bold text-[#7B63A8]">
+                        <Link prefetch={false} href={`/manhole/${selected.id}`} className="inline-flex min-h-[40px] shrink-0 items-center rounded-lg border border-[#7B63A8]/30 bg-white px-3 font-pixelJp text-xs font-bold text-[#7B63A8]">
                           詳細
                         </Link>
                       </div>
@@ -474,7 +474,7 @@ export default function MapPage() {
                         <MapPin className="h-4 w-4" /> 地図で見る
                       </button>
                       {/* /nearby は30km圏の検索で、この蓋が圏外だと出ない。行き先を確実に開けるよう詳細へ */}
-                      <Link href={`/manhole/${nearestUnvisited.manhole.id}`} className="inline-flex min-h-[40px] items-center rounded-lg bg-[#bf5640] px-3 font-pixelJp text-xs font-bold text-white">
+                      <Link prefetch={false} href={`/manhole/${nearestUnvisited.manhole.id}`} className="inline-flex min-h-[40px] items-center rounded-lg bg-[#bf5640] px-3 font-pixelJp text-xs font-bold text-white">
                         詳細を見る
                       </Link>
                     </div>

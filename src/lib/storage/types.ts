@@ -2,6 +2,8 @@ export interface PutOptions {
   contentType?: string;
   cacheControl?: string;
   metadata?: Record<string, string>;
+  /** 中断したら送信をやめる（R2 のみ。Supabase の upload は受け付けないので無視する） */
+  signal?: AbortSignal;
 }
 
 export interface SignedUrl {

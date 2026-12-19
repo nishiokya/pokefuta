@@ -222,7 +222,7 @@ export default async function BadgesPage() {
               <ul className="mt-3 flex flex-wrap gap-2">
                 {regulars.legends.map((legend) => (
                   <li key={legend.id}>
-                    <Link
+                    <Link prefetch={false}
                       href={`/users/${encodeURIComponent(legend.id)}`}
                       className="inline-flex items-center gap-1.5 rounded-full border border-violet-300/60 bg-white px-3 py-1.5 text-xs font-bold text-[#4F3828] hover:bg-[#FBF6EA]"
                     >
@@ -329,7 +329,7 @@ export default async function BadgesPage() {
         <div className="rounded-[14px] border border-[#e9dfc7] bg-[#fffdf7] px-5 py-5 text-center shadow-sm">
           <p className="font-pixelJp text-sm font-bold text-[#4F3828]">自分のトレーナーカードを見る</p>
           <p className="mt-1 text-xs text-[#6A4D36]">スタンプ帳で、いまの称号と、都道府県・ポケモンのバッジが見られます。</p>
-          <Link
+          <Link prefetch={false}
             href="/visits"
             className="mt-3 inline-flex items-center gap-2 rounded-[10px] bg-[#7B63A8] px-5 py-2.5 font-pixelJp text-sm font-bold text-white shadow-sm transition hover:bg-[#6A5299]"
           >

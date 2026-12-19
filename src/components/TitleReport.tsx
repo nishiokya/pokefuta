@@ -119,7 +119,7 @@ export default function TitleReport({ manholeId, titles, isLoggedIn, children }:
           </p>
 
           {isLoggedIn === false ? (
-            <Link
+            <Link prefetch={false}
               href={`/login?redirect=${encodeURIComponent(`/manhole/${manholeId}`)}`}
               className="mt-2.5 inline-block rounded-[12px] bg-[#bf5640] px-4 py-2 font-pixelJp text-xs font-bold text-white"
             >

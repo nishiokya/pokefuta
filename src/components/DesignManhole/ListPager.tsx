@@ -28,7 +28,7 @@ export default function ListPager({
   return (
     <nav aria-label="ページ送り" className="mt-6 flex flex-wrap items-center justify-center gap-2">
       {page > 1 ? (
-        <Link href={`${hrefFor(page - 1)}#list`} rel="prev" className={`${LINK_CLASS} ${IDLE_CLASS}`}>
+        <Link prefetch={false} href={`${hrefFor(page - 1)}#list`} rel="prev" className={`${LINK_CLASS} ${IDLE_CLASS}`}>
           <ChevronLeft className="h-4 w-4" aria-hidden="true" />
           前へ
         </Link>
@@ -39,13 +39,13 @@ export default function ListPager({
             {n}
           </span>
         ) : (
-          <Link key={n} href={`${hrefFor(n)}#list`} className={`${LINK_CLASS} ${IDLE_CLASS}`}>
+          <Link prefetch={false} key={n} href={`${hrefFor(n)}#list`} className={`${LINK_CLASS} ${IDLE_CLASS}`}>
             {n}
           </Link>
         ),
       )}
       {page < totalPages ? (
-        <Link href={`${hrefFor(page + 1)}#list`} rel="next" className={`${LINK_CLASS} ${IDLE_CLASS}`}>
+        <Link prefetch={false} href={`${hrefFor(page + 1)}#list`} rel="next" className={`${LINK_CLASS} ${IDLE_CLASS}`}>
           次へ
           <ChevronRight className="h-4 w-4" aria-hidden="true" />
         </Link>

@@ -286,7 +286,7 @@ export default async function UserVisitsPage({ params }: PageProps) {
                 <Sparkles className="h-5 w-5 text-[#7B63A8]" />
                 バッジ
               </h2>
-              <Link href="/badges" className="font-pixelJp text-xs font-bold text-[#B5483C]">トレーナーカードとは ›</Link>
+              <Link prefetch={false} href="/badges" className="font-pixelJp text-xs font-bold text-[#B5483C]">トレーナーカードとは ›</Link>
             </div>
             <div className="flex flex-col gap-6 rounded-[10px] border border-[#8C6A4A]/20 bg-[#FFF7E5] px-3 py-5 shadow-sm sm:px-5">
               {badges.prefectures.length > 0 && <CollectionStampShelf title="都道府県バッジ" items={badges.prefectures} />}
@@ -444,7 +444,7 @@ function CtaCard({
   highlight?: boolean;
 }) {
   return (
-    <Link
+    <Link prefetch={false}
       href={href}
       className={`group flex flex-col rounded-[8px] border px-4 py-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md ${
         highlight
@@ -527,7 +527,7 @@ function VisitCard({ visit }: { visit: PublicVisit }) {
   }
 
   return (
-    <Link href={`/manhole/${visit.manholeId}`} className="block h-full">
+    <Link prefetch={false} href={`/manhole/${visit.manholeId}`} className="block h-full">
       {card}
     </Link>
   );

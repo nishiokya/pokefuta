@@ -491,7 +491,7 @@ export default function DesignManholeNewPage() {
           )}
           <div className="mt-4 flex justify-center gap-3">
             {postedId && !postedNeedsReview ? (
-              <Link
+              <Link prefetch={false}
                 href={`/design-manholes/${postedId}`}
                 onClick={() => trackNavClick('投稿完了:自分の投稿ページを見る')}
                 className="rounded-lg bg-dm-line px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#6A5299]"
@@ -499,7 +499,7 @@ export default function DesignManholeNewPage() {
                 自分の投稿ページを見る
               </Link>
             ) : (
-              <Link
+              <Link prefetch={false}
                 href="/design-manholes"
                 onClick={() => trackNavClick('投稿完了:一覧を見る')}
                 className="rounded-lg bg-dm-line px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#6A5299]"
@@ -547,13 +547,13 @@ export default function DesignManholeNewPage() {
             ポケふた（ポケモンマンホール）の写真投稿は通常どおりご利用いただけます。
           </p>
           <div className="mt-4 flex flex-wrap justify-center gap-3">
-            <Link
+            <Link prefetch={false}
               href="/upload"
               className="rounded-lg bg-dm-line px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#6A5299]"
             >
               ポケふたの写真を投稿する
             </Link>
-            <Link
+            <Link prefetch={false}
               href="/design-manholes"
               className="rounded-lg border border-dm-line px-5 py-2.5 text-sm font-bold text-dm-line transition hover:bg-dm-line/10"
             >
@@ -703,7 +703,7 @@ export default function DesignManholeNewPage() {
                 </div>
               </div>
 
-              <Link
+              <Link prefetch={false}
                 href={`/upload?manhole_id=${nearbyOfficialManhole.id}`}
                 className="mt-4 flex w-full items-center justify-center rounded-lg bg-dm-line px-4 py-3 text-sm font-bold text-white transition hover:bg-[#6A5299]"
               >

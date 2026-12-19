@@ -473,7 +473,7 @@ export default function ManholeCommentThread({
 
         <p className="font-pixelJp text-[10px] leading-relaxed text-[#9b917e]">
           投稿すると
-          <Link href="/terms" className="underline decoration-[#e9dfc7] underline-offset-2">
+          <Link prefetch={false} href="/terms" className="underline decoration-[#e9dfc7] underline-offset-2">
             利用規約
           </Link>
           に同意したことになります。
@@ -497,7 +497,7 @@ function PhotoCommentItem({ entry }: { entry: PhotoCommentEntry }) {
       <div className="min-w-0 flex-1">
         <div className="mb-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
           {entry.profileHref ? (
-            <Link
+            <Link prefetch={false}
               href={entry.profileHref}
               className="font-pixelJp text-xs font-bold text-[#2c2a26] underline decoration-[#e9dfc7] underline-offset-2"
             >

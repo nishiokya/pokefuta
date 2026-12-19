@@ -58,7 +58,7 @@ export class R2StorageAdapter implements StorageAdapter {
         Metadata: options?.metadata,
       });
 
-      await this.s3Client.send(command);
+      await this.s3Client.send(command, { abortSignal: options?.signal });
     } catch (error) {
       console.error('R2 storage upload error:', error);
       throw new Error(`Failed to upload to R2: ${error instanceof Error ? error.message : 'Unknown error'}`, { cause: error });

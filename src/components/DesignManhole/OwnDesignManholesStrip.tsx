@@ -39,14 +39,14 @@ export default function OwnDesignManholesStrip() {
     <section className="rounded-[12px] border border-[#e9dfc7] bg-[#fffdf7] p-4">
       <div className="mb-2 flex items-center justify-between gap-2">
         <h2 className="font-pixelJp text-sm font-bold text-[#4F3828]">🎨 投稿したデザインマンホール（{items.length}枚）</h2>
-        <Link href="/visits/design-manholes" className="shrink-0 font-pixelJp text-xs font-bold text-[#7B63A8]">
+        <Link prefetch={false} href="/visits/design-manholes" className="shrink-0 font-pixelJp text-xs font-bold text-[#7B63A8]">
           すべて見る →
         </Link>
       </div>
       <ul className="grid grid-cols-3 gap-2 sm:grid-cols-6">
         {items.slice(0, STRIP_LIMIT).map((item) => (
           <li key={item.id}>
-            <Link
+            <Link prefetch={false}
               href="/visits/design-manholes"
               aria-label={item.title || 'デザインマンホール'}
               className="block aspect-square overflow-hidden rounded-[8px] bg-[#EFE4CC]"
