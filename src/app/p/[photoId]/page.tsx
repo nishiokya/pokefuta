@@ -25,6 +25,7 @@ import {
 } from '@/lib/shared-photo';
 import PosterRegularBadge from '@/components/PosterRegularBadge';
 import PosterAvatar from '@/components/users/PosterAvatar';
+import { getVerifiedUser } from '@/lib/supabase/verified-user';
 
 type PageProps = {
   params: {
@@ -96,8 +97,8 @@ export default async function SharedPhotoPage({ params }: PageProps) {
   if (!photo) notFound();
 
   const supabase = createServerClient();
-  const { data: { session } } = await supabase.auth.getSession();
-  const isOwner = session?.user?.id === photo.visit.user_id;
+  const authUser = await getVerifiedUser(supabase);
+  const isOwner = authUser?.id === photo.visit.user_id;
 
   const titles = getSortedTitles(photo.manhole.titles);
   const locationLabel = getManholeLocationLabel(photo.manhole);

@@ -8,6 +8,7 @@ import { createRouteHandlerClient } from '@/lib/supabase/route-handler';
 import { storage, deriveSmallKey } from '@/lib/storage';
 import { avatarCropSquare } from '@/lib/photo-ai-tags';
 import { PHOTO_BROWSER_MAX_AGE_SECONDS, PUBLIC_PHOTO_CDN_MAX_AGE_SECONDS } from '@/lib/photo-redirect-cache';
+import { getVerifiedUser } from '@/lib/supabase/verified-user';
 
 export const dynamic = 'force-dynamic';
 // /api/photo/[id] と同じ理由（#275）。公開→非公開の切り替えを Data Cache で見落とさない
@@ -50,8 +51,8 @@ export async function GET(_request: NextRequest, { params }: { params: { id: str
     if (!error && !photo) {
       readCookies = true;
       const supabase = createRouteHandlerClient({ cookies });
-      const { data: { session } } = await supabase.auth.getSession();
-      viewerUserId = session?.user?.id ?? null;
+      const authUser = await getVerifiedUser(supabase);
+      viewerUserId = authUser?.id ?? null;
       if (viewerUserId) ({ data: photo, error } = await selectPhoto(supabase));
     }
     if (error || !photo) return notFound();

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { createRouteHandlerClient } from '@/lib/supabase/route-handler';
 import { MAX_VISIT_LIKES_PER_REQUEST, parseVisitIds } from '@/lib/visit-likes';
+import { getVerifiedUser } from '@/lib/supabase/verified-user';
 
 export const dynamic = 'force-dynamic';
 
@@ -39,14 +40,14 @@ export async function GET(request: NextRequest) {
   try {
     const supabase = createRouteHandlerClient({ cookies });
 
-    const [{ data: visits, error: visitError }, { data: { session } }] = await Promise.all([
+    const [{ data: visits, error: visitError }, authUser] = await Promise.all([
       supabase.from('visit').select('id').in('id', ids),
-      supabase.auth.getSession(),
+      getVerifiedUser(supabase),
     ]);
     if (visitError) throw new Error(visitError.message);
 
     const visibleIds = (visits ?? []).map((visit) => visit.id as string);
-    const viewerId = session?.user?.id ?? null;
+    const viewerId = authUser?.id ?? null;
     const likes: Record<string, { likes: number; userLiked: boolean }> = {};
     for (const id of visibleIds) likes[id] = { likes: 0, userLiked: false };
 

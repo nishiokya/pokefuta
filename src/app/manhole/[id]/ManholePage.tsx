@@ -389,7 +389,6 @@ export default function ManholeDetailPage({ initial = null }: { initial?: Manhol
         keepCurrent: manhole?.id === Number(manholeId),
       });
       loadPhotos(manholeId as string);
-      loadCurrentUser();
     }
   }, [params.id]);
 
@@ -427,21 +426,67 @@ export default function ManholeDetailPage({ initial = null }: { initial?: Manhol
   // 方が検索エンジンには届いていなかった。JSON-LD に至っては JS を実行しない
   // クローラには1件も届いていない。
 
-  const loadCurrentUser = async () => {
-    try {
-      const response = await fetch('/api/auth/session');
-      if (response.ok) {
-        const data = await response.json();
-        if (data.authenticated && data.user?.id) setCurrentUserId(data.user.id);
+  // セッション取得は蓋の取得と別便なので、返るまでは「未ログイン」と区別する。
+  // コメント欄はこれを見て、判定前にログインCTAを出さないようにしている。
+  //
+  // 確かめられなかったとき（Auth の一時障害で 503、通信失敗など）は判定済みにしない。
+  // 判定済みにすると利用者 ID が空のまま「未ログイン」としてログインを案内してしまう。
+  // 「判定前」のまま（ログインCTAは出さない）にして、確かめられるまで取り直す:
+  // 2・5・10秒、以降は30秒ごと。タブが裏にある間は止め、表に戻ったとき・
+  // 通信が戻ったときはすぐ取り直す（障害が長引いても、戻ればページを開き直さずに回復する）。
+  useEffect(() => {
+    let cancelled = false;
+    let done = false;
+    let inFlight = false;
+    let attempt = 0;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const retryDelaysMs = [2000, 5000, 10000, 30000];
+
+    const check = async () => {
+      if (cancelled || done || inFlight) return;
+      if (timer) {
+        clearTimeout(timer);
+        timer = null;
       }
-    } catch (err) {
-      console.error('Failed to load current user:', err);
-    } finally {
-      // セッション取得は蓋の取得と別便なので、返るまでは「未ログイン」と区別する。
-      // コメント欄はこれを見て、判定前にログインCTAを出さないようにしている。
-      setAuthChecked(true);
-    }
-  };
+      // 裏のタブでは取りに行かない。表に戻ったら onWake が呼び直す
+      if (document.visibilityState === 'hidden') return;
+      inFlight = true;
+      try {
+        const response = await fetch('/api/auth/session');
+        if (response.ok) {
+          const data = await response.json();
+          if (cancelled) return;
+          done = true;
+          setCurrentUserId(data.authenticated && data.user?.id ? data.user.id : null);
+          setAuthChecked(true);
+          return;
+        }
+        console.error('Failed to load current user: status', response.status);
+      } catch (err) {
+        console.error('Failed to load current user:', err);
+      } finally {
+        inFlight = false;
+      }
+      if (cancelled) return;
+      const delay = retryDelaysMs[Math.min(attempt, retryDelaysMs.length - 1)];
+      attempt += 1;
+      timer = setTimeout(check, delay);
+    };
+
+    const onWake = () => {
+      if (document.visibilityState === 'visible') void check();
+    };
+
+    void check();
+    document.addEventListener('visibilitychange', onWake);
+    window.addEventListener('online', onWake);
+    return () => {
+      cancelled = true;
+      if (timer) clearTimeout(timer);
+      document.removeEventListener('visibilitychange', onWake);
+      window.removeEventListener('online', onWake);
+    };
+  }, [params.id]);
 
   // 1枚ぶんだけ取る。
   //

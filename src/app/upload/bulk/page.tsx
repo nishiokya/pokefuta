@@ -12,6 +12,7 @@ import {
   BULK_MAX_FILES,
   classifyBulkPhotos,
   countNewManholes,
+  isUncertainSendFailure,
   jstDayKey,
   type BulkClassification,
   type BulkVisitGroup,
@@ -397,8 +398,8 @@ export default function BulkUploadPage() {
     if (!res.ok || !body?.success) {
       const message = body?.error || `送信に失敗しました（${res.status}）`;
       const code = typeof body?.code === 'string' ? body.code : classifyClientSubmissionError(new Error(message), res.status);
-      // 5xx と、成功のはずの応答が読めなかったときは、保存されたか分からない
-      throw new BulkSendError(message, code, { uncertain: res.status >= 500 || (res.ok && !body) });
+      // 5xx と、成功のはずの応答が読めなかったときは、保存されたか分からない（auth_unavailable を除く）
+      throw new BulkSendError(message, code, { uncertain: isUncertainSendFailure(res.status, res.ok, body) });
     }
     return (typeof body.visit_id === 'string' ? body.visit_id : visitId) as string;
   };

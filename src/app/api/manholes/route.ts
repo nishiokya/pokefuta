@@ -6,6 +6,7 @@ import {
   fetchManholeSnapshot,
   SnapshotManhole,
 } from '@/lib/manhole-snapshot';
+import { getVerifiedUser } from '@/lib/supabase/verified-user';
 
 /**
  * @swagger
@@ -112,8 +113,8 @@ export async function GET(request: NextRequest) {
     if (supabaseUrl && supabaseKey && !supabaseUrl.includes('dummy')) {
       try {
         const supabase = createRouteHandlerClient({ cookies });
-        const { data: { session } } = await supabase.auth.getSession();
-        const userId = session?.user?.id || null;
+        const authUser = await getVerifiedUser(supabase);
+        const userId = authUser?.id || null;
 
         if (userId) {
           const { data: visitsData } = await supabase
