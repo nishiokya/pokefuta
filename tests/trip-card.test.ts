@@ -1,3 +1,4 @@
+import { movePhoto, suggestedStyle } from '../src/lib/trip-style';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { tripDay } from '../src/lib/trip-day';
@@ -51,4 +52,34 @@ test('撮影期間はJST。同じふたへの再訪は1枚に数える', () => {
   assert.equal(trip.date, '2026-12-01 〜 2026-12-02');
   assert.equal(trip.stats, '1枚のポケふた ・ 1市町村');
   assert.equal(tripDay('bad'), '');
+});
+
+
+test('ぬいぐるみ写真を優先し、4か所以上でコレクションを提案する', () => {
+  const photos = [1, 2, 3, 3].map(lid => ({ lid }));
+  assert.equal(suggestedStyle(photos), 'journal');
+  assert.equal(suggestedStyle([...photos, { lid: 4 }]), 'archive');
+  assert.equal(suggestedStyle([...photos, { lid: 4, plush: true }]), 'diary');
+});
+
+test('表紙と順序の変更は元の写真を保持する', () => {
+  const ids = ['a','b','c'];
+  assert.deepEqual(movePhoto(ids, 2, 0), ['c','a','b']);
+  assert.deepEqual(movePhoto(ids, 1, 2), ['a','c','b']);
+  assert.deepEqual(movePhoto(ids, 0, -1), ids);
+  assert.deepEqual(ids, ['a','b','c']);
+});
+
+test('タイトル・テンプレート・向きを限定し、旧形式も表示する', () => {
+  const custom = selection({ ...input, title: '  指宿へ  ', template: 'diary', format: 'portrait' })!;
+  const result = summarizeTrip(custom, rows)!;
+  assert.equal(result.title, '指宿へ');
+  assert.equal(result.template, 'diary');
+  assert.equal(result.format, 'portrait');
+  assert.equal(result.heading, 'Ibusuki');
+  assert.equal(summarizeTrip(input, rows)?.template, 'archive');
+  for (const extra of [{ title: '旅'.repeat(25) }, { title: {} }, { title: '旅\n行' },
+    { title: 'a\u202e' }, { format: 'square' }, { template: 'constructor' }, { template: null }]) {
+    assert.equal(selection({ ...input, ...extra }), null);
+  }
 });

@@ -1,3 +1,4 @@
+import { renderTripCard } from '@/app/trips/[id]/card/render';
 import { randomUUID } from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { createRouteHandlerClient } from '@/lib/supabase/route-handler';
@@ -15,8 +16,12 @@ export async function POST(request: Request) {
   if (!user) return new Response(null, { status: 401 });
   const input = selection(await request.json().catch(() => null));
   if (!input) return new Response(null, { status: 400 });
-  if (!await resolveTrip(input, user.id)) return new Response(null, { status: 403 });
-  // 保存するのは選んだ公開写真のIDと日付の表示可否だけ。位置・ユーザーID・画像は複製しない。
+  const trip = await resolveTrip(input, user.id);
+  if (!trip) return new Response(null, { status: 403 });
+  if (new URL(request.url).searchParams.get('preview') === '1') {
+    return renderTripCard(trip, input.format === 'portrait');
+  }
+  // 写真IDと表示設定のみを保存。位置・ユーザーID・画像は複製しない。
   const id = randomUUID();
   await storage.put(tripKey(id), Buffer.from(JSON.stringify(input)), {
     contentType: 'application/json', cacheControl: 'private, no-store',

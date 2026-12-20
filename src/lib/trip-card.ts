@@ -1,17 +1,26 @@
 import { tripDay } from './trip-day';
+import { isTripStyle, TITLE_LIMIT, type TripFormat, type TripStyle } from './trip-style';
 import areas from './trip-areas.json';
 
 export const MAX_TRIP_PHOTOS = 9;
 export const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-export type TripSelection = { ids: string[]; dates: boolean };
+export type TripSelection = { ids: string[]; dates: boolean; template?: TripStyle; title?: string; format?: TripFormat };
 
 export function selection(input: unknown): TripSelection | null {
   if (!input || typeof input !== 'object') return null;
-  const { ids, dates } = input as Partial<TripSelection>;
+  const { ids, dates, template, title, format } = input as Partial<TripSelection>;
   if (!Array.isArray(ids) || !ids.length || ids.length > MAX_TRIP_PHOTOS ||
       new Set(ids).size !== ids.length || !ids.every(id => typeof id === 'string' && uuid.test(id)) ||
       typeof dates !== 'boolean') return null;
-  return { ids, dates };
+  if (template !== undefined && !isTripStyle(template)) return null;
+  if (format !== undefined && format !== 'wide' && format !== 'portrait') return null;
+  if (title !== undefined && (typeof title !== 'string' || Array.from(title).length > TITLE_LIMIT ||
+      /[\u0000-\u001f\u007f-\u009f\u2028-\u202e\u2066-\u2069]/u.test(title))) return null;
+  const result: TripSelection = { ids, dates };
+  if (title?.trim()) result.title = title.trim();
+  if (template) result.template = template;
+  if (format) result.format = format;
+  return result;
 }
 
 export type TripPhoto = {
@@ -34,9 +43,13 @@ export function summarizeTrip(input: TripSelection, rows: TripPhoto[], owner?: s
   const cities = new Set(places.filter(p => p.municipality).map(p => p.prefecture + p.municipality));
   const days = input.dates ? [...new Set(photos.map(p => tripDay(p.visit!.shot_at)).filter(Boolean))].sort() : [];
   const date = days.length > 1 ? days[0] + ' 〜 ' + days[days.length - 1] : days[0] || '';
-  const title = prefectures.length === 1 ? prefectures[0] + 'のポケふた旅' : '今回のポケふた旅';
+  const defaultTitle = prefectures.length === 1 ? prefectures[0] + 'のポケふた旅' : '今回のポケふた旅';
   const stats = [lids.size + '枚のポケふた', cities.size && cities.size + '市町村', prefectures.length > 1 && prefectures.length + '都道府県'].filter(Boolean).join(' ・ ');
   // 図鑑 dataset/trip_areas.json の掲載エリア。該当しなければ全国のルート一覧へ。
   const routes = areas.filter(area => area.ids.some(id => lids.has(id)));
-  return { photos, title, stats, date, routes };
+  const location = cities.size === 1 && prefectures.length === 1 ? [...cities][0] : prefectures.slice(0, 2).join('・');
+  const area = routes.find(r => [...lids].every(id => r.ids.includes(id)));
+  const heading = area ? area.slug.split('-').map(s => s[0].toUpperCase() + s.slice(1)).join(' ') : 'My Trip';
+  return { photos, title: input.title || defaultTitle, stats, date, routes, location, heading,
+    count: lids.size, template: input.template ?? 'archive', format: input.format ?? 'wide' };
 }

@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { SITE_URL, SITE_NAME } from '@/lib/constants';
 import { loadTrip } from '@/lib/public-trip';
+import TripDownloads from '@/components/TripDownloads';
 import ShareButtons from '@/components/ShareButtons';
 
 export const dynamic = 'force-dynamic';
@@ -25,17 +26,15 @@ export default async function TripPage({ params }: Props) {
   const trip = await loadTrip(params.id);
   if (!trip) notFound();
   const path = '/trips/' + params.id;
+  const portrait = trip.format === 'portrait';
   return (
     <main className="mx-auto max-w-2xl px-4 pb-nav-safe pt-6 text-[#4F3828]">
       <h1 className="text-2xl font-black">{trip.title}</h1>
       {trip.date && <p className="mt-1 text-sm">{trip.date}</p>}
       <p className="my-3 font-bold">{trip.stats}</p>
-      <img src={path + '/card'} width={1200} height={630} alt={trip.title + 'の写真カード'} className="w-full rounded-xl shadow" />
-      <ShareButtons className="mt-4" shareText={trip.title + '！ ' + trip.stats} shareUrl={SITE_URL + path} campaign="trip_card" />
-      <div className="my-4 flex flex-wrap justify-center gap-4 text-sm font-bold underline">
-        <a href={path + '/card'} download="pokefuta-trip.png">横長画像を保存</a>
-        <a href={path + '/card?format=portrait'} download="pokefuta-trip-portrait.png">縦長画像を保存</a>
-      </div>
+      <img src={path + '/card?format=' + trip.format} width={portrait ? 1080 : 1200} height={portrait ? 1350 : 630} alt={trip.title + 'の写真カード'} className="w-full rounded-xl shadow" />
+      <ShareButtons className="mt-4" shareText={trip.title + '！ ' + trip.stats} shareUrl={SITE_URL + path} campaign="trip_card" analyticsParams={{ trip_template: trip.template, card_format: trip.format }} />
+      <TripDownloads path={path} template={trip.template} />
       <h2 className="mt-7 text-lg font-bold">旅のアルバム</h2>
       <ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
         {trip.photos.map(p => (

@@ -65,7 +65,8 @@ const nextConfig = {
         './public/ogp/pokefuta_ogp_template.svg',
         './public/ogp/manhole-photo-mosaic-left-600x630.webp',
       ],
-      '/trips/[id]/card': ['./public/ogp/fonts/NotoSansCJKjp-Bold.otf'],
+      '/trips/[id]/card': ['./public/ogp/fonts/*.ttf', './public/ogp/fonts/NotoSansCJKjp-Bold.otf'],
+      '/api/trips': ['./public/ogp/fonts/*.ttf', './public/ogp/fonts/NotoSansCJKjp-Bold.otf'],
       '/users/[userId]/trips/[day]/opengraph-image': [
         './public/ogp/fonts/NotoSansCJKjp-Bold.otf',
         './public/ogp/site-card-20261124.jpg',

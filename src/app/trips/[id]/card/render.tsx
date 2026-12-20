@@ -1,0 +1,52 @@
+import { dirname, join } from 'node:path';
+import { ImageResponse } from 'next/og';
+import { readFile } from 'node:fs/promises';
+import sharp from 'sharp';
+import { getOgpFontPath } from '@/lib/pokefuta-ogp-template';
+import { deriveSmallKey, storage } from '@/lib/storage';
+import type { loadTrip } from '@/lib/public-trip';
+import TripCard from './TripCard';
+
+async function thumbnail(original: string, side: number) {
+  for (const key of [deriveSmallKey(original), original]) {
+    if (!key) continue;
+    try {
+      const { url } = await storage.getSignedUrl(key, 60);
+      const response = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(4000) });
+      if (!response.ok) continue;
+      const jpeg = await sharp(Buffer.from(await response.arrayBuffer()))
+        .rotate().resize(side, side, { fit: 'cover' }).jpeg({ quality: 86 }).toBuffer();
+      return 'data:image/jpeg;base64,' + jpeg.toString('base64');
+    } catch { /* 縮小版が読めない場合は原本を試す */ }
+  }
+  throw new Error('写真の読み込みに失敗しました');
+}
+
+export async function renderTripCard(trip: NonNullable<Awaited<ReturnType<typeof loadTrip>>>, portrait: boolean) {
+  const headers = { 'Cache-Control': 'private, no-store' };
+  try {
+    const width = portrait ? 1080 : 1200;
+    const height = portrait ? 1350 : 630;
+    const font = await readFile(getOgpFontPath());
+    const items = trip.template === 'archive' ? trip.photos : trip.photos.slice(0, 3);
+    const photos: string[] = [];
+    const side = trip.template !== 'archive' ? 680 : Math.ceil((portrait ? 960 : 640) / Math.ceil(Math.sqrt(items.length)));
+    for (let i = 0; i < items.length; i += 3) {
+      photos.push(...await Promise.all(items.slice(i, i + 3).map(p => thumbnail(p.storage_key, side))));
+    }
+    const labels = items.map(p => p.manhole?.pokemons?.join('・') || p.manhole?.municipality || 'ポケふた');
+    const face = trip.template === 'diary' ? 'patrickhand' : 'dmserifdisplay';
+    const display = await readFile(join(dirname(getOgpFontPath()), face + '.ttf'));
+    const image = new ImageResponse(
+      <TripCard {...trip} photos={photos} labels={labels} portrait={portrait} />,
+      { width, height, fonts: [
+        { name: 'Noto', data: new Uint8Array(font).buffer, weight: 700 },
+        { name: trip.template === 'diary' ? 'Hand' : 'Serif', data: new Uint8Array(display).buffer, weight: 400 },
+      ] },
+    );
+    return new Response(await image.arrayBuffer(), { headers: { ...headers, 'Content-Type': 'image/png' } });
+  } catch {
+    console.error('[trip-card] render failed');
+    return new Response(null, { status: 503, headers });
+  }
+}

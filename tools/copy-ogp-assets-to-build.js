@@ -3,6 +3,8 @@ const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
 const ASSET_PATHS = [
+  path.join('public', 'ogp', 'fonts', 'dmserifdisplay.ttf'),
+  path.join('public', 'ogp', 'fonts', 'patrickhand.ttf'),
   path.join('public', 'ogp', 'fonts', 'NotoSansCJKjp-Bold.otf'),
   path.join('public', 'ogp', 'pokefuta_ogp_template.svg'),
   path.join('public', 'ogp', 'site-card-20261124.jpg'),

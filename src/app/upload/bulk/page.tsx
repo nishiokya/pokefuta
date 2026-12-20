@@ -415,7 +415,7 @@ export default function BulkUploadPage() {
     if (publicId) {
       const day = tripDay(body.visit_shot_at);
       publicChoicesRef.current[photo.id] = {
-        id: publicId, day, place: group.manhole.municipality || group.manhole.prefecture,
+        id: publicId, day, lid: group.manhole.id, place: group.manhole.municipality || group.manhole.prefecture,
       };
       if (day) tripDaysRef.current.add(day);
     }

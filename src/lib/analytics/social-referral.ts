@@ -1,4 +1,5 @@
 // 外部に配るリンクだけに付与。貼り付け先が分からない共有は SNS と断定しない。
+import { isTripStyle } from '../trip-style';
 const channels = { x: 'social', line: 'social', native: 'share', copy: 'share' } as const;
 const paths = {
   trip_card: /^\/trips\/[^/]+$/,
@@ -15,7 +16,7 @@ const paths = {
 export type ShareChannel = keyof typeof channels;
 export type ShareCampaign = keyof typeof paths;
 
-export function socialCampaignUrl(pageUrl: string, channel: ShareChannel, campaign: ShareCampaign): string {
+export function socialCampaignUrl(pageUrl: string, channel: ShareChannel, campaign: ShareCampaign, template?: unknown): string {
   const url = new URL(pageUrl);
   url.searchParams.delete('from');
   url.searchParams.delete('pref');
@@ -23,6 +24,7 @@ export function socialCampaignUrl(pageUrl: string, channel: ShareChannel, campai
   url.searchParams.set('utm_source', channel);
   url.searchParams.set('utm_medium', channels[channel]);
   url.searchParams.set('utm_campaign', campaign);
+  if (campaign === 'trip_card' && isTripStyle(template)) url.searchParams.set('utm_content', template);
   return url.toString();
 }
 
@@ -35,5 +37,7 @@ export function socialReferral(pathname: string, search: string) {
       !Object.prototype.hasOwnProperty.call(paths, campaign) ||
       params.get('utm_medium') !== channels[channel] ||
       !paths[campaign].test(pathname.replace(/\/$/, ''))) return null;
-  return { share_channel: channel, share_campaign: campaign };
+  const template = params.get('utm_content');
+  return { share_channel: channel, share_campaign: campaign,
+    ...(campaign === 'trip_card' && isTripStyle(template) ? { trip_template: template } : {}) };
 }

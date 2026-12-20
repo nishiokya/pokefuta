@@ -28,7 +28,7 @@ export type JourneyVisit = {
   shot_at: string;
   display_name?: string | null;
   is_public?: boolean;
-  photos: Array<{ id: string; thumbnail_url?: string; is_landscape?: boolean }>;
+  photos: Array<{ id: string; thumbnail_url?: string; ai_tags?: { plush?: boolean } | null; is_landscape?: boolean }>;
 };
 
 const getMunicipality = (manhole?: JourneyVisit['manhole']) =>
@@ -232,7 +232,7 @@ export default function TripDiary({ initialVisits }: { initialVisits: JourneyVis
 
       {!showPrivateOnly && <TripCardPicker days={publicTripDays(visits)} surface="my_trip"
         choices={visits.flatMap(v => v.is_public === true && v.manhole ? v.photos.map(p => ({
-          id: p.id, day: tripDay(v.shot_at), place: getMunicipality(v.manhole),
+          id: p.id, lid: v.manhole_id ?? undefined, plush: p.ai_tags?.plush === true, day: tripDay(v.shot_at), place: getMunicipality(v.manhole),
         })) : [])} />}
       {/* Monthly diary */}
       {visitsByMonth.length === 0 ? (
