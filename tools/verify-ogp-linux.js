@@ -88,9 +88,11 @@ async function verifyJapaneseTextPixels() {
 
 async function verifyRecapFallback() {
   const nextConfig = readRequired(NEXT_CONFIG_PATH);
-  const recapTrace = nextConfig.split("'/users/[userId]/recap/2026/opengraph-image': [")[1]?.split('],')[0];
-  if (!recapTrace?.includes('site-card-20261124.jpg')) {
-    fail('Year recap fallback image is missing from outputFileTracingIncludes');
+  for (const route of ['/users/[userId]/recap/2026/opengraph-image', '/users/[userId]/trips/[day]/opengraph-image']) {
+    const trace = nextConfig.split(`'${route}': [`)[1]?.split('],')[0];
+    if (!trace?.includes('site-card-20261124.jpg')) {
+      fail(`Recap fallback image is missing from outputFileTracingIncludes for ${route}`);
+    }
   }
   const fallbackImage = fs.readFileSync(path.join(ROOT, '.next', RECAP_FALLBACK_PATH));
   const { width, height, format } = await sharp(fallbackImage).metadata();
@@ -124,7 +126,11 @@ async function verifyRecapFallback() {
       if (url.origin === new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).origin) {
         if (simulateDbFailure) throw new Error('Simulated Supabase outage');
         if (url.pathname.endsWith('/rpc/get_public_profile')) return Response.json([{ display_name: 'fixture' }]);
-        if (url.pathname.endsWith('/public_user_visit_card')) return Response.json([]);
+        if (url.pathname.endsWith('/public_user_visit_card')) {
+          return Response.json([{
+            manhole_id: 1, manhole_prefecture: '宮城県', manhole_pokemons: ['ラプラス'], latest_photo_id: null,
+          }]);
+        }
         throw new Error('Unexpected Supabase request in recap verification');
       }
       return originalFetch(input, options);
@@ -139,20 +145,36 @@ async function verifyRecapFallback() {
     await app.prepare();
     server.listen(0, '127.0.0.1');
     await once(server, 'listening');
-    const request = (userId) => originalFetch(
-      `http://127.0.0.1:${server.address().port}/users/${userId}/recap/2026/opengraph-image`,
+    const request = (userId, path = 'recap/2026') => originalFetch(
+      `http://127.0.0.1:${server.address().port}/users/${userId}/${path}/opengraph-image`,
       { signal: AbortSignal.timeout(15000) }
     );
     await checkResponse(await request('00000000-0000-0000-0000-000000000001'), 'a DB outage');
+
+    await checkResponse(await request('00000000-0000-0000-0000-000000000003', 'trips/2026-12-19'), 'a daily trip DB outage');
 
     simulateDbFailure = false;
     simulateMissingFont = true;
     await checkResponse(await request('00000000-0000-0000-0000-000000000002'), 'a missing font');
     if (!fontRead) fail('Missing-font verification did not reach the font read');
 
+    fontRead = false;
+    await checkResponse(await request('00000000-0000-0000-0000-000000000004', 'trips/2026-12-19'), 'a daily trip missing font');
+    if (!fontRead) fail('Daily trip missing-font verification did not reach the font read');
+
+    simulateMissingFont = false;
+    const normalTrip = await request('00000000-0000-0000-0000-000000000005', 'trips/2026-12-19');
+    if (normalTrip.status !== 200 || normalTrip.headers.get('Content-Type') !== 'image/png') {
+      fail('Daily trip must return its normal PNG when DB and font are available');
+    }
+    const tripImage = await sharp(Buffer.from(await normalTrip.arrayBuffer())).metadata();
+    if (tripImage.width !== 1200 || tripImage.height !== 630) fail('Daily trip PNG has incorrect dimensions');
+
+    const invalidDay = await request('00000000-0000-0000-0000-000000000005', 'trips/2026-02-30');
+    if (invalidDay.status !== 404) fail('Invalid trip day must still return 404');
     const missing = await request('invalid');
     if (missing.status !== 404) fail('Invalid recap user ID must still return 404');
-    pass('Year recap returns a short-lived JPEG on DB or font failure and preserves the 404 response');
+    pass('Year and daily trip cards return short-lived JPEGs on DB or font failure, render PNGs normally and preserve 404 responses');
   } finally {
     global.fetch = originalFetch;
     fs.promises.readFile = originalReadFile;

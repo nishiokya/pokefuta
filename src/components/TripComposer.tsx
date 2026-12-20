@@ -58,8 +58,8 @@ export default function TripComposer({ choices, surface }: {
           }
           setOpen(!open);
         }}>
-        <span><b className="block text-base">今回のポケふた旅</b>
-          <span className="text-xs">公開写真を選んで、旅の一枚に。</span></span>
+        <span><b className="block text-base">写真を選んで作る</b>
+          <span className="text-xs">複数の日の写真も9枚まで。</span></span>
         <span className="shrink-0 rounded-full bg-[#ffda71] px-3 py-2 text-sm font-bold">{open ? '閉じる' : 'カードを作る'}</span>
       </button>
       {open && <fieldset disabled={busy} className="mt-4 min-w-0 space-y-3">

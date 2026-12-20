@@ -8,6 +8,7 @@ const paths = {
   stamp_book: /^\/users\/[^/]+$/,
   prefecture_card: /^\/users\/[^/]+\/prefectures\/[^/]+$/,
   year_recap_2026: /^\/users\/[^/]+\/recap\/2026$/,
+  trip_day: /^\/users\/[^/]+\/trips\/\d{4}-\d{2}-\d{2}$/,
   design_manhole_submit_complete: /^\/design-manholes(?:\/[^/]+)?$/,
   design_detail: /^\/design-manholes\/[^/]+$/,
 };

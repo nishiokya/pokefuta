@@ -1,3 +1,4 @@
+import { tripDay } from './trip-day';
 import areas from './trip-areas.json';
 
 export const MAX_TRIP_PHOTOS = 9;
@@ -20,11 +21,6 @@ export type TripPhoto = {
   manhole: { prefecture: string; municipality: string | null; pokemons: string[] | null } | null;
   visit: { user_id: string; is_public: boolean; shot_at: string } | null;
 };
-
-export function tripDay(time: string) {
-  const ms = Date.parse(time);
-  return Number.isFinite(ms) ? new Date(ms + 9 * 3600000).toISOString().slice(0, 10) : '';
-}
 
 // 公開時も閲覧時も全件を照合。欠けた写真を別の写真で補わない。
 export function summarizeTrip(input: TripSelection, rows: TripPhoto[], owner?: string) {

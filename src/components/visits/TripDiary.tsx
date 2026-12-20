@@ -2,8 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Manhole } from '@/types/database';
-import TripComposer from '@/components/TripComposer';
-import { tripDay } from '@/lib/trip-card';
+import TripCardPicker from '@/components/visits/TripCardPicker';
+import { publicTripDays, tripDay } from '@/lib/trip-day';
 import VisitPhotoCard from '@/components/VisitPhotoCard';
 import VisitVisibilityModal from '@/components/VisitVisibilityModal';
 import { useAnalytics } from '@/lib/hooks/useAnalytics';
@@ -166,10 +166,6 @@ export default function TripDiary({ initialVisits }: { initialVisits: JourneyVis
 
   return (
     <div className="space-y-6">
-      {!showPrivateOnly && <TripComposer surface="trip_diary" choices={visits.flatMap(v =>
-        v.is_public === true && v.manhole ? v.photos.map(p => ({
-          id: p.id, day: tripDay(v.shot_at), place: getMunicipality(v.manhole),
-        })) : [])} />}
       {/* 非公開の記録があることを知らせるバナー。
           絞り込み中は privateCount が 0 になっても出し続ける（最後の1件を公開した直後に
           「すべての記録を表示」ボタンごと消えて空リストで詰むのを防ぐ）。 */}
@@ -234,6 +230,10 @@ export default function TripDiary({ initialVisits }: { initialVisits: JourneyVis
         </div>
       )}
 
+      {!showPrivateOnly && <TripCardPicker days={publicTripDays(visits)} surface="my_trip"
+        choices={visits.flatMap(v => v.is_public === true && v.manhole ? v.photos.map(p => ({
+          id: p.id, day: tripDay(v.shot_at), place: getMunicipality(v.manhole),
+        })) : [])} />}
       {/* Monthly diary */}
       {visitsByMonth.length === 0 ? (
         <div className="py-16 text-center">

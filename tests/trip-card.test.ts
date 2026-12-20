@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { selection, summarizeTrip, tripDay, type TripPhoto } from '../src/lib/trip-card';
+import { tripDay } from '../src/lib/trip-day';
+import { selection, summarizeTrip, type TripPhoto } from '../src/lib/trip-card';
 
 function photo(n: number): TripPhoto {
   return {

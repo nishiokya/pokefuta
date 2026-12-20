@@ -11,6 +11,7 @@ const routes: Record<ShareCampaign, string> = {
   stamp_book: '/users/example',
   prefecture_card: '/users/example/prefectures/宮城県',
   year_recap_2026: '/users/example/recap/2026',
+  trip_day: '/users/example/trips/2026-12-19',
   design_detail: '/design-manholes/one',
   design_manhole_submit_complete: '/design-manholes/two',
 };
@@ -46,4 +47,8 @@ test('APIが公開を確定した写真のみ共有対象にする', () => {
     assert.equal(publicUploadPhotoId({ visit_is_public: true, image: { id } }), undefined);
   }
   assert.equal(publicUploadPhotoId({ visit_is_public: true, image: { id: 'abc' } }), 'abc');
+});
+
+test('trip_day は日付の旅カードページだけで着地とみなす', () => {
+  assert.equal(socialReferral('/users/u1/trips/latest', '?utm_source=x&utm_medium=social&utm_campaign=trip_day'), null);
 });
