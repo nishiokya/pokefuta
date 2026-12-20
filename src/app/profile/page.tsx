@@ -175,6 +175,14 @@ export default function ProfilePage() {
     }
   };
 
+  // 旅カードの「Xのユーザー名を登録する」から /profile#x-profile で来たとき、
+  // フォームは読み込み後に描かれるので、描いた後で X の欄へ移る。
+  useEffect(() => {
+    if (loading || window.location.hash !== '#x-profile') return;
+    document.getElementById('x-profile')?.scrollIntoView({ block: 'start' });
+    document.querySelector<HTMLInputElement>('input[name="xUrl"]')?.focus({ preventScroll: true });
+  }, [loading]);
+
   if (loading) {
     return (
       <div className="flex min-h-content items-center justify-center bg-[#efe6cf]">
