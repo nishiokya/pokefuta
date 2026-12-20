@@ -1,6 +1,7 @@
 // 外部に配るリンクだけに付与。貼り付け先が分からない共有は SNS と断定しない。
 const channels = { x: 'social', line: 'social', native: 'share', copy: 'share' } as const;
 const paths = {
+  trip_card: /^\/trips\/[^/]+$/,
   upload_complete: /^\/p\/[^/]+$/,
   bulk_upload_complete: /^\/p\/[^/]+$/,
   photo_detail: /^\/p\/[^/]+$/,

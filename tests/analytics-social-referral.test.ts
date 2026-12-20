@@ -4,6 +4,7 @@ import { socialCampaignUrl, socialReferral, type ShareCampaign } from '../src/li
 import { publicUploadPhotoId } from '../src/lib/share';
 
 const routes: Record<ShareCampaign, string> = {
+  trip_card: '/trips/example',
   upload_complete: '/p/one',
   bulk_upload_complete: '/p/two',
   photo_detail: '/p/photo',

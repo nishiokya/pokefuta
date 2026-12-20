@@ -1,0 +1,53 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { selection, summarizeTrip, tripDay, type TripPhoto } from '../src/lib/trip-card';
+
+function photo(n: number): TripPhoto {
+  return {
+    id: '00000000-0000-4000-8000-' + String(n).padStart(12, '0'),
+    manhole_id: n, storage_key: 'key',
+    visit: { is_public: true, user_id: 'owner', shot_at: '2026-12-01T15:00:00Z' },
+    manhole: { prefecture: '鹿児島県', municipality: '指宿市', pokemons: [] },
+  };
+}
+const rows = [photo(1), photo(2)];
+const input = { ids: rows.map(p => p.id).reverse(), dates: false };
+
+test('1〜9枚、重複や不正なIDを除外。公開に不要な入力を捨てる', () => {
+  assert.deepEqual(selection({ ...input, lat: 1, user_id: 'other' }), input);
+  for (const ids of [[], [null], ['bad'], [photo(1).id, photo(1).id], Array.from({length:10}, (_,i)=>photo(i).id)]) {
+    assert.equal(selection({ ids, dates: false }), null);
+  }
+  assert.equal(selection({ ...input, dates: 'false' }), null);
+});
+
+test('非公開化、削除、所有者違い、所属情報なしは旅全体を閉じる', () => {
+  assert.equal(summarizeTrip(input, rows, 'other'), null);
+  assert.equal(summarizeTrip(input, rows.slice(1)), null);
+  const other = photo(1);
+  other.visit!.is_public = false;
+  assert.equal(summarizeTrip(input, [other, rows[1]]), null);
+  other.visit!.is_public = true;
+  other.visit!.user_id = 'other';
+  assert.equal(summarizeTrip(input, [other, rows[1]]), null);
+  assert.equal(summarizeTrip(input, [{ ...rows[0], manhole: null }, rows[1]]), null);
+});
+
+test('選択順を保ち、日付を既定で隠し、図鑑ルートを案内する', () => {
+  const trip = summarizeTrip(input, rows, 'owner')!;
+  assert.deepEqual(trip.photos.map(p => p.id), input.ids);
+  assert.equal(trip.title, '鹿児島県のポケふた旅');
+  assert.equal(trip.stats, '2枚のポケふた ・ 1市町村');
+  assert.equal(trip.routes[0].slug, 'ibusuki');
+  assert.equal(trip.date, '');
+});
+
+test('撮影期間はJST。同じふたへの再訪は1枚に数える', () => {
+  const second = photo(2);
+  second.manhole_id = 1;
+  second.visit!.shot_at = '2026-12-01T14:59:59Z';
+  const trip = summarizeTrip({ ...input, dates: true }, [photo(1), second])!;
+  assert.equal(trip.date, '2026-12-01 〜 2026-12-02');
+  assert.equal(trip.stats, '1枚のポケふた ・ 1市町村');
+  assert.equal(tripDay('bad'), '');
+});

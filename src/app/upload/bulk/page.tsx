@@ -24,6 +24,8 @@ import { DesignManholeAfterUploadLink } from '@/components/DesignManhole/SubmitC
 import { classifyClientSubmissionError } from '@/lib/analytics/submission-error';
 import { pageTitle } from '@/lib/constants';
 import { publicUploadPhotoId } from '@/lib/share';
+import { tripDay } from '@/lib/trip-card';
+import TripComposer, { type TripChoice } from '@/components/TripComposer';
 import UploadPhotoShare from '@/components/UploadPhotoShare';
 import { filesFromDataTransfer, isImageFile, makeThumbnail } from './browser-files';
 import { ownVisitsWrite } from '@/lib/own-visits-cache';
@@ -130,7 +132,7 @@ export default function BulkUploadPage() {
   const abortRef = useRef(false);
   // 訪問ができたら、その訪問に残りの写真を足す（再送でも同じ訪問に足す）
   const visitIdByGroupRef = useRef<Record<string, string>>({});
-  const publicPhotoIdsRef = useRef<Record<string, string>>({});
+  const publicChoicesRef = useRef<Record<string, TripChoice>>({});
   const inputRef = useRef<HTMLInputElement>(null);
   // 写真の取り込み中に、もう一度選ばれた分を受け付けない（フォルダの読み込みは時間がかかり、
   // 遅い方が先の取り込み結果を上書きする）
@@ -339,7 +341,7 @@ export default function BulkUploadPage() {
     setAborted(false);
     abortRef.current = false;
     visitIdByGroupRef.current = {};
-    publicPhotoIdsRef.current = {};
+    publicChoicesRef.current = {};
     uncertainIdsRef.current = new Set();
     sentSizeByIdRef.current = {};
     runRef.current = null;
@@ -407,7 +409,10 @@ export default function BulkUploadPage() {
     }
     // 既存の非公開訪問への追加では共有を出さない。
     const publicId = publicUploadPhotoId(body);
-    if (publicId) publicPhotoIdsRef.current[photo.id] = publicId;
+    if (publicId) publicChoicesRef.current[photo.id] = {
+      id: publicId, day: tripDay(photo.shotAt.toISOString()),
+      place: group.manhole.municipality || group.manhole.prefecture,
+    };
     return (typeof body.visit_id === 'string' ? body.visit_id : visitId) as string;
   };
 
@@ -716,7 +721,7 @@ export default function BulkUploadPage() {
           <div className="grid min-w-0 gap-4">
             {phase === 'done' && (
               <DoneSummary
-                sharePhotoIds={Object.values(publicPhotoIdsRef.current)}
+                choices={Object.values(publicChoicesRef.current).sort((a, b) => (a.day || "").localeCompare(b.day || ""))}
                 doneCount={doneCount}
                 failedCount={failedCount}
                 placeCount={succeededKeys.size}
@@ -1050,7 +1055,7 @@ function SendBadge({ state }: { state?: SendState }) {
 }
 
 function DoneSummary({
-  sharePhotoIds,
+  choices,
   doneCount,
   failedCount,
   placeCount,
@@ -1060,7 +1065,7 @@ function DoneSummary({
   onRestart,
   trackNavClick,
 }: {
-  sharePhotoIds: string[];
+  choices: TripChoice[];
   doneCount: number;
   failedCount: number;
   placeCount: number;
@@ -1117,7 +1122,10 @@ function DoneSummary({
           続けて投稿する
         </button>
       </div>
-      <UploadPhotoShare photoIds={sharePhotoIds} surface="bulk_upload_complete"
+      {choices.length > 1 && <div className="mt-4">
+        <TripComposer surface="bulk_upload_complete" choices={choices} />
+      </div>}
+      <UploadPhotoShare photoIds={choices.map(c => c.id)} surface="bulk_upload_complete"
         shareText="ポケふた巡りの写真を記録しました！" />
       {doneCount > 0 && <DesignManholeAfterUploadLink surface="bulk_upload_complete" className="mt-4" />}
     </section>

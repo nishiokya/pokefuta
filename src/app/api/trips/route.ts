@@ -1,0 +1,25 @@
+import { randomUUID } from 'node:crypto';
+import { NextResponse } from 'next/server';
+import { createRouteHandlerClient } from '@/lib/supabase/route-handler';
+import { verifyUser, authUnavailableResponse } from '@/lib/supabase/verified-user';
+import { storage } from '@/lib/storage';
+import { selection } from '@/lib/trip-card';
+import { resolveTrip, tripKey } from '@/lib/public-trip';
+
+export async function POST(request: Request) {
+  if (request.headers.get('content-type')?.split(';')[0] !== 'application/json') {
+    return new Response(null, { status: 415 });
+  }
+  const { user, unavailable } = await verifyUser(createRouteHandlerClient());
+  if (unavailable) return authUnavailableResponse();
+  if (!user) return new Response(null, { status: 401 });
+  const input = selection(await request.json().catch(() => null));
+  if (!input) return new Response(null, { status: 400 });
+  if (!await resolveTrip(input, user.id)) return new Response(null, { status: 403 });
+  // 保存するのは選んだ公開写真のIDと日付の表示可否だけ。位置・ユーザーID・画像は複製しない。
+  const id = randomUUID();
+  await storage.put(tripKey(id), Buffer.from(JSON.stringify(input)), {
+    contentType: 'application/json', cacheControl: 'private, no-store',
+  });
+  return NextResponse.json({ id }, { status: 201 });
+}

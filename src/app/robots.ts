@@ -19,7 +19,7 @@ const commonDisallow = [
 // /p/ を 約135〜195回読んでいた一方、検索からの来訪は /users/ が1日1〜3件、/p/ が4〜10件だった。
 // 検索流入は図鑑（data.pokefuta.com）とマンホールのページが担う。
 // /users/ に人が来るのは本人が SNS に貼ったときなので、プレビュー用のボットは下で別に許可する。
-const searchHiddenPaths = ['/users/', '/p/'];
+const searchHiddenPaths = ['/users/', '/p/', '/trips/'];
 
 // SNS のリンクプレビュー（カード画像）を作るボット。robots.txt に従うものがあるので、
 // /users/・/p/ を読めるようにしておく（OGP 画像は /users/[id]/opengraph-image）。
