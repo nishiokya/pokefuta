@@ -17,6 +17,6 @@ export default function PrefectureProgressShareButton({
   const shareText = prefectureProgressShareText(completedPrefectureCount, totalPrefectureCount);
 
   return (
-    <ShareButtons label="達成状況を共有する" shareText={shareText} shareUrl={shareUrl} />
+    <ShareButtons campaign="stamp_book" label="達成状況を共有する" shareText={shareText} shareUrl={shareUrl} />
   );
 }

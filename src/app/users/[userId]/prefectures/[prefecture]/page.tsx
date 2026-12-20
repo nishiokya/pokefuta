@@ -116,7 +116,7 @@ export default async function UserPrefectureBadgePage({ params }: PageProps) {
         <BadgeHero prefecture={prefecture} displayName={progress.displayName} />
 
         <div className="mt-6">
-          <ShareButtons
+          <ShareButtons campaign="prefecture_card"
             label={earned ? 'この制覇バッジを自慢する' : '進捗を共有する'}
             shareText={shareText}
             shareUrl={pageUrl}

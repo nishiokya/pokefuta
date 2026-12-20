@@ -185,7 +185,7 @@ export default function ProfileCard({
             </Link>
           )}
           {profile.publicUserId && showShare && shareStats && (
-            <ShareButtons
+            <ShareButtons campaign="stamp_book"
               compact
               className="ml-auto"
               label="自慢する"

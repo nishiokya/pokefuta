@@ -1,5 +1,6 @@
 'use client';
 
+import type { ShareCampaign, ShareChannel } from '@/lib/analytics/social-referral';
 import { MessageCircle, Share2 } from 'lucide-react';
 import { buildLineShareUrl, buildXShareUrl, socialCampaignUrl } from '@/lib/share';
 import { useAnalytics } from '@/lib/hooks/useAnalytics';
@@ -12,7 +13,7 @@ interface ShareButtonsProps {
   label?: string;
   hashtags?: string[];
   analyticsParams?: PokefutaEventParams;
-  campaign?: string;
+  campaign: ShareCampaign;
   className?: string;
   // 小さな丸いアイコンだけで横に並べる（ページの主役が別にあり、共有は脇に置きたいとき）
   compact?: boolean;
@@ -38,24 +39,30 @@ export default function ShareButtons({
 }: ShareButtonsProps) {
   const { trackShareClick, trackShareX, trackShareLine, trackCopyLink } = useAnalytics();
 
+  const urlFor = (channel: ShareChannel) => socialCampaignUrl(shareUrl, channel, campaign);
+  const paramsFor = (channel: ShareChannel) => ({
+    surface: campaign, ...analyticsParams, share_channel: channel, share_campaign: campaign,
+  });
+
   const handleShareX = () => {
-    trackShareX(analyticsParams);
-    window.open(buildXShareUrl(shareText, campaign ? socialCampaignUrl(shareUrl, 'x', campaign) : shareUrl, hashtags), '_blank', 'noopener,noreferrer');
+    trackShareX(paramsFor('x'));
+    window.open(buildXShareUrl(shareText, urlFor('x'), hashtags), '_blank', 'noopener,noreferrer');
   };
 
   const handleShareLine = () => {
-    trackShareLine(analyticsParams);
-    window.open(buildLineShareUrl(campaign ? socialCampaignUrl(shareUrl, 'line', campaign) : shareUrl), '_blank', 'noopener,noreferrer');
+    trackShareLine(paramsFor('line'));
+    window.open(buildLineShareUrl(urlFor('line')), '_blank', 'noopener,noreferrer');
   };
 
   const handleShare = async () => {
-    trackShareClick(analyticsParams);
+    const channel = typeof navigator.share === 'function' ? 'native' : 'copy';
+    trackShareClick(paramsFor(channel));
     try {
-      if (navigator.share) {
-        await navigator.share({ title: SITE_NAME, text: shareText, url: shareUrl });
+      if (channel === 'native') {
+        await navigator.share({ title: SITE_NAME, text: shareText, url: urlFor(channel) });
       } else {
-        await navigator.clipboard.writeText(shareUrl);
-        trackCopyLink(analyticsParams);
+        await navigator.clipboard.writeText(urlFor(channel));
+        trackCopyLink(paramsFor('copy'));
         showCopyToast(true);
       }
     } catch (error) {

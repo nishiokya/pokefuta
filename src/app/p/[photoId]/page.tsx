@@ -261,7 +261,7 @@ export default async function SharedPhotoPage({ params }: PageProps) {
               </section>
             )}
 
-            <ShareButtons
+            <ShareButtons campaign="photo_detail"
               label="この写真を共有する"
               shareText={shareText}
               shareUrl={shareUrl}
