@@ -22,7 +22,7 @@ import { loadDesignManholeSubmitterPublicId } from '@/lib/design-manhole-submitt
 import { loadDesignManholeLink } from '@/lib/design-manhole-link';
 import { loadDesignManholeTagData } from '@/lib/design-manhole-tags';
 import { cardTags, tagHref } from '@/lib/design-manhole-tag-data';
-import { buildXShareUrl, buildLineShareUrl, designManholeShareText } from '@/lib/share';
+import { buildXShareUrl, buildLineShareUrl, designManholeShareText, socialCampaignUrl } from '@/lib/share';
 import { formatDateJaJst } from '@/lib/date';
 import { OGP_IMAGE_VERSION, SITE_NAME, SITE_URL } from '@/lib/constants';
 import type { DesignManhole } from '@/types/database';
@@ -109,10 +109,10 @@ export default async function Page({ params }: Props) {
   const pageUrl = `${SITE_URL}/design-manholes/${designManhole.id}`;
   const photoUrl = `/api/design-manholes/${designManhole.id}/photo`;
   const shareText = designManholeShareText(designManhole.title);
-  const xShareUrl = buildXShareUrl(shareText, pageUrl, ['デザインマンホール', 'マンホール'], {
+  const xShareUrl = buildXShareUrl(shareText, socialCampaignUrl(pageUrl, 'x', 'design_detail'), ['デザインマンホール', 'マンホール'], {
     includeDefaultHashtags: false,
   });
-  const lineShareUrl = buildLineShareUrl(pageUrl);
+  const lineShareUrl = buildLineShareUrl(socialCampaignUrl(pageUrl, 'line', 'design_detail'));
 
   // DetailMap（DesignManholeMap）は一覧APIの公開型を受けるので同じ形に揃える
   const mapItem: DesignManhole = {

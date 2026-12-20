@@ -8,7 +8,7 @@ import imageCompression from 'browser-image-compression';
 import { AlertCircle, Camera, CheckCircle, MapPin, RefreshCw, Share2, Upload } from 'lucide-react';
 import { createBrowserClient } from '@/lib/supabase/client';
 import { isValidCoordinates } from '@/lib/location';
-import { buildXShareUrl, designManholeShareText } from '@/lib/share';
+import { buildXShareUrl, designManholeShareText, socialCampaignUrl } from '@/lib/share';
 import { SITE_URL } from '@/lib/constants';
 import { createLatestGenerationGuard } from '@/lib/latest-generation';
 import {
@@ -460,7 +460,7 @@ export default function DesignManholeNewPage() {
       : `${SITE_URL}/design-manholes`;
     const shareUrl = buildXShareUrl(
       `${designManholeShareText(postedTitle)}\nみんなのデザインマンホールに投稿しました！`,
-      postedPageUrl,
+      socialCampaignUrl(postedPageUrl, 'x', 'design_manhole_submit_complete'),
       ['デザインマンホール', 'マンホール'],
       { includeDefaultHashtags: false }
     );
@@ -482,7 +482,7 @@ export default function DesignManholeNewPage() {
               href={shareUrl}
               target="_blank"
               rel="noopener noreferrer"
-              onClick={() => trackShareX({ surface: 'design_manhole_submit_complete' })}
+              onClick={() => trackShareX({ surface: 'design_manhole_submit_complete', share_channel: 'x', share_campaign: 'design_manhole_submit_complete' })}
               className="mt-6 inline-flex items-center gap-1.5 rounded-lg bg-[#2A2A2A] px-6 py-3 text-sm font-bold text-white transition hover:bg-[#444444]"
             >
               <Share2 className="h-4 w-4" />

@@ -22,10 +22,11 @@ import { pokefutaEvents } from '@/lib/analytics/gtag';
 import { useAnalytics } from '@/lib/hooks/useAnalytics';
 import { DesignManholeAfterUploadLink } from '@/components/DesignManhole/SubmitCta';
 import { classifyClientSubmissionError } from '@/lib/analytics/submission-error';
-import { pageTitle, SITE_URL } from '@/lib/constants';
+import { pageTitle } from '@/lib/constants';
+import { publicUploadPhotoId } from '@/lib/share';
+import UploadPhotoShare from '@/components/UploadPhotoShare';
 import TripCardPicker from '@/components/visits/TripCardPicker';
 import { tripDay } from '@/lib/trip-day';
-import ShareButtons from '@/components/ShareButtons';
 import { filesFromDataTransfer, isImageFile, makeThumbnail } from './browser-files';
 import { ownVisitsWrite } from '@/lib/own-visits-cache';
 
@@ -409,8 +410,9 @@ export default function BulkUploadPage() {
       throw new BulkSendError(message, code, { uncertain: isUncertainSendFailure(res.status, res.ok, body) });
     }
     // 既存の非公開訪問への追加では共有を出さない。
-    if (body.visit_is_public === true && typeof body.image?.id === 'string') {
-      publicPhotoIdsRef.current[photo.id] = body.image.id;
+    const publicId = publicUploadPhotoId(body);
+    if (publicId) {
+      publicPhotoIdsRef.current[photo.id] = publicId;
       const day = tripDay(body.visit_shot_at);
       if (day) tripDaysRef.current.add(day);
     }
@@ -723,7 +725,7 @@ export default function BulkUploadPage() {
             {phase === 'done' && (
               <DoneSummary
                 tripDays={[...tripDaysRef.current].sort().reverse()}
-                sharePhotoId={Object.values(publicPhotoIdsRef.current)[0]}
+                sharePhotoIds={Object.values(publicPhotoIdsRef.current)}
                 doneCount={doneCount}
                 failedCount={failedCount}
                 placeCount={succeededKeys.size}
@@ -1058,7 +1060,7 @@ function SendBadge({ state }: { state?: SendState }) {
 
 function DoneSummary({
   tripDays,
-  sharePhotoId,
+  sharePhotoIds,
   doneCount,
   failedCount,
   placeCount,
@@ -1069,7 +1071,7 @@ function DoneSummary({
   trackNavClick,
 }: {
   tripDays: string[];
-  sharePhotoId?: string;
+  sharePhotoIds: string[];
   doneCount: number;
   failedCount: number;
   placeCount: number;
@@ -1127,16 +1129,8 @@ function DoneSummary({
         </button>
       </div>
       <TripCardPicker days={tripDays} surface="bulk_upload_complete" />
-      {sharePhotoId && (
-        <ShareButtons
-          className="mt-4"
-          label="投稿した写真を共有する"
-          shareText="ポケふた巡りの写真を記録しました！"
-          shareUrl={`${SITE_URL}/p/${encodeURIComponent(sharePhotoId)}`}
-          campaign="bulk_upload_complete"
-          analyticsParams={{ surface: 'bulk_upload_complete' }}
-        />
-      )}
+      <UploadPhotoShare photoIds={sharePhotoIds} surface="bulk_upload_complete"
+        shareText="ポケふた巡りの写真を記録しました！" />
       {doneCount > 0 && <DesignManholeAfterUploadLink surface="bulk_upload_complete" className="mt-4" />}
     </section>
   );

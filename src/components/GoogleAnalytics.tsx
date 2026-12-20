@@ -1,5 +1,6 @@
 'use client';
 
+import { socialReferral } from '@/lib/analytics/social-referral';
 import Script from 'next/script';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
@@ -30,6 +31,7 @@ export default function GoogleAnalytics({ measurementId }: { measurementId: stri
   const pathname = usePathname();
   const [enabled, setEnabled] = useState(false);
   const [ready, setReady] = useState(false);
+  const shareReferralTracked = useRef(false);
   const dataReferralTracked = useRef(false);
 
   useEffect(() => {
@@ -45,6 +47,7 @@ export default function GoogleAnalytics({ measurementId }: { measurementId: stri
       pathname,
       window.location.search
     );
+    const shared = socialReferral(pathname, window.location.search);
     const fromData = new URLSearchParams(window.location.search).get('from') === 'data';
     let titleFrame = 0;
     let sendFrame = 0;
@@ -60,6 +63,11 @@ export default function GoogleAnalytics({ measurementId }: { measurementId: stri
         site_type: 'photo',
         ...referralParams,
       });
+
+      if (shared && !shareReferralTracked.current) {
+        shareReferralTracked.current = true;
+        window.gtag!('event', 'p_share_referral', { ...shared, surface: 'share_landing' });
+      }
 
       if (fromData && !dataReferralTracked.current) {
         dataReferralTracked.current = true;
