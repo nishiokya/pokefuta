@@ -175,6 +175,14 @@ export default function ProfilePage() {
     }
   };
 
+  // 旅カードの「Xのユーザー名を登録する」から /profile#x-profile で来たとき、
+  // フォームは読み込み後に描かれるので、描いた後で X の欄へ移る。
+  useEffect(() => {
+    if (loading || window.location.hash !== '#x-profile') return;
+    document.getElementById('x-profile')?.scrollIntoView({ block: 'start' });
+    document.querySelector<HTMLInputElement>('input[name="xUrl"]')?.focus({ preventScroll: true });
+  }, [loading]);
+
   if (loading) {
     return (
       <div className="flex min-h-content items-center justify-center bg-[#efe6cf]">
@@ -259,7 +267,8 @@ export default function ProfilePage() {
                       style={{ fontFamily: ROUND }}
                     />
                   </label>
-                  <Field label="X URL" name="xUrl" type="text" autoCapitalize="none" autoCorrect="off" spellCheck={false} defaultValue={profile.xUrl || ''} maxLength={300} placeholder="x.com/username または @username" inputMode="url" />
+                  <p id="x-profile" className="scroll-mt-24 text-sm">Xのユーザー名を登録すると、ポケふた仲間があなたのXを見つけられます。公開スタンプ帳と旅カードのページにリンクが表示されます。自動投稿はありません。</p>
+                  <Field label="X（任意）" name="xUrl" type="text" autoCapitalize="none" autoCorrect="off" spellCheck={false} defaultValue={profile.xUrl || ''} maxLength={300} placeholder="x.com/username または @username" inputMode="url" />
                   <Field label="Instagram URL" name="instagramUrl" type="text" autoCapitalize="none" autoCorrect="off" spellCheck={false} defaultValue={profile.instagramUrl || ''} maxLength={300} placeholder="instagram.com/username または @username" inputMode="url" />
                 </div>
 

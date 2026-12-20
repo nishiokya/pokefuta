@@ -27,6 +27,8 @@ import { canOfferGift } from '@/lib/visit-gift';
 import { pageTitle } from '@/lib/constants';
 import UploadPhotoShare from '@/components/UploadPhotoShare';
 import { publicUploadPhotoId, photoShareText } from '@/lib/share';
+import TripCardPicker from '@/components/visits/TripCardPicker';
+import { tripDay } from '@/lib/trip-day';
 import { DESIGN_MANHOLE_SUBMISSION_SUSPENDED } from '@/lib/design-manhole-submission-status';
 import { DesignManholeAfterUploadLink } from '@/components/DesignManhole/SubmitCta';
 import SubmissionTypeSwitcher from '@/components/SubmissionTypeSwitcher';
@@ -98,6 +100,7 @@ interface UploadedPhoto {
   isLandscape: boolean;
   uploadedImageId?: string;
   visitIsPublic?: boolean;
+  visitShotAt?: string;
   error?: string;
   // valid_no_gps: 位置情報の無い写真を、マンホール詳細から来た蓋（manhole_id）の写真として受け付けた
   // hint_gps_mismatch: マンホール詳細から来たが、写真の位置が 50m 以内の別の蓋を指している（どちらか選ぶまで送れない）
@@ -872,6 +875,7 @@ function UploadPageInner() {
           ...p,
           uploading: false,
           uploaded: true,
+          visitShotAt: uploadResult.visit_shot_at,
           visitIsPublic: !!publicUploadPhotoId(uploadResult),
           uploadedImageId: uploadResult.image.id
         } : p
@@ -1105,6 +1109,7 @@ function UploadPageInner() {
               manholeId={sharedPhoto.matchedManhole.id}
             />
           )}
+          {sharedPhoto && <TripCardPicker days={[tripDay(sharedPhoto.visitShotAt)]} surface="upload_complete" />}
           {/*
             投稿時にひとことを書かなかった人（約87%）にだけ、もう一度だけ頼む。
             書き込み先はこの訪問のひとことなので、蓋の詳細のコメント欄に写真付きで並ぶ。
