@@ -24,9 +24,9 @@ import { collectVisitComments } from '@/lib/visit-comment-quality';
 import { VISIT_COMMENT_MAX_LENGTH } from '@/lib/visit-tip';
 import { MISSING_PARKING_MESSAGE, PARKING_SUGGESTION, parseReviewTips } from '@/lib/review-tips';
 import { canOfferGift } from '@/lib/visit-gift';
-import { pageTitle, SITE_URL } from '@/lib/constants';
-import ShareButtons from '@/components/ShareButtons';
-import { photoShareText } from '@/lib/share';
+import { pageTitle } from '@/lib/constants';
+import UploadPhotoShare from '@/components/UploadPhotoShare';
+import { publicUploadPhotoId, photoShareText } from '@/lib/share';
 import { DESIGN_MANHOLE_SUBMISSION_SUSPENDED } from '@/lib/design-manhole-submission-status';
 import { DesignManholeAfterUploadLink } from '@/components/DesignManhole/SubmitCta';
 import SubmissionTypeSwitcher from '@/components/SubmissionTypeSwitcher';
@@ -838,14 +838,14 @@ function UploadPageInner() {
         // 利用者が書いた「ひとこと」。visitNote は onDrop が EXIF から自動生成するので、
         // そちらを見ると常に true になり、デザインふたの description と並べられない
         has_note: !!visitComment.trim(),
-        is_public: isPublic,
+        is_public: uploadResult.visit_is_public === true,
       });
       // 訪問記録ができたこと。完了の計測は p_photo_upload_complete が正なので、
       // 同じパラメータを並べず訪問記録固有のものに絞る（完了数が二重に見えるのを避ける）
       trackVisitRegister({
         manhole_id: photo.matchedManhole?.id,
         prefecture: photo.matchedManhole?.prefecture,
-        is_public: isPublic,
+        is_public: uploadResult.visit_is_public === true,
         is_logged_in: true,
       });
 
@@ -872,7 +872,7 @@ function UploadPageInner() {
           ...p,
           uploading: false,
           uploaded: true,
-          visitIsPublic: uploadResult.visit_is_public === true,
+          visitIsPublic: !!publicUploadPhotoId(uploadResult),
           uploadedImageId: uploadResult.image.id
         } : p
       ));
@@ -1097,6 +1097,14 @@ function UploadPageInner() {
               写真の投稿は完了しました。ギフトの公開設定は反映されなかったため、ポケふた詳細で確認してください。
             </p>
           )}
+          {sharedPhoto?.matchedManhole && sharedPhoto.uploadedImageId && (
+            <UploadPhotoShare
+              photoIds={[sharedPhoto.uploadedImageId]}
+              shareText={photoShareText(manholeDisplayName(sharedPhoto.matchedManhole), [], filterPokemons(sharedPhoto.matchedManhole.pokemons))}
+              surface="upload_complete"
+              manholeId={sharedPhoto.matchedManhole.id}
+            />
+          )}
           {/*
             投稿時にひとことを書かなかった人（約87%）にだけ、もう一度だけ頼む。
             書き込み先はこの訪問のひとことなので、蓋の詳細のコメント欄に写真付きで並ぶ。
@@ -1120,16 +1128,6 @@ function UploadPageInner() {
                 }
               />
             </div>
-          )}
-          {sharedPhoto?.matchedManhole && sharedPhoto.uploadedImageId && (
-            <ShareButtons
-              className="mt-6"
-              label="投稿した写真を共有する"
-              shareText={photoShareText(manholeDisplayName(sharedPhoto.matchedManhole), [], filterPokemons(sharedPhoto.matchedManhole.pokemons))}
-              shareUrl={`${SITE_URL}/p/${encodeURIComponent(sharedPhoto.uploadedImageId)}`}
-              campaign="upload_complete"
-              analyticsParams={{ surface: 'upload_complete', manhole_id: sharedPhoto.matchedManhole.id }}
-            />
           )}
           <div className="mt-6 flex justify-center gap-3">
             <Link

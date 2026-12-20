@@ -22,8 +22,9 @@ import { pokefutaEvents } from '@/lib/analytics/gtag';
 import { useAnalytics } from '@/lib/hooks/useAnalytics';
 import { DesignManholeAfterUploadLink } from '@/components/DesignManhole/SubmitCta';
 import { classifyClientSubmissionError } from '@/lib/analytics/submission-error';
-import { pageTitle, SITE_URL } from '@/lib/constants';
-import ShareButtons from '@/components/ShareButtons';
+import { pageTitle } from '@/lib/constants';
+import { publicUploadPhotoId } from '@/lib/share';
+import UploadPhotoShare from '@/components/UploadPhotoShare';
 import { filesFromDataTransfer, isImageFile, makeThumbnail } from './browser-files';
 import { ownVisitsWrite } from '@/lib/own-visits-cache';
 
@@ -405,9 +406,8 @@ export default function BulkUploadPage() {
       throw new BulkSendError(message, code, { uncertain: isUncertainSendFailure(res.status, res.ok, body) });
     }
     // 既存の非公開訪問への追加では共有を出さない。
-    if (body.visit_is_public === true && typeof body.image?.id === 'string') {
-      publicPhotoIdsRef.current[photo.id] = body.image.id;
-    }
+    const publicId = publicUploadPhotoId(body);
+    if (publicId) publicPhotoIdsRef.current[photo.id] = publicId;
     return (typeof body.visit_id === 'string' ? body.visit_id : visitId) as string;
   };
 
@@ -716,7 +716,7 @@ export default function BulkUploadPage() {
           <div className="grid min-w-0 gap-4">
             {phase === 'done' && (
               <DoneSummary
-                sharePhotoId={Object.values(publicPhotoIdsRef.current)[0]}
+                sharePhotoIds={Object.values(publicPhotoIdsRef.current)}
                 doneCount={doneCount}
                 failedCount={failedCount}
                 placeCount={succeededKeys.size}
@@ -1050,7 +1050,7 @@ function SendBadge({ state }: { state?: SendState }) {
 }
 
 function DoneSummary({
-  sharePhotoId,
+  sharePhotoIds,
   doneCount,
   failedCount,
   placeCount,
@@ -1060,7 +1060,7 @@ function DoneSummary({
   onRestart,
   trackNavClick,
 }: {
-  sharePhotoId?: string;
+  sharePhotoIds: string[];
   doneCount: number;
   failedCount: number;
   placeCount: number;
@@ -1117,16 +1117,8 @@ function DoneSummary({
           続けて投稿する
         </button>
       </div>
-      {sharePhotoId && (
-        <ShareButtons
-          className="mt-4"
-          label="投稿した写真を共有する"
-          shareText="ポケふた巡りの写真を記録しました！"
-          shareUrl={`${SITE_URL}/p/${encodeURIComponent(sharePhotoId)}`}
-          campaign="bulk_upload_complete"
-          analyticsParams={{ surface: 'bulk_upload_complete' }}
-        />
-      )}
+      <UploadPhotoShare photoIds={sharePhotoIds} surface="bulk_upload_complete"
+        shareText="ポケふた巡りの写真を記録しました！" />
       {doneCount > 0 && <DesignManholeAfterUploadLink surface="bulk_upload_complete" className="mt-4" />}
     </section>
   );

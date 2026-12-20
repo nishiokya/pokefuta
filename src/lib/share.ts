@@ -6,14 +6,7 @@ function normalizeHashtag(tag: string): string {
   return tag.replace(/^#+/, '').trim();
 }
 
-/** SNSへ渡すURLだけに付ける外部流入計測用のUTM。 */
-export function socialCampaignUrl(pageUrl: string, channel: 'x' | 'line', campaign: string): string {
-  const url = new URL(pageUrl);
-  url.searchParams.set('utm_source', channel);
-  url.searchParams.set('utm_medium', 'social');
-  url.searchParams.set('utm_campaign', campaign);
-  return url.toString();
-}
+export { socialCampaignUrl } from './analytics/social-referral';
 
 export function buildXShareUrl(
   text: string,
@@ -111,4 +104,10 @@ export function prefectureCardShareText(
   return complete
     ? `${prefectureName}のポケふたを全て制覇しました！`
     : `${prefectureName}のポケふたを${visited}/${total}枚制覇中です！`;
+}
+
+/** 既存の非公開訪問への追加もあるので、フォームの希望値では判定しない。 */
+export function publicUploadPhotoId(result: { visit_is_public?: unknown; image?: { id?: unknown } | null }): string | undefined {
+  const id = result.image?.id;
+  return result.visit_is_public === true && typeof id === 'string' && id.trim() ? id : undefined;
 }
