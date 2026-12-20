@@ -22,6 +22,9 @@ const MOSAIC_RELATIVE_PATH = path.join('public', 'ogp', 'manhole-photo-mosaic-le
 const MOSAIC_PATH = path.join(ROOT, MOSAIC_RELATIVE_PATH);
 const MOSAIC_BUILD_PATH = path.join(ROOT, '.next', MOSAIC_RELATIVE_PATH);
 const NEXT_CONFIG_PATH = path.join(ROOT, 'next.config.js');
+const RECAP_ROUTE_PATH = path.join(ROOT, '.next/server/app/users/[userId]/recap/2026/opengraph-image/route.js');
+const RECAP_FALLBACK_PATH = path.join('public', 'ogp', 'site-card-20261124.jpg');
+
 
 function fail(message) {
   console.error(`[verify:ogp-linux] ${message}`);
@@ -80,6 +83,71 @@ async function verifyJapaneseTextPixels() {
   }
 
   pass(`Japanese text rendered on Linux via sharp fontfile; opaque pixels=${opaquePixels}`);
+}
+
+async function verifyRecapFallback() {
+  const nextConfig = readRequired(NEXT_CONFIG_PATH);
+  const recapTrace = nextConfig.split("'/users/[userId]/recap/2026/opengraph-image': [")[1]?.split('],')[0];
+  if (!recapTrace?.includes('site-card-20261124.jpg')) {
+    fail('Year recap fallback image is missing from outputFileTracingIncludes');
+  }
+  const fallbackImage = fs.readFileSync(path.join(ROOT, '.next', RECAP_FALLBACK_PATH));
+  const { width, height, format } = await sharp(fallbackImage).metadata();
+  if (format !== 'jpeg' || width !== 1200 || height !== 630) {
+    fail('Year recap fallback image must be a 1200×630 JPEG');
+  }
+
+  async function checkResponse(response, failure) {
+    if (
+      response.status !== 200 ||
+      response.headers.get('Content-Type') !== 'image/jpeg' ||
+      response.headers.get('Cache-Control') !== 'public, max-age=60' ||
+      !Buffer.from(await response.arrayBuffer()).equals(fallbackImage)
+    ) {
+      fail(`Year recap did not return its short-lived fallback image during ${failure}`);
+    }
+  }
+
+  const originalFetch = global.fetch;
+  const originalReadFile = fs.promises.readFile;
+  try {
+    // 本番DBへ接続せず、RPCの一時障害を再現する。
+    global.fetch = async () => { throw new Error('Simulated Supabase outage'); };
+    const { GET } = require(RECAP_ROUTE_PATH).routeModule.userland;
+    const request = new Request('https://pokefuta.com');
+    const response = await GET(request, {
+      params: { userId: '00000000-0000-0000-0000-000000000001' },
+    });
+    await checkResponse(response, 'a DB outage');
+
+    // DBは正常だが、本番成果物からフォントが漏れた状況を再現する。
+    global.fetch = async (input) => {
+      const url = new URL(typeof input === 'string' ? input : input.url || input);
+      if (url.pathname.endsWith('/rpc/get_public_profile')) return Response.json([{ display_name: 'fixture' }]);
+      if (url.pathname.endsWith('/public_user_visit_card')) return Response.json([]);
+      throw new Error('Unexpected request in recap verification');
+    };
+    let fontRead = false;
+    fs.promises.readFile = async (file, ...args) => {
+      if (String(file).endsWith('NotoSansCJKjp-Bold.otf')) {
+        fontRead = true;
+        throw new Error('Simulated missing font');
+      }
+      return originalReadFile(file, ...args);
+    };
+    const fontFailure = await GET(request, {
+      params: { userId: '00000000-0000-0000-0000-000000000002' },
+    });
+    if (!fontRead) fail('Missing-font verification did not reach the font read');
+    await checkResponse(fontFailure, 'a missing font');
+
+    const missing = await GET(request, { params: { userId: 'invalid' } });
+    if (missing.status !== 404) fail('Invalid recap user ID must still return 404');
+    pass('Year recap returns a short-lived JPEG on DB or font failure and preserves the 404 response');
+  } finally {
+    global.fetch = originalFetch;
+    fs.promises.readFile = originalReadFile;
+  }
 }
 
 async function main() {
@@ -170,6 +238,7 @@ async function main() {
   pass('Built OGP route does not contain @font-face');
 
   await verifyJapaneseTextPixels();
+  await verifyRecapFallback();
 }
 
 main().catch((error) => {
