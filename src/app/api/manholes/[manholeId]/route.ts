@@ -3,6 +3,7 @@ import { cookies } from 'next/headers';
 import { createRouteHandlerClient } from '@/lib/supabase/route-handler';
 import { loadManholeDetail } from '@/lib/manhole-detail-payload';
 import { parseManholeIdParam } from '@/lib/manhole-detail';
+import { getVerifiedUser } from '@/lib/supabase/verified-user';
 
 /**
  * ログイン中の利用者の訪問状態を1枚ぶんだけ引く。
@@ -26,8 +27,8 @@ async function loadVisitState(
 
   try {
     const supabase = createRouteHandlerClient({ cookies });
-    const { data: { session } } = await supabase.auth.getSession();
-    const userId = session?.user?.id;
+    const authUser = await getVerifiedUser(supabase);
+    const userId = authUser?.id;
     if (!userId) return fallback;
 
     const { data } = await supabase

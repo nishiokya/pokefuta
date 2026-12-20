@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createRouteHandlerClient } from '@/lib/supabase/route-handler';
 import { cookies } from 'next/headers';
 import { Database } from '@/types/database';
+import { getVerifiedUser } from '@/lib/supabase/verified-user';
 
 /**
  * @swagger
@@ -63,8 +64,8 @@ export async function GET(
       }, { status: 404 });
     }
 
-    const { data: { session } } = await supabase.auth.getSession();
-    const userId = session?.user?.id;
+    const authUser = await getVerifiedUser(supabase);
+    const userId = authUser?.id;
 
     const [{ count: likeCount }, { count: bookmarkCount }, { count: commentCount }] = await Promise.all([
       supabase

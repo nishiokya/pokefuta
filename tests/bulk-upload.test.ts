@@ -4,6 +4,7 @@ import {
   classifyBulkPhotos,
   countNewManholes,
   findNearestManholeAnyDistance,
+  isUncertainSendFailure,
   jstDayKey,
 } from '../src/lib/bulk-upload.ts';
 
@@ -128,4 +129,15 @@ test('50m の判定は丸める前の距離で行う（サーバーと同じ）'
   );
   assert.equal(result.statusById.p1, 'far');
   assert.equal(result.far[0].nearest?.distanceM, 50);
+});
+
+test('保存されたか分からない失敗: 5xx と読めない成功応答。auth_unavailable は保存前の失敗なので外す', () => {
+  assert.equal(isUncertainSendFailure(500, false, { success: false, error: 'x' }), true);
+  assert.equal(isUncertainSendFailure(502, false, null), true);
+  assert.equal(isUncertainSendFailure(503, false, { success: false, code: 'auth_unavailable' }), false);
+  assert.equal(isUncertainSendFailure(503, false, { success: false, code: 'other' }), true);
+  assert.equal(isUncertainSendFailure(400, false, { success: false }), false);
+  assert.equal(isUncertainSendFailure(401, false, null), false);
+  assert.equal(isUncertainSendFailure(200, true, null), true);
+  assert.equal(isUncertainSendFailure(200, true, { success: false }), false);
 });

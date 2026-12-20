@@ -4,6 +4,7 @@ import { readFile } from 'fs/promises';
 import path from 'path';
 import sharp, { type OverlayOptions } from 'sharp';
 import { sniffImageFormat } from '@/lib/image-sniff';
+import { OGP_IMAGE_URL } from '@/lib/constants';
 
 const WIDTH = 1200;
 const HEIGHT = 630;
@@ -45,6 +46,11 @@ type TextLayerInput = {
 
 export function getOgpFontPath(): string {
   return OGP_FONT_PATH;
+}
+
+// 焼き込み済みの共通OGP。DBやフォント・描画ライブラリに依存せず配信できる。
+export function getOgpSiteCardPath(): string {
+  return resolveOgpAssetPath(path.join('public', new URL(OGP_IMAGE_URL).pathname));
 }
 
 function resolveOgpAssetPath(relativePath: string): string {
