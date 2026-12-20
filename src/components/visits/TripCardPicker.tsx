@@ -14,7 +14,7 @@ export default function TripCardPicker({ days, surface, choices }: { days: strin
   const day = days.includes(selected) ? selected : days[0];
   const composer = choices?.length ? (
     <div className="mt-3">
-      <TripComposer choices={choices} surface={surface === 'my_trip' ? 'trip_diary' : 'bulk_upload_complete'} />
+      <TripComposer choices={choices} surface="trip_diary" />
     </div>
   ) : null;
   if (!day) return composer;

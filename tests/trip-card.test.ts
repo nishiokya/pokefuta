@@ -1,3 +1,5 @@
+import { tripManifestId } from '../src/lib/trip-manifest';
+import { MAX_IMAGE_BYTES, readTripImage } from '../src/lib/trip-thumbnail';
 import { movePhoto, suggestedStyle } from '../src/lib/trip-style';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -82,4 +84,35 @@ test('タイトル・テンプレート・向きを限定し、旧形式も表�
     { title: 'a\u202e' }, { format: 'square' }, { template: 'constructor' }, { template: null }]) {
     assert.equal(selection({ ...input, ...extra }), null);
   }
+});
+
+test('同じ所有者・写真順・表示設定なら同じリンクを再利用する', () => {
+  const id = tripManifestId('owner', input);
+  assert.equal(tripManifestId('owner', { ...input, template: 'archive', format: 'wide', title: '' }), id);
+  assert.notEqual(tripManifestId('other', input), id);
+  for (const change of [{ ids: [...input.ids].reverse() }, { dates: true }, { title: '旅' },
+    { template: 'diary' }, { format: 'portrait' }] as const) {
+    assert.notEqual(tripManifestId('owner', { ...input, ...change }), id);
+  }
+});
+
+test('画像の取得失敗とContent-Lengthの上限超過を検出する', async () => {
+  assert.equal((await readTripImage(new Response('ok'))).toString(), 'ok');
+  await assert.rejects(readTripImage(new Response(null, { status: 404 })));
+  await assert.rejects(readTripImage(new Response('x', {
+    headers: { 'content-length': String(MAX_IMAGE_BYTES + 1) },
+  })));
+});
+
+test('長さ不明の画像も上限を超えたらストリームを中断する', async () => {
+  let cancelled = false;
+  const body = new ReadableStream<Uint8Array>({
+    start(controller) {
+      controller.enqueue(new Uint8Array(MAX_IMAGE_BYTES));
+      controller.enqueue(new Uint8Array(1));
+    },
+    cancel() { cancelled = true; },
+  });
+  await assert.rejects(readTripImage(new Response(body)), /大きすぎます/);
+  assert.equal(cancelled, true);
 });

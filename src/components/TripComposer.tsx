@@ -1,21 +1,32 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { MAX_TRIP_PHOTOS, uuid } from '@/lib/trip-card';
 import TripPreview from './TripPreview';
 import { styles, TITLE_LIMIT, suggestedStyle, movePhoto, type TripStyle, type TripFormat } from '@/lib/trip-style';
+import ShareButtons from './ShareButtons';
+import { SITE_URL } from '@/lib/constants';
 import { trackEvent } from '@/lib/analytics/gtag';
 
 export type TripChoice = { id: string; day?: string; place?: string; plush?: boolean; lid?: number };
 
 export default function TripComposer({ choices, surface }: {
   choices: TripChoice[];
-  surface: 'bulk_upload_complete' | 'trip_diary';
+  surface: 'upload_complete' | 'bulk_upload_complete' | 'trip_diary';
 }) {
   const router = useRouter();
-  const [open, setOpen] = useState(false);
-  const [ids, setIds] = useState<string[]>([]);
+  const upload = surface !== 'trip_diary';
+  const [open, setOpen] = useState(upload);
+  const [ids, setIds] = useState<string[]>(() => upload ? choices.slice(0, MAX_TRIP_PHOTOS).map(c => c.id) : []);
+  const [published, setPublished] = useState<{ body: string; id: string }>();
+  const started = useRef(false);
+  useEffect(() => {
+    if (upload && !started.current) {
+      started.current = true;
+      trackEvent('p_trip_card_start', { surface, automatic: true });
+    }
+  }, [surface, upload]);
   const [dates, setDates] = useState(false);
   const [month, setMonth] = useState('');
   const [busy, setBusy] = useState(false);
@@ -53,7 +64,12 @@ export default function TripComposer({ choices, surface }: {
       const { id } = await res.json();
       if (!uuid.test(id)) throw new Error('旅カードを開けませんでした。');
       trackEvent('p_trip_card_create', { surface, photo_count: selected.length, trip_template: template, card_format: format });
-      router.push('/trips/' + id);
+      if (upload) {
+        setPublished({ body, id });
+        setBusy(false);
+      } else {
+        router.push('/trips/' + id);
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : 'もう一度お試しください。');
       setBusy(false);
@@ -62,11 +78,12 @@ export default function TripComposer({ choices, surface }: {
 
   return (
     <section className="rounded-2xl border border-[#246760]/20 bg-[#fffdf6] p-4 text-left text-[#183c39]">
+      {upload ? <h2 className="text-base font-bold">今回のポケふた旅</h2> :
       <button type="button" disabled={busy} aria-expanded={open} className="flex w-full items-center justify-between gap-2 text-left"
         onClick={() => {
           if (!open) {
             const latest = choices.reduce((day, c) => c.day && c.day > day ? c.day : day, '');
-            const initial = surface === 'bulk_upload_complete' ? choices : choices.filter(c => c.day === latest);
+            const initial = choices.filter(c => c.day === latest);
             setIds((initial.length ? initial : choices).slice(0, MAX_TRIP_PHOTOS).map(c => c.id));
             setManual(null);
             setTitle('');
@@ -82,12 +99,47 @@ export default function TripComposer({ choices, surface }: {
         <span><b className="block text-base">写真を選んで作る</b>
           <span className="text-xs">公開写真を9枚まで。</span></span>
         <span className="shrink-0 rounded-full bg-[#ffda71] px-3 py-2 text-sm font-bold">{open ? '閉じる' : 'カードを作る'}</span>
-      </button>
+      </button>}
       {open && <fieldset disabled={busy} className="mt-4 min-w-0 space-y-3">
+        {!!selected.length && <>
+          <TripPreview body={body} template={template} format={format} surface={surface} busy={busy}
+            immediate={upload} publish={create} count={selected.length}
+            shared={published?.body === body && (
+              <div className="space-y-2">
+                <ShareButtons shareUrl={SITE_URL + '/trips/' + published.id} campaign="trip_card"
+                  shareText={title.trim() || '今回のポケふた旅'} analyticsParams={{ surface, trip_template: template, card_format: format }} />
+                <a className="block text-center text-sm underline" href={'/trips/' + published.id}>公開した旅ページを見る</a>
+              </div>
+            )}>
+            <div className="flex flex-wrap gap-1">
+              {(Object.keys(styles) as TripStyle[]).map(key => (
+                <button type="button" key={key} aria-pressed={template === key}
+                  className="min-h-11 grow rounded-lg border border-[#246760] px-2 text-xs font-bold aria-pressed:bg-[#246760] aria-pressed:text-white"
+                  onClick={() => {
+                    setManual(key);
+                    trackEvent('p_trip_card_style', { surface, trip_template: key });
+                  }}>{styles[key]}</button>
+              ))}
+            </div>
+            {manual && <button type="button" className="text-xs underline" onClick={() => setManual(null)}>自動に戻す（{styles[auto]}）</button>}
+            {template !== 'archive' && selected.length > 3 && <p className="text-xs">画像に載るのは先頭3枚です。公開ページには全{selected.length}枚が載ります。</p>}
+          </TripPreview>
+          {error && <p role="alert" className="text-sm text-red-800">{error}</p>}
+        </>}
         <details className="space-y-3">
           <summary className="cursor-pointer rounded-lg bg-[#efe6cf] p-3 text-sm font-bold">
-            写真を変更・並べ替え（{selected.length}枚）
+            編集（写真・タイトル・向き）
           </summary>
+          <label className="block text-sm font-bold">タイトル（任意・{TITLE_LIMIT}文字まで）
+            <input className="mt-1 w-full rounded-lg border border-[#c9bfaa] bg-white p-2 text-base font-normal"
+              value={title} placeholder="空欄なら自動で作成" onChange={e => setTitle([...e.target.value].slice(0, TITLE_LIMIT).join(''))} />
+          </label>
+          <div className="flex flex-wrap items-center gap-2">
+            {(['wide', 'portrait'] as const).map(f => <button type="button" key={f} aria-pressed={format === f}
+              className="min-h-11 rounded-lg border border-[#246760] px-4 text-sm aria-pressed:bg-[#246760] aria-pressed:text-white"
+              onClick={() => setFormat(f)}>{f === 'wide' ? '横長' : '縦長'}</button>)}
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={dates} onChange={e => setDates(e.target.checked)} />撮影期間を表示</label>
+          </div>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <b aria-live="polite">{selected.length} / {MAX_TRIP_PHOTOS} 枚を選択</b>
             {months.length > 1 && <select className="rounded border p-2" aria-label="撮影月" value={month} onChange={e => setMonth(e.target.value)}>
@@ -136,38 +188,6 @@ export default function TripComposer({ choices, surface }: {
             </div>
           )}
         </details>
-        {!!selected.length && <>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <b className="text-sm">デザイン</b>
-            <button type="button" className="text-xs underline" onClick={() => setManual(null)}>
-              {manual ? '自動に戻す' : '自動選択中'}（{styles[auto]}）
-            </button>
-          </div>
-          <div className="flex flex-wrap gap-1">
-            {(Object.keys(styles) as TripStyle[]).map(key => (
-              <button type="button" key={key} aria-pressed={template === key}
-                className="min-h-11 grow rounded-lg border border-[#246760] px-2 text-xs font-bold aria-pressed:bg-[#246760] aria-pressed:text-white"
-                onClick={() => {
-                  setManual(key);
-                  trackEvent('p_trip_card_style', { surface, trip_template: key });
-                }}>{styles[key]}</button>
-            ))}
-          </div>
-          {template !== 'archive' && selected.length > 3 && <p className="text-xs">画像に載るのは先頭3枚です。公開ページには全{selected.length}枚が載ります。</p>}
-          <TripPreview body={body} template={template} format={format} surface={surface} busy={busy} publish={create}>
-            <label className="block text-sm font-bold">タイトル（任意・{TITLE_LIMIT}文字まで）
-              <input className="mt-1 w-full rounded-lg border border-[#c9bfaa] bg-white p-2 text-base font-normal"
-                value={title} placeholder="空欄なら自動で作成" onChange={e => setTitle([...e.target.value].slice(0, TITLE_LIMIT).join(''))} />
-            </label>
-            <div className="flex flex-wrap items-center gap-2">
-              {(['wide', 'portrait'] as const).map(f => <button type="button" key={f} aria-pressed={format === f}
-                className="min-h-11 rounded-lg border border-[#246760] px-4 text-sm aria-pressed:bg-[#246760] aria-pressed:text-white"
-                onClick={() => setFormat(f)}>{f === 'wide' ? '横長' : '縦長'}</button>)}
-              <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={dates} onChange={e => setDates(e.target.checked)} />撮影期間を表示</label>
-            </div>
-          </TripPreview>
-          {error && <p role="alert" className="text-sm text-red-800">{error}</p>}
-        </>}
       </fieldset>}
     </section>
   );

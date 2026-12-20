@@ -1,5 +1,5 @@
 import { renderTripCard } from '@/app/trips/[id]/card/render';
-import { randomUUID } from 'node:crypto';
+import { tripManifestId } from '@/lib/trip-manifest';
 import { NextResponse } from 'next/server';
 import { createRouteHandlerClient } from '@/lib/supabase/route-handler';
 import { verifyUser, authUnavailableResponse } from '@/lib/supabase/verified-user';
@@ -22,7 +22,8 @@ export async function POST(request: Request) {
     return renderTripCard(trip, input.format === 'portrait');
   }
   // 写真IDと表示設定のみを保存。位置・ユーザーID・画像は複製しない。
-  const id = randomUUID();
+  const id = tripManifestId(user.id, input);
+  if (await storage.exists?.(tripKey(id))) return NextResponse.json({ id });
   await storage.put(tripKey(id), Buffer.from(JSON.stringify(input)), {
     contentType: 'application/json', cacheControl: 'private, no-store',
   });

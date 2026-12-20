@@ -7,5 +7,8 @@ export const runtime = 'nodejs';
 export async function GET(request: Request, { params }: { params: { id: string } }) {
   const trip = await loadTrip(params.id);
   if (!trip) return new Response(null, { status: 404, headers: { 'Cache-Control': 'private, no-store' } });
-  return renderTripCard(trip, new URL(request.url).searchParams.get('format') === 'portrait');
+  const image = await renderTripCard(trip, new URL(request.url).searchParams.get('format') === 'portrait');
+  // 匿名 GET の成功時だけ。編集プレビューとエラーは private, no-store のまま。
+  if (image.ok) image.headers.set('Cache-Control', 'public, max-age=0, s-maxage=300, must-revalidate');
+  return image;
 }
