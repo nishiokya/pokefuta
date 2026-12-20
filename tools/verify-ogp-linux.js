@@ -1,6 +1,8 @@
 const fs = require('fs');
 const path = require('path');
 const sharp = require('sharp');
+const http = require('node:http');
+const { once } = require('node:events');
 
 const ROOT = path.resolve(__dirname, '..');
 const FONT_RELATIVE_PATH = path.join('public', 'ogp', 'fonts', 'NotoSansCJKjp-Bold.otf');
@@ -22,6 +24,8 @@ const MOSAIC_RELATIVE_PATH = path.join('public', 'ogp', 'manhole-photo-mosaic-le
 const MOSAIC_PATH = path.join(ROOT, MOSAIC_RELATIVE_PATH);
 const MOSAIC_BUILD_PATH = path.join(ROOT, '.next', MOSAIC_RELATIVE_PATH);
 const NEXT_CONFIG_PATH = path.join(ROOT, 'next.config.js');
+const RECAP_FALLBACK_PATH = path.join('public', 'ogp', 'site-card-20261124.jpg');
+
 
 function fail(message) {
   console.error(`[verify:ogp-linux] ${message}`);
@@ -80,6 +84,81 @@ async function verifyJapaneseTextPixels() {
   }
 
   pass(`Japanese text rendered on Linux via sharp fontfile; opaque pixels=${opaquePixels}`);
+}
+
+async function verifyRecapFallback() {
+  const nextConfig = readRequired(NEXT_CONFIG_PATH);
+  const recapTrace = nextConfig.split("'/users/[userId]/recap/2026/opengraph-image': [")[1]?.split('],')[0];
+  if (!recapTrace?.includes('site-card-20261124.jpg')) {
+    fail('Year recap fallback image is missing from outputFileTracingIncludes');
+  }
+  const fallbackImage = fs.readFileSync(path.join(ROOT, '.next', RECAP_FALLBACK_PATH));
+  const { width, height, format } = await sharp(fallbackImage).metadata();
+  if (format !== 'jpeg' || width !== 1200 || height !== 630) {
+    fail('Year recap fallback image must be a 1200×630 JPEG');
+  }
+
+  async function checkResponse(response, failure) {
+    if (
+      response.status !== 200 ||
+      response.headers.get('Content-Type') !== 'image/jpeg' ||
+      response.headers.get('Cache-Control') !== 'public, max-age=60' ||
+      !Buffer.from(await response.arrayBuffer()).equals(fallbackImage)
+    ) {
+      fail(`Year recap did not return its short-lived fallback image during ${failure}`);
+    }
+  }
+
+  const originalFetch = global.fetch;
+  const originalReadFile = fs.promises.readFile;
+  let simulateDbFailure = true;
+  let simulateMissingFont = false;
+  let fontRead = false;
+  // Next.js のビルド内部APIに依存せず、実際のHTTPルートを検証する。
+  const app = require('next')({ dev: false, dir: ROOT, hostname: '127.0.0.1' });
+  const server = http.createServer(app.getRequestHandler());
+  try {
+    // 本番DBに接続せず、公開プロフィールと訪問の応答を再現する。
+    global.fetch = async (input, options) => {
+      const url = new URL(typeof input === 'string' ? input : input.url || input);
+      if (url.origin === new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).origin) {
+        if (simulateDbFailure) throw new Error('Simulated Supabase outage');
+        if (url.pathname.endsWith('/rpc/get_public_profile')) return Response.json([{ display_name: 'fixture' }]);
+        if (url.pathname.endsWith('/public_user_visit_card')) return Response.json([]);
+        throw new Error('Unexpected Supabase request in recap verification');
+      }
+      return originalFetch(input, options);
+    };
+    fs.promises.readFile = async (file, ...args) => {
+      if (simulateMissingFont && String(file).endsWith('NotoSansCJKjp-Bold.otf')) {
+        fontRead = true;
+        throw new Error('Simulated missing font');
+      }
+      return originalReadFile(file, ...args);
+    };
+    await app.prepare();
+    server.listen(0, '127.0.0.1');
+    await once(server, 'listening');
+    const request = (userId) => originalFetch(
+      `http://127.0.0.1:${server.address().port}/users/${userId}/recap/2026/opengraph-image`,
+      { signal: AbortSignal.timeout(15000) }
+    );
+    await checkResponse(await request('00000000-0000-0000-0000-000000000001'), 'a DB outage');
+
+    simulateDbFailure = false;
+    simulateMissingFont = true;
+    await checkResponse(await request('00000000-0000-0000-0000-000000000002'), 'a missing font');
+    if (!fontRead) fail('Missing-font verification did not reach the font read');
+
+    const missing = await request('invalid');
+    if (missing.status !== 404) fail('Invalid recap user ID must still return 404');
+    pass('Year recap returns a short-lived JPEG on DB or font failure and preserves the 404 response');
+  } finally {
+    global.fetch = originalFetch;
+    fs.promises.readFile = originalReadFile;
+    if (server.listening) await new Promise((resolve) => server.close(resolve));
+    await app.close();
+  }
 }
 
 async function main() {
@@ -170,6 +249,7 @@ async function main() {
   pass('Built OGP route does not contain @font-face');
 
   await verifyJapaneseTextPixels();
+  await verifyRecapFallback();
 }
 
 main().catch((error) => {

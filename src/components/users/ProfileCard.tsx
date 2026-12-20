@@ -154,6 +154,15 @@ export default function ProfileCard({
         </div>
       </div>
 
+      {showShare && profile.publicUserId && (
+        <Link
+          href={`/users/${encodeURIComponent(profile.publicUserId)}/recap/2026`}
+          className="mt-4 flex items-center justify-between gap-2 rounded-lg border border-[#BF5640]/25 bg-[#fdf1ec] px-3 py-3 font-bold text-[#BF5640]"
+        >
+          <span>2026年のポケふた旅を振り返る</span>
+          <ExternalLink className="h-4 w-4 shrink-0" />
+        </Link>
+      )}
       {(xUrl || instagramUrl || profile.publicUserId) && (
         <div className="mt-3 flex flex-wrap items-center gap-2">
           {xUrl && (
