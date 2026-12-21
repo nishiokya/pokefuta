@@ -133,7 +133,22 @@ test('横長はOGPと同じURLを使い、縦長だけクエリで指定する',
   assert.equal(tripCardUrl('/trips/a', 'portrait'), '/trips/a/card?format=portrait');
 });
 
-test('共有文にはカードの自動タイトルと集計を使う', () => {
+test('共有文に市町村と重複のないふたの数を使う', () => {
   const trip = summarizeTrip(input, rows)!;
-  assert.equal(tripShareText(trip), '鹿児島県のポケふた旅！ ' + trip.stats);
+  assert.equal(tripShareText(trip), '指宿市でポケふたを2枚見つけました！');
+});
+
+test('同じふたの別カットは1枚。撮影日やIDを共有文に足さない', () => {
+  const same = rows.map(p => ({ ...p, manhole_id: 1, manhole: { ...p.manhole!, pokemons: ['イーブイ'] } }));
+  const trip = summarizeTrip({ ...input, dates: true }, same)!;
+  assert.equal(tripShareText(trip), '指宿市でイーブイのポケふたを発見！');
+  assert.equal(trip.highlights, 'イーブイ');
+  assert.equal(tripShareText(summarizeTrip({ ...input, title: 'やっと会えた！' }, same)!), 'やっと会えた！');
+});
+
+test('街の並びは写真の選択順。訪問順や移動経路を推測しない', () => {
+  const two = [rows[0], { ...rows[1], manhole: { ...rows[1].manhole!, municipality: '鹿児島市' } }];
+  const trip = summarizeTrip(input, two)!;
+  assert.equal(trip.highlights, '鹿児島市・指宿市');
+  assert.equal(tripShareText(trip), '鹿児島市・指宿市でポケふたを2枚見つけました！');
 });

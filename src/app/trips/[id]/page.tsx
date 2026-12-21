@@ -27,6 +27,7 @@ export default async function TripPage({ params }: Props) {
   const trip = await loadTrip(params.id);
   if (!trip) notFound();
   const path = '/trips/' + params.id;
+  const stops = Array.from(new Map(trip.photos.map(photo => [photo.manhole_id, photo.manhole])).entries());
   const portrait = trip.format === 'portrait';
   return (
     <main className="mx-auto max-w-2xl px-4 pb-nav-safe pt-6 text-[#4F3828]">
@@ -34,8 +35,23 @@ export default async function TripPage({ params }: Props) {
       {trip.date && <p className="mt-1 text-sm">{trip.date}</p>}
       <p className="my-3 font-bold">{trip.stats}</p>
       <img src={tripCardUrl(path, trip.format)} width={portrait ? 1080 : 1200} height={portrait ? 1350 : 630} alt={trip.title + 'の写真カード'} className="w-full rounded-xl shadow" />
-      <ShareButtons className="mt-4" shareText={tripShareText(trip)} shareUrl={SITE_URL + path} campaign="trip_card" analyticsParams={{ trip_template: trip.template, card_format: trip.format }} />
+      <ShareButtons label="旅ページのリンクを共有" className="mt-4" shareText={tripShareText(trip)} shareUrl={SITE_URL + path} campaign="trip_card" analyticsParams={{ trip_template: trip.template, card_format: trip.format }} />
       <TripDownloads path={path} template={trip.template} />
+      <section className="mt-6 rounded-xl bg-white px-4 py-3">
+        <h2 className="font-bold">この旅のポケふたを見に行く</h2>
+        <ul className="mt-2 divide-y divide-[#ede4d3]">
+          {stops.map(([id, place]) => (
+            <li key={id}>
+              <Link prefetch={false} href={'/manhole/' + id} className="flex items-center justify-between gap-3 py-3 text-sm">
+                <span><b>{place?.prefecture}{place?.municipality}</b>
+                  <span className="block">{place?.pokemons?.join('・')}</span>
+                </span>
+                <span className="shrink-0 font-bold text-[#246760]">場所を見る →</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
       <h2 className="mt-7 text-lg font-bold">旅のアルバム</h2>
       <ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
         {trip.photos.map(p => (

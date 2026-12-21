@@ -61,11 +61,11 @@ export default function TripComposer({ choices, surface }: {
       if (res.status === 401) throw new Error('ログインし直してからお試しください。');
       if (res.status === 403) throw new Error('公開状態が変わりました。ページを更新して写真を選び直してください。');
       if (!res.ok) throw new Error('旅カードを作成できませんでした。時間をおいてお試しください。');
-      const { id, title: cardTitle, stats } = await res.json();
+      const { id, title: cardTitle, stats, caption } = await res.json();
       if (!uuid.test(id)) throw new Error('旅カードを開けませんでした。');
       trackEvent('p_trip_card_create', { surface, photo_count: selected.length, trip_template: template, card_format: format });
       if (upload) {
-        setPublished({ body, id, text: tripShareText({ title: cardTitle, stats }) });
+        setPublished({ body, id, text: tripShareText({ title: cardTitle, stats, caption }) });
         setBusy(false);
       } else {
         router.push('/trips/' + id);
@@ -107,7 +107,7 @@ export default function TripComposer({ choices, surface }: {
             shared={published?.body === body && (
               <div className="space-y-2">
                 <ShareButtons shareUrl={SITE_URL + '/trips/' + published.id} campaign="trip_card"
-                  shareText={published.text} analyticsParams={{ surface, trip_template: template, card_format: format }} />
+                  label="旅ページのリンクを共有" shareText={published.text} analyticsParams={{ surface, trip_template: template, card_format: format }} />
                 <a className="block text-center text-sm underline" href={'/trips/' + published.id}>公開した旅ページを見る</a>
               </div>
             )}>
