@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Manhole } from '@/types/database';
 import TripCardPicker from '@/components/visits/TripCardPicker';
-import { publicTripDays } from '@/lib/trip-day';
+import { publicTripDays, tripDay } from '@/lib/trip-day';
 import VisitPhotoCard from '@/components/VisitPhotoCard';
 import VisitVisibilityModal from '@/components/VisitVisibilityModal';
 import { useAnalytics } from '@/lib/hooks/useAnalytics';
@@ -28,7 +28,7 @@ export type JourneyVisit = {
   shot_at: string;
   display_name?: string | null;
   is_public?: boolean;
-  photos: Array<{ id: string; thumbnail_url?: string; is_landscape?: boolean }>;
+  photos: Array<{ id: string; thumbnail_url?: string; ai_tags?: { plush?: boolean } | null; is_landscape?: boolean }>;
 };
 
 const getMunicipality = (manhole?: JourneyVisit['manhole']) =>
@@ -230,7 +230,10 @@ export default function TripDiary({ initialVisits }: { initialVisits: JourneyVis
         </div>
       )}
 
-      {!showPrivateOnly && <TripCardPicker days={publicTripDays(visits)} surface="my_trip" />}
+      {!showPrivateOnly && <TripCardPicker days={publicTripDays(visits)} surface="my_trip"
+        choices={visits.flatMap(v => v.is_public === true && v.manhole ? v.photos.map(p => ({
+          id: p.id, lid: v.manhole_id ?? undefined, plush: p.ai_tags?.plush === true, day: tripDay(v.shot_at), place: getMunicipality(v.manhole),
+        })) : [])} />}
       {/* Monthly diary */}
       {visitsByMonth.length === 0 ? (
         <div className="py-16 text-center">

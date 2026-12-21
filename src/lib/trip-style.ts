@@ -1,0 +1,26 @@
+export const styles = { journal: '旅行雑誌', diary: '日記', archive: 'コレクション' } as const;
+export type TripStyle = keyof typeof styles;
+export type TripFormat = 'wide' | 'portrait';
+export function tripCardUrl(path: string, format: TripFormat = 'wide') {
+  return path + (format === 'portrait' ? '/card?format=portrait' : '/card');
+}
+
+export function tripShareText({ title, stats }: { title: string; stats: string }) {
+  return title + '！ ' + stats;
+}
+
+export const TITLE_LIMIT = 24;
+export const isTripStyle = (value: unknown): value is TripStyle =>
+  typeof value === 'string' && Object.prototype.hasOwnProperty.call(styles, value);
+
+export function suggestedStyle(photos: { plush?: boolean; lid?: number }[]): TripStyle {
+  if (photos.some(p => p.plush)) return 'diary';
+  return new Set(photos.map(p => p.lid).filter(Boolean)).size >= 4 ? 'archive' : 'journal';
+}
+
+export function movePhoto(ids: string[], from: number, to: number) {
+  if (from < 0 || to < 0 || from >= ids.length || to >= ids.length || from === to) return ids;
+  const result = [...ids];
+  result.splice(to, 0, ...result.splice(from, 1));
+  return result;
+}

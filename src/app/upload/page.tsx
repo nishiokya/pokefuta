@@ -25,9 +25,8 @@ import { VISIT_COMMENT_MAX_LENGTH } from '@/lib/visit-tip';
 import { MISSING_PARKING_MESSAGE, PARKING_SUGGESTION, parseReviewTips } from '@/lib/review-tips';
 import { canOfferGift } from '@/lib/visit-gift';
 import { pageTitle } from '@/lib/constants';
-import UploadPhotoShare from '@/components/UploadPhotoShare';
+import UploadTrip from '@/components/UploadTrip';
 import { publicUploadPhotoId, photoShareText } from '@/lib/share';
-import TripCardPicker from '@/components/visits/TripCardPicker';
 import { tripDay } from '@/lib/trip-day';
 import { DESIGN_MANHOLE_SUBMISSION_SUSPENDED } from '@/lib/design-manhole-submission-status';
 import { DesignManholeAfterUploadLink } from '@/components/DesignManhole/SubmitCta';
@@ -1102,14 +1101,13 @@ function UploadPageInner() {
             </p>
           )}
           {sharedPhoto?.matchedManhole && sharedPhoto.uploadedImageId && (
-            <UploadPhotoShare
-              photoIds={[sharedPhoto.uploadedImageId]}
+            <UploadTrip
+              choices={[{ id: sharedPhoto.uploadedImageId, lid: sharedPhoto.matchedManhole.id,
+                day: tripDay(sharedPhoto.visitShotAt), place: manholeDisplayName(sharedPhoto.matchedManhole) }]}
               shareText={photoShareText(manholeDisplayName(sharedPhoto.matchedManhole), [], filterPokemons(sharedPhoto.matchedManhole.pokemons))}
               surface="upload_complete"
-              manholeId={sharedPhoto.matchedManhole.id}
             />
           )}
-          {sharedPhoto && <TripCardPicker days={[tripDay(sharedPhoto.visitShotAt)]} surface="upload_complete" />}
           {/*
             投稿時にひとことを書かなかった人（約87%）にだけ、もう一度だけ頼む。
             書き込み先はこの訪問のひとことなので、蓋の詳細のコメント欄に写真付きで並ぶ。

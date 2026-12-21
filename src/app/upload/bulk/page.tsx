@@ -24,8 +24,8 @@ import { DesignManholeAfterUploadLink } from '@/components/DesignManhole/SubmitC
 import { classifyClientSubmissionError } from '@/lib/analytics/submission-error';
 import { pageTitle } from '@/lib/constants';
 import { publicUploadPhotoId } from '@/lib/share';
-import UploadPhotoShare from '@/components/UploadPhotoShare';
-import TripCardPicker from '@/components/visits/TripCardPicker';
+import UploadTrip from '@/components/UploadTrip';
+import type { TripChoice } from '@/components/TripComposer';
 import { tripDay } from '@/lib/trip-day';
 import { filesFromDataTransfer, isImageFile, makeThumbnail } from './browser-files';
 import { ownVisitsWrite } from '@/lib/own-visits-cache';
@@ -132,8 +132,7 @@ export default function BulkUploadPage() {
   const abortRef = useRef(false);
   // 訪問ができたら、その訪問に残りの写真を足す（再送でも同じ訪問に足す）
   const visitIdByGroupRef = useRef<Record<string, string>>({});
-  const publicPhotoIdsRef = useRef<Record<string, string>>({});
-  const tripDaysRef = useRef(new Set<string>());
+  const publicChoicesRef = useRef<Record<string, TripChoice>>({});
   const inputRef = useRef<HTMLInputElement>(null);
   // 写真の取り込み中に、もう一度選ばれた分を受け付けない（フォルダの読み込みは時間がかかり、
   // 遅い方が先の取り込み結果を上書きする）
@@ -342,8 +341,7 @@ export default function BulkUploadPage() {
     setAborted(false);
     abortRef.current = false;
     visitIdByGroupRef.current = {};
-    publicPhotoIdsRef.current = {};
-    tripDaysRef.current.clear();
+    publicChoicesRef.current = {};
     uncertainIdsRef.current = new Set();
     sentSizeByIdRef.current = {};
     runRef.current = null;
@@ -412,9 +410,10 @@ export default function BulkUploadPage() {
     // 既存の非公開訪問への追加では共有を出さない。
     const publicId = publicUploadPhotoId(body);
     if (publicId) {
-      publicPhotoIdsRef.current[photo.id] = publicId;
       const day = tripDay(body.visit_shot_at);
-      if (day) tripDaysRef.current.add(day);
+      publicChoicesRef.current[photo.id] = {
+        id: publicId, day, lid: group.manhole.id, place: group.manhole.municipality || group.manhole.prefecture,
+      };
     }
     return (typeof body.visit_id === 'string' ? body.visit_id : visitId) as string;
   };
@@ -724,8 +723,7 @@ export default function BulkUploadPage() {
           <div className="grid min-w-0 gap-4">
             {phase === 'done' && (
               <DoneSummary
-                tripDays={[...tripDaysRef.current].sort().reverse()}
-                sharePhotoIds={Object.values(publicPhotoIdsRef.current)}
+                choices={Object.values(publicChoicesRef.current)}
                 doneCount={doneCount}
                 failedCount={failedCount}
                 placeCount={succeededKeys.size}
@@ -1059,8 +1057,7 @@ function SendBadge({ state }: { state?: SendState }) {
 }
 
 function DoneSummary({
-  tripDays,
-  sharePhotoIds,
+  choices,
   doneCount,
   failedCount,
   placeCount,
@@ -1070,8 +1067,7 @@ function DoneSummary({
   onRestart,
   trackNavClick,
 }: {
-  tripDays: string[];
-  sharePhotoIds: string[];
+  choices: TripChoice[];
   doneCount: number;
   failedCount: number;
   placeCount: number;
@@ -1108,6 +1104,9 @@ function DoneSummary({
           </p>
         </div>
       )}
+      <UploadTrip surface="bulk_upload_complete"
+        choices={[...choices].sort((a, b) => (a.day || '').localeCompare(b.day || ''))}
+        shareText="ポケふた巡りの写真を記録しました！" />
       <p className="mt-3 text-xs text-[#2A2A2A]/70">次に来る人へのひとことは、下の蓋の名前から蓋のページで書けます。</p>
       <div className="mt-3 flex flex-wrap gap-2">
         <Link
@@ -1128,9 +1127,6 @@ function DoneSummary({
           続けて投稿する
         </button>
       </div>
-      <TripCardPicker days={tripDays} surface="bulk_upload_complete" />
-      <UploadPhotoShare photoIds={sharePhotoIds} surface="bulk_upload_complete"
-        shareText="ポケふた巡りの写真を記録しました！" />
       {doneCount > 0 && <DesignManholeAfterUploadLink surface="bulk_upload_complete" className="mt-4" />}
     </section>
   );

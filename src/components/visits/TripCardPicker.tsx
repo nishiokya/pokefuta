@@ -2,16 +2,22 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import TripComposer, { type TripChoice } from '@/components/TripComposer';
 import Link from 'next/link';
 import { trackEvent } from '@/lib/analytics/gtag';
 
-export default function TripCardPicker({ days, surface }: { days: string[]; surface: string }) {
+export default function TripCardPicker({ days, surface, choices }: { days: string[]; surface: string; choices?: TripChoice[] }) {
   const [selected, setSelected] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
   const router = useRouter();
   const day = days.includes(selected) ? selected : days[0];
-  if (!day) return null;
+  const composer = choices?.length ? (
+    <div className="mt-3">
+      <TripComposer choices={choices} surface="trip_diary" />
+    </div>
+  ) : null;
+  if (!day) return composer;
 
   async function openCard() {
     setBusy(true);
@@ -42,6 +48,7 @@ export default function TripCardPicker({ days, surface }: { days: string[]; surf
         {busy ? '読み込み中…' : day.replaceAll('-', '/') + ' の旅カードを見る'}
       </button>
       {error && <p role="alert">カードを開けませんでした。<Link href="/profile" prefetch={false} className="underline">プロフィールを確認</Link></p>}
+      {composer}
     </section>
   );
 }

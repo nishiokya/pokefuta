@@ -39,7 +39,7 @@ export default function ShareButtons({
 }: ShareButtonsProps) {
   const { trackShareClick, trackShareX, trackShareLine, trackCopyLink } = useAnalytics();
 
-  const urlFor = (channel: ShareChannel) => socialCampaignUrl(shareUrl, channel, campaign);
+  const urlFor = (channel: ShareChannel) => socialCampaignUrl(shareUrl, channel, campaign, analyticsParams?.trip_template);
   const paramsFor = (channel: ShareChannel) => ({
     surface: campaign, ...analyticsParams, share_channel: channel, share_campaign: campaign,
   });

@@ -4,6 +4,7 @@ import { socialCampaignUrl, socialReferral, type ShareCampaign } from '../src/li
 import { publicUploadPhotoId } from '../src/lib/share';
 
 const routes: Record<ShareCampaign, string> = {
+  trip_card: '/trips/example',
   upload_complete: '/p/one',
   bulk_upload_complete: '/p/two',
   photo_detail: '/p/photo',
@@ -50,4 +51,14 @@ test('APIが公開を確定した写真のみ共有対象にする', () => {
 
 test('trip_day は日付の旅カードページだけで着地とみなす', () => {
   assert.equal(socialReferral('/users/u1/trips/latest', '?utm_source=x&utm_medium=social&utm_campaign=trip_day'), null);
+});
+
+test('写真選択カードの流入だけに許可したテンプレート名を付ける', () => {
+  const url = new URL(socialCampaignUrl('https://pokefuta.com/trips/abc', 'line', 'trip_card', 'diary'));
+  assert.deepEqual(socialReferral(url.pathname, url.search), {
+    share_channel: 'line', share_campaign: 'trip_card', trip_template: 'diary',
+  });
+  url.searchParams.set('utm_content', 'unknown');
+  assert.equal(socialReferral(url.pathname, url.search)?.trip_template, undefined);
+  assert.equal(new URL(socialCampaignUrl('https://pokefuta.com/p/abc', 'line', 'photo_detail', 'journal')).searchParams.has('utm_content'), false);
 });
