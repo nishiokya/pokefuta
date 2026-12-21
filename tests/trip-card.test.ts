@@ -1,10 +1,10 @@
 import { tripManifestId } from '../src/lib/trip-manifest';
 import { MAX_IMAGE_BYTES, readTripImage } from '../src/lib/trip-thumbnail';
-import { movePhoto, suggestedStyle } from '../src/lib/trip-style';
+import { tripCardUrl, tripShareText, movePhoto, suggestedStyle } from '../src/lib/trip-style';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { tripDay } from '../src/lib/trip-day';
-import { selection, summarizeTrip, type TripPhoto } from '../src/lib/trip-card';
+import { initialUploadIds, selection, summarizeTrip, type TripPhoto } from '../src/lib/trip-card';
 
 function photo(n: number): TripPhoto {
   return {
@@ -115,4 +115,25 @@ test('長さ不明の画像も上限を超えたらストリームを中断す�
   });
   await assert.rejects(readTripImage(new Response(body)), /大きすぎます/);
   assert.equal(cancelled, true);
+});
+
+test('10枚以上の初期選択は新しい撮影日と異なるふたを優先し、残りは新しい順に補う', () => {
+  const choices = Array.from({ length: 12 }, (_, i) => ({
+    id: String(i), day: '2026-12-' + (10 + i), lid: Math.min(i, 3),
+  }));
+  assert.deepEqual(initialUploadIds(choices), ['11', '2', '1', '0', '10', '9', '8', '7', '6']);
+  assert.deepEqual(initialUploadIds(choices.map((c, lid) => ({ ...c, lid }))),
+    ['11', '10', '9', '8', '7', '6', '5', '4', '3']);
+  assert.deepEqual(initialUploadIds(choices.slice(0, 9)), choices.slice(0, 9).map(c => c.id));
+});
+
+test('横長はOGPと同じURLを使い、縦長だけクエリで指定する', () => {
+  assert.equal(tripCardUrl('/trips/a', 'wide'), tripCardUrl('/trips/a'));
+  assert.equal(tripCardUrl('/trips/a'), '/trips/a/card');
+  assert.equal(tripCardUrl('/trips/a', 'portrait'), '/trips/a/card?format=portrait');
+});
+
+test('共有文にはカードの自動タイトルと集計を使う', () => {
+  const trip = summarizeTrip(input, rows)!;
+  assert.equal(tripShareText(trip), '鹿児島県のポケふた旅！ ' + trip.stats);
 });

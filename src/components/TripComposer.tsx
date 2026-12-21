@@ -2,9 +2,9 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { MAX_TRIP_PHOTOS, uuid } from '@/lib/trip-card';
+import { initialUploadIds, MAX_TRIP_PHOTOS, uuid } from '@/lib/trip-card';
 import TripPreview from './TripPreview';
-import { styles, TITLE_LIMIT, suggestedStyle, movePhoto, type TripStyle, type TripFormat } from '@/lib/trip-style';
+import { tripShareText, styles, TITLE_LIMIT, suggestedStyle, movePhoto, type TripStyle, type TripFormat } from '@/lib/trip-style';
 import ShareButtons from './ShareButtons';
 import { SITE_URL } from '@/lib/constants';
 import { trackEvent } from '@/lib/analytics/gtag';
@@ -18,8 +18,8 @@ export default function TripComposer({ choices, surface }: {
   const router = useRouter();
   const upload = surface !== 'trip_diary';
   const [open, setOpen] = useState(upload);
-  const [ids, setIds] = useState<string[]>(() => upload ? choices.slice(0, MAX_TRIP_PHOTOS).map(c => c.id) : []);
-  const [published, setPublished] = useState<{ body: string; id: string }>();
+  const [ids, setIds] = useState<string[]>(() => upload ? initialUploadIds(choices) : []);
+  const [published, setPublished] = useState<{ body: string; id: string; text: string }>();
   const started = useRef(false);
   useEffect(() => {
     if (upload && !started.current) {
@@ -61,11 +61,11 @@ export default function TripComposer({ choices, surface }: {
       if (res.status === 401) throw new Error('ログインし直してからお試しください。');
       if (res.status === 403) throw new Error('公開状態が変わりました。ページを更新して写真を選び直してください。');
       if (!res.ok) throw new Error('旅カードを作成できませんでした。時間をおいてお試しください。');
-      const { id } = await res.json();
+      const { id, title: cardTitle, stats } = await res.json();
       if (!uuid.test(id)) throw new Error('旅カードを開けませんでした。');
       trackEvent('p_trip_card_create', { surface, photo_count: selected.length, trip_template: template, card_format: format });
       if (upload) {
-        setPublished({ body, id });
+        setPublished({ body, id, text: tripShareText({ title: cardTitle, stats }) });
         setBusy(false);
       } else {
         router.push('/trips/' + id);
@@ -107,7 +107,7 @@ export default function TripComposer({ choices, surface }: {
             shared={published?.body === body && (
               <div className="space-y-2">
                 <ShareButtons shareUrl={SITE_URL + '/trips/' + published.id} campaign="trip_card"
-                  shareText={title.trim() || '今回のポケふた旅'} analyticsParams={{ surface, trip_template: template, card_format: format }} />
+                  shareText={published.text} analyticsParams={{ surface, trip_template: template, card_format: format }} />
                 <a className="block text-center text-sm underline" href={'/trips/' + published.id}>公開した旅ページを見る</a>
               </div>
             )}>

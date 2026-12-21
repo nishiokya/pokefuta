@@ -1,6 +1,14 @@
 export const styles = { journal: '旅行雑誌', diary: '日記', archive: 'コレクション' } as const;
 export type TripStyle = keyof typeof styles;
 export type TripFormat = 'wide' | 'portrait';
+export function tripCardUrl(path: string, format: TripFormat = 'wide') {
+  return path + (format === 'portrait' ? '/card?format=portrait' : '/card');
+}
+
+export function tripShareText({ title, stats }: { title: string; stats: string }) {
+  return title + '！ ' + stats;
+}
+
 export const TITLE_LIMIT = 24;
 export const isTripStyle = (value: unknown): value is TripStyle =>
   typeof value === 'string' && Object.prototype.hasOwnProperty.call(styles, value);

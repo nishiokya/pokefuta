@@ -1,3 +1,4 @@
+import { tripCardUrl, tripShareText } from '@/lib/trip-style';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -16,7 +17,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const url = SITE_URL + '/trips/' + params.id;
   const title = trip.title;
   const description = [trip.date, trip.stats].filter(Boolean).join(' ｜ ');
-  const images = [{ url: url + '/card', width: 1200, height: 630, alt: title }];
+  const images = [{ url: tripCardUrl(url), width: 1200, height: 630, alt: title }];
   return { title, description, robots, alternates: { canonical: url },
     openGraph: { title, description, url, images, siteName: SITE_NAME },
     twitter: { card: 'summary_large_image', title, description, images } };
@@ -32,8 +33,8 @@ export default async function TripPage({ params }: Props) {
       <h1 className="text-2xl font-black">{trip.title}</h1>
       {trip.date && <p className="mt-1 text-sm">{trip.date}</p>}
       <p className="my-3 font-bold">{trip.stats}</p>
-      <img src={path + '/card?format=' + trip.format} width={portrait ? 1080 : 1200} height={portrait ? 1350 : 630} alt={trip.title + 'の写真カード'} className="w-full rounded-xl shadow" />
-      <ShareButtons className="mt-4" shareText={trip.title + '！ ' + trip.stats} shareUrl={SITE_URL + path} campaign="trip_card" analyticsParams={{ trip_template: trip.template, card_format: trip.format }} />
+      <img src={tripCardUrl(path, trip.format)} width={portrait ? 1080 : 1200} height={portrait ? 1350 : 630} alt={trip.title + 'の写真カード'} className="w-full rounded-xl shadow" />
+      <ShareButtons className="mt-4" shareText={tripShareText(trip)} shareUrl={SITE_URL + path} campaign="trip_card" analyticsParams={{ trip_template: trip.template, card_format: trip.format }} />
       <TripDownloads path={path} template={trip.template} />
       <h2 className="mt-7 text-lg font-bold">旅のアルバム</h2>
       <ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">

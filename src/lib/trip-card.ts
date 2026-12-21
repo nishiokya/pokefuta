@@ -3,6 +3,24 @@ import { isTripStyle, TITLE_LIMIT, type TripFormat, type TripStyle } from './tri
 import areas from './trip-areas.json';
 
 export const MAX_TRIP_PHOTOS = 9;
+
+// 上限を超える場合、新しい撮影日から各ふたの代表を選び、余った枠は新しい写真で埋める。
+export function initialUploadIds(choices: { id: string; day?: string; lid?: number }[]) {
+  if (choices.length <= MAX_TRIP_PHOTOS) return choices.map(c => c.id);
+  const newest = [...choices].sort((a, b) => (b.day ?? '').localeCompare(a.day ?? ''));
+  const seen = new Set<number>();
+  const first: string[] = [];
+  const rest: string[] = [];
+  for (const { id, lid } of newest) {
+    if (lid !== undefined && seen.has(lid)) rest.push(id);
+    else {
+      first.push(id);
+      if (lid !== undefined) seen.add(lid);
+    }
+  }
+  return [...first, ...rest].slice(0, MAX_TRIP_PHOTOS);
+}
+
 export const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 export type TripSelection = { ids: string[]; dates: boolean; template?: TripStyle; title?: string; format?: TripFormat };
 
