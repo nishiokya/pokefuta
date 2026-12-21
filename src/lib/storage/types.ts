@@ -1,6 +1,7 @@
 export interface PutOptions {
   contentType?: string;
   cacheControl?: string;
+  ifAbsent?: boolean;
   metadata?: Record<string, string>;
 }
 
@@ -12,6 +13,7 @@ export interface SignedUrl {
 export interface StorageAdapter {
   put(key: string, data: ArrayBuffer | Buffer | Blob, options?: PutOptions): Promise<void>;
   getSignedUrl(key: string, ttlSec: number): Promise<SignedUrl>;
+  listObjects?(prefix: string): Promise<{ key: string; modified: number }[]>;
   move?(srcKey: string, dstKey: string): Promise<void>;
   exists?(key: string): Promise<boolean>;
   delete?(key: string): Promise<void>;

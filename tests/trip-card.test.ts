@@ -1,3 +1,4 @@
+import { feedKey, feedPage } from '../src/lib/trip-feed';
 import { tripManifestId } from '../src/lib/trip-manifest';
 import { MAX_IMAGE_BYTES, readTripImage } from '../src/lib/trip-thumbnail';
 import { tripCardUrl, tripShareText, movePhoto, suggestedStyle } from '../src/lib/trip-style';
@@ -136,4 +137,26 @@ test('横長はOGPと同じURLを使い、縦長だけクエリで指定する',
 test('共有文にはカードの自動タイトルと集計を使う', () => {
   const trip = summarizeTrip(input, rows)!;
   assert.equal(tripShareText(trip), '鹿児島県のポケふた旅！ ' + trip.stats);
+});
+
+test('みんなの旅は投稿の新しい順。同時刻もページをまたいで重複せず、新着でずれない', () => {
+  const time = Date.parse('2026-12-21T10:00:00Z');
+  const items = Array.from({ length: 10 }, (_, i) => ({
+    key: feedKey(photo(i).id), modified: time + (i === 0 ? 1000 : 0),
+  }));
+  const first = feedPage(items);
+  assert.deepEqual(first.entries.map(e => e.id), [0, 9, 8, 7, 6, 5, 4, 3].map(i => photo(i).id));
+  assert.ok(first.next);
+  const next = feedPage([...items, { key: feedKey(photo(11).id), modified: time + 2000 }], first.next);
+  assert.deepEqual(next.entries.map(e => e.id), [photo(2).id, photo(1).id]);
+  assert.equal(next.next, null);
+});
+
+test('通常の共有リンク・不正な掲載キー・無効な日時は一覧に載せない', () => {
+  const modified = Date.now();
+  assert.deepEqual(feedPage([
+    { key: 'trips/v1/' + photo(1).id + '.json', modified },
+    { key: feedKey('../other'), modified },
+    { key: feedKey(photo(2).id), modified: NaN },
+  ], 'invalid'), { entries: [], next: null });
 });

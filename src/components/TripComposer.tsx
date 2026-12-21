@@ -108,7 +108,7 @@ export default function TripComposer({ choices, surface }: {
               <div className="space-y-2">
                 <ShareButtons shareUrl={SITE_URL + '/trips/' + published.id} campaign="trip_card"
                   shareText={published.text} analyticsParams={{ surface, trip_template: template, card_format: format }} />
-                <a className="block text-center text-sm underline" href={'/trips/' + published.id}>公開した旅ページを見る</a>
+                <a className="block text-center text-sm underline" href={'/trips/' + published.id}>旅ページを見る・みんなの旅に投稿</a>
               </div>
             )}>
             <div className="flex flex-wrap gap-1">

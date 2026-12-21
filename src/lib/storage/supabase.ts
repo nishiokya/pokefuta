@@ -4,6 +4,17 @@ import type { StorageAdapter, PutOptions, SignedUrl } from './types';
 export class SupabaseStorageAdapter implements StorageAdapter {
   constructor(private bucket: string = 'photos') {}
 
+  async listObjects(prefix: string) {
+    const entries: { key: string; modified: number }[] = [];
+    for (let offset = 0; ; offset += 100) {
+      const { data, error } = await supabase.storage.from(this.bucket)
+        .list(prefix.replace(/\/$/, ''), { limit: 100, offset, sortBy: { column: 'name', order: 'asc' } });
+      if (error) throw error;
+      for (const item of data) if (item.created_at) entries.push({ key: prefix + item.name, modified: Date.parse(item.created_at) });
+      if (data.length < 100) return entries;
+    }
+  }
+
   async put(key: string, data: ArrayBuffer | Buffer | Blob, options?: PutOptions): Promise<void> {
     const { error } = await supabase.storage.from(this.bucket).upload(key, data, {
       contentType: options?.contentType,
@@ -12,6 +23,7 @@ export class SupabaseStorageAdapter implements StorageAdapter {
       metadata: options?.metadata,
     });
 
+    if (error && options?.ifAbsent && await this.exists(key)) return;
     if (error) {
       console.error('Supabase storage upload error:', error);
       throw new Error(`Failed to upload to Supabase: ${error.message}`);

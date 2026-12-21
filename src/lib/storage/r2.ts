@@ -1,4 +1,4 @@
-import { S3Client, PutObjectCommand, GetObjectCommand, DeleteObjectCommand, HeadObjectCommand } from '@aws-sdk/client-s3';
+import { S3Client, ListObjectsV2Command, PutObjectCommand, GetObjectCommand, DeleteObjectCommand, HeadObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import type { StorageAdapter, PutOptions, SignedUrl } from './types';
 
@@ -36,6 +36,21 @@ export class R2StorageAdapter implements StorageAdapter {
     });
   }
 
+  async listObjects(prefix: string) {
+    const entries: { key: string; modified: number }[] = [];
+    let token: string | undefined;
+    do {
+      const page = await this.s3Client.send(new ListObjectsV2Command({
+        Bucket: this.bucket, Prefix: prefix, ContinuationToken: token,
+      }));
+      for (const item of page.Contents ?? []) {
+        if (item.Key && item.LastModified) entries.push({ key: item.Key, modified: item.LastModified.getTime() });
+      }
+      token = page.NextContinuationToken;
+    } while (token);
+    return entries;
+  }
+
   async put(key: string, data: ArrayBuffer | Buffer | Blob, options?: PutOptions): Promise<void> {
     try {
       let bodyData: Buffer;
@@ -53,6 +68,7 @@ export class R2StorageAdapter implements StorageAdapter {
         Bucket: this.bucket,
         Key: key,
         Body: bodyData,
+        IfNoneMatch: options?.ifAbsent ? '*' : undefined,
         ContentType: options?.contentType,
         CacheControl: options?.cacheControl ?? 'public, max-age=31536000, immutable',
         Metadata: options?.metadata,
@@ -60,6 +76,7 @@ export class R2StorageAdapter implements StorageAdapter {
 
       await this.s3Client.send(command);
     } catch (error) {
+      if (options?.ifAbsent && (error as { $metadata?: { httpStatusCode?: number } })?.$metadata?.httpStatusCode === 412) return;
       console.error('R2 storage upload error:', error);
       throw new Error(`Failed to upload to R2: ${error instanceof Error ? error.message : 'Unknown error'}`, { cause: error });
     }

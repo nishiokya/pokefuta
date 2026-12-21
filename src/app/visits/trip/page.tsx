@@ -75,6 +75,7 @@ export default function VisitsTripPage() {
                 取り直されず、古い件数で共有してしまう。共有はコレクション（/visits）から */}
             {/* タブはスマホで一番上（スタンプ / 旅の記録 / バッジ） */}
             <VisitsSwitcher current="trip" />
+            <a href="/trips/" className="block rounded-xl bg-white px-4 py-3 text-center font-bold text-[#246760]">みんなのポケふた旅を見る →</a>
             <ProfileCard />
             <TripActivity visits={visits} className="lg:hidden" />
             <TripDiary initialVisits={visits} />
