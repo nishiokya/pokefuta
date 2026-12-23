@@ -5,7 +5,7 @@ import { pickCoverPhotos, type CoverPhotoCandidate } from '../src/lib/manhole-co
 const photo = (
   id: string,
   manholeId: number | null,
-  options: { qualityScore?: number; isLandscape?: boolean; createdAt?: string; comment?: string } = {}
+  options: { qualityScore?: number; isLandscape?: boolean; createdAt?: string; comment?: string; located?: boolean } = {}
 ): CoverPhotoCandidate => ({
   id,
   manhole_id: manholeId,
@@ -13,6 +13,19 @@ const photo = (
   quality_score: options.qualityScore ?? null,
   is_landscape: options.isLandscape ?? false,
   visit: { comment: options.comment ?? null, is_public: true },
+  ...(options.located === undefined ? {} : { has_shot_location: options.located }),
+});
+
+test('代表は撮影位置のある写真から選ぶ。位置のある蓋の写真が無い蓋だけ並びの先頭', () => {
+  const result = pickCoverPhotos([
+    photo('no-location-best', 1, { qualityScore: 0.9, located: false }),
+    photo('located', 1, { qualityScore: 0.5, located: true }),
+    photo('located-scenery', 1, { qualityScore: 0.99, located: true, isLandscape: true }),
+    photo('only-no-location', 2, { qualityScore: 0.9, located: false }),
+    photo('only-no-location-low', 2, { qualityScore: 0.1, located: false }),
+  ]);
+  assert.equal(result['1'].photo_id, 'located');
+  assert.equal(result['2'].photo_id, 'only-no-location');
 });
 
 test('蓋ごとに1枚、スコアの高い写真を選ぶ', () => {
@@ -84,6 +97,22 @@ test('列を絞って読んだ行から ai_tags を組み立て直し、選び�
   const result = pickCoverPhotos([plain, centered]);
   assert.equal(result['7'].photo_id, 'centered');
   assert.deepEqual(result['7'].lid_crop, { lid: { x: 1 }, crop: { y: 2 } });
+});
+
+test('行の visit.shot_location から位置の有無だけを読み、応答には載せない', async () => {
+  const { coverPhotoCandidateFromRow } = await import('../src/lib/manhole-cover-photos');
+  const base = {
+    manhole_id: 7, created_at: '2026-10-01T00:00:00Z', quality_score: 0.5, quality_eligible: true, is_landscape: false,
+    ai_scene: null, ai_lid_fits: null, ai_rep_score: null, ai_lid: null, ai_crop: null,
+  };
+  const located = coverPhotoCandidateFromRow({ ...base, id: 'located', visit: { shot_location: '0101000020E6100000' } });
+  const noLocation = coverPhotoCandidateFromRow({ ...base, id: 'none', quality_score: 0.9, visit: { shot_location: null } });
+  assert.equal(located.has_shot_location, true);
+  assert.equal(noLocation.has_shot_location, false);
+  const result = pickCoverPhotos([located, noLocation]);
+  assert.equal(result['7'].photo_id, 'located');
+  assert.equal('has_shot_location' in result['7'], false);
+  assert.equal(JSON.stringify(result).includes('0101000020E6100000'), false);
 });
 
 test('図鑑の manholes.json の cover から代表写真を作る', async () => {
