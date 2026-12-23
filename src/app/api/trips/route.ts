@@ -23,7 +23,7 @@ export async function POST(request: Request) {
   }
   // 写真IDと表示設定のみを保存。位置・ユーザーID・画像は複製しない。
   const id = tripManifestId(user.id, input);
-  const result = { id, title: trip.title, stats: trip.stats };
+  const result = { id, title: trip.title, stats: trip.stats, caption: trip.caption };
   if (await storage.exists?.(tripKey(id))) return NextResponse.json(result);
   await storage.put(tripKey(id), Buffer.from(JSON.stringify(input)), {
     contentType: 'application/json', cacheControl: 'private, no-store',

@@ -1,9 +1,9 @@
 import type { CSSProperties } from 'react';
-import type { TripStyle } from '@/lib/trip-style';
+import { journalPhotoSide, type TripStyle } from '@/lib/trip-style';
 
 type Props = {
   template: TripStyle; photos: string[]; labels: string[]; title: string; heading: string;
-  count: number; location: string; date: string; portrait: boolean;
+  highlights?: string; count: number; location: string; date: string; portrait: boolean;
 };
 
 const box = (left: number, top: number, width: number, height: number): CSSProperties =>
@@ -21,26 +21,33 @@ const end = { justifyContent: 'flex-end' } as const;
 const center = { justifyContent: 'center' } as const;
 const number = (n: number) => String(n).padStart(2, '0');
 
-function Journal({ photos, title, location, heading, date, portrait: v }: Props) {
-  const x = v ? 56 : 644;
-  const w = v ? 968 : 516;
-  const big = v ? (photos.length > 1 ? 680 : 634) : 576;
+function Journal({ photos, title, location, highlights, count, date, portrait: v }: Props) {
+  const single = photos.length === 1;
+  const x = v ? 48 : 668;
+  const width = v ? 984 : 486;
+  const ink = '#104c48';
+  const accent = '#b43e20';
+  const top = v ? 36 : 39;
+  const big = journalPhotoSide(v, photos.length, 0);
+  const y = v ? (single ? 126 : 333) : 0;
+  const caption = highlights || location;
   return <>
-    <img alt="" src={photos[0]} style={box(v ? (photos.length > 1 ? 56 : 223) : 27, v ? 320 : 27, big, big)} />
-    {line('T R A V E L   J O U R N A L', x, v ? 44 : 26, w / 2, v ? 23 : 16)}
-    {line('JAPAN', x + w / 2, v ? 44 : 26, w / 2, v ? 23 : 16, end)}
-    <div style={{ ...box(x, v ? 98 : 65, w, 2), backgroundColor: '#483425' }} />
-    {line(heading, x - 5, v ? 95 : 58, w, v ? 151 : 108, serif)}
-    {line(title, x, v ? 1035 : photos.length > 1 ? 215 : 264, w, v ? 64 : 41)}
+    <img alt="" src={photos[0]} style={box(v ? x : 0, y, big, big)} />
+    {line('Pokéfuta', x, top - 16, width * .58, v ? 75 : 54, { ...serif, color: ink })}
+    {line('TRAVEL JOURNAL', x + width * .58, top + (v ? 28 : 16), width * .42, v ? 25 : 17, end)}
+    <div style={{ ...box(x, top + (v ? 75 : 62), width, 3), backgroundColor: ink }} />
+    {line(title, x, v ? (single ? 1124 : 148) : (single ? 166 : 122), width, v ? 72 : 48)}
+    {line(caption, x, v ? (single ? 1220 : 250) : (single ? 247 : 192), width, v ? 37 : 26, { color: accent })}
     {photos.slice(1).map((src, i) => {
-      const side = v ? 270 : 250;
-      return <img key={i} alt="" src={src}
-        style={box(v ? 754 : x + i * 266, v ? 320 + i * 288 : 300, side, side)} />;
+      const side = journalPhotoSide(v, photos.length, i + 1);
+      return <img key={i} alt="" src={src} style={box(v ? 752 : x + i * 242, v ? 333 + i * 298 : 252, side, side)} />;
     })}
-    {(v || photos.length < 3) && line('Travel notes', v ? 754 : 916, v ? 910 : 413, v ? 270 : 240, 37,
-      { ...serif, color: '#a54b28' })}
-    {line([location, date].filter(Boolean).join('   /   '), x, v ? 1240 : 571, v ? 726 : 360, v ? 28 : 18)}
-    {line('pokefuta.com', x + w - 190, v ? 1240 : 567, 190, v ? 28 : 22, { ...serif, ...end })}
+    {(!v || !single) && <>
+      {line(number(count), x, v ? 1030 : single ? 309 : 476, v ? 280 : 168, v ? 132 : single ? 132 : 58, { ...serif, color: ink })}
+      {line('枚のポケふた', x + (v ? 196 : single ? 178 : 86), v ? 1120 : single ? 405 : 506, 305, v ? 40 : 25)}
+    </>}
+    {line([location, date].filter(Boolean).join('  /  '), x, v ? 1285 : 568, v ? 715 : 320, v ? 26 : 18)}
+    {line('pokefuta.com', x + width - 195, v ? 1281 : 565, 195, v ? 29 : 22, { ...serif, ...end })}
   </>;
 }
 
@@ -80,7 +87,7 @@ function Diary({ photos, title, heading, date, labels, location, portrait: v }: 
   </>;
 }
 
-function Archive({ photos, count, labels, title, location, date, portrait: v }: Props) {
+function Archive({ photos, count, labels, title, location, date, highlights, portrait: v }: Props) {
   const columns = Math.ceil(Math.sqrt(photos.length));
   const rows = Math.ceil(photos.length / columns);
   const cell = (v ? 960 : 657) / columns;
@@ -91,8 +98,8 @@ function Archive({ photos, count, labels, title, location, date, portrait: v }: 
     {line('POKÉFUTA   /   COLLECTION', left, v ? 40 : 66, 416, v ? 24 : 21)}
     {line(title, left, v ? 90 : 105, v ? 690 : 440, v ? 60 : 41)}
     {line(number(count), v ? 760 : 26, v ? 2 : 119, v ? 210 : 351, v ? 137 : 225, { color: '#df4c1a' })}
-    {line('LIDS', v ? 951 : 349, v ? 124 : 339, 100, v ? 25 : 34)}
-    {line(location, left, v ? 1247 : 452, v ? 404 : 434, v ? 26 : 24)}
+    {line('枚', v ? 948 : 350, v ? 111 : 321, 86, v ? 38 : 52)}
+    {line(highlights || location, left, v ? 1247 : 452, v ? 404 : 434, v ? 26 : 24)}
     {line(date, v ? 477 : left, v ? 1248 : 497, 387, 22)}
     {line('pokefuta.com', v ? 852 : left, v ? 1245 : 558, 180, 25, serif)}
     <div style={{ ...box(left, v ? 211 : 50, v ? 962 : 431, 2), backgroundColor: '#18201e' }} />
@@ -102,7 +109,7 @@ function Archive({ photos, count, labels, title, location, date, portrait: v }: 
       const x = (v ? 540 : 841) + (i % columns - rowCount / 2) * cell;
       const y = (v ? 728 : 315) + (row - rows / 2) * height;
       return <div key={i} style={box(x, y, cell, height)}>
-        <img alt="" src={src} style={{ ...box((cell - side) / 2, 0, side, side), borderRadius: '50%' }} />
+        <img alt="" src={src} style={{ ...box((cell - side) / 2, 0, side, side), borderRadius: v ? 24 : 14 }} />
         {line(number(i + 1) + '   ' + labels[i], 6, side + 5, cell - 12, v ? 24 : 17, center)}
       </div>;
     })}
@@ -111,7 +118,7 @@ function Archive({ photos, count, labels, title, location, date, portrait: v }: 
 
 export default function TripCard(props: Props) {
   const { template, portrait } = props;
-  const [backgroundColor, color] = { journal: ['#f8f5ef','#432f22'], diary: ['#f5e9d6','#244674'], archive: ['#f2f2eb','#18201e'] }[template];
+  const [backgroundColor, color] = { journal: ['#fff8e9','#123c39'], diary: ['#f5e9d6','#244674'], archive: ['#f2f2eb','#18201e'] }[template];
   return <div style={{ display: 'flex', position: 'relative', width: portrait ? 1080 : 1200, height: portrait ? 1350 : 630,
     backgroundColor, color, fontFamily: 'Noto', fontWeight: 700 }}>
     {template === 'journal' ? <Journal {...props} /> : template === 'diary' ? <Diary {...props} /> : <Archive {...props} />}

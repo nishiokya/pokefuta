@@ -58,16 +58,35 @@ export function summarizeTrip(input: TripSelection, rows: TripPhoto[], owner?: s
   const lids = new Set(photos.map(p => p.manhole_id));
   const places = photos.map(p => p.manhole!);
   const prefectures = [...new Set(places.map(p => p.prefecture).filter(Boolean))];
-  const cities = new Set(places.filter(p => p.municipality).map(p => p.prefecture + p.municipality));
+  // 全件の市町村が判明しているときだけ、訪問先や市町村数を明記する。
+  const cities = new Map<string, string>();
+  for (const place of places) {
+    const town = place.municipality?.trim();
+    if (!town) {
+      cities.clear();
+      break;
+    }
+    cities.set(place.prefecture + town, town);
+  }
+  const shortNames = [...cities.values()];
+  const towns = [...cities].map(([full, short]) =>
+    shortNames.indexOf(short) === shortNames.lastIndexOf(short) ? short : full);
+  const names = [...new Set(places.flatMap(p => p.pokemons ?? []).filter(Boolean))];
   const days = input.dates ? [...new Set(photos.map(p => tripDay(p.visit!.shot_at)).filter(Boolean))].sort() : [];
   const date = days.length > 1 ? days[0] + ' 〜 ' + days[days.length - 1] : days[0] || '';
   const defaultTitle = prefectures.length === 1 ? prefectures[0] + 'のポケふた旅' : '今回のポケふた旅';
   const stats = [lids.size + '枚のポケふた', cities.size && cities.size + '市町村', prefectures.length > 1 && prefectures.length + '都道府県'].filter(Boolean).join(' ・ ');
   // 図鑑 dataset/trip_areas.json の掲載エリア。該当しなければ全国のルート一覧へ。
   const routes = areas.filter(area => area.ids.some(id => lids.has(id)));
-  const location = cities.size === 1 && prefectures.length === 1 ? [...cities][0] : prefectures.slice(0, 2).join('・');
+  const location = cities.size === 1 && prefectures.length === 1 ? [...cities.keys()][0] : prefectures.slice(0, 2).join('・');
   const area = routes.find(r => [...lids].every(id => r.ids.includes(id)));
   const heading = area ? area.slug.split('-').map(s => s[0].toUpperCase() + s.slice(1)).join(' ') : 'My Trip';
-  return { photos, title: input.title || defaultTitle, stats, date, routes, location, heading,
+  const highlights = towns.length > 1 ? towns.slice(0, 3).join('・') : names.slice(0, 3).join('・');
+  const caption = input.title || (towns.length === 1 && names.length && lids.size === 1
+    ? towns[0] + 'で' + names.slice(0, 3).join('・') + 'のポケふたを発見！'
+    : towns.length >= 1 && towns.length <= 3
+      ? towns.join('・') + 'でポケふたを' + lids.size + '枚見つけました！'
+      : defaultTitle + '！ ' + stats);
+  return { photos, caption, highlights, title: input.title || defaultTitle, stats, date, routes, location, heading,
     count: lids.size, template: input.template ?? 'archive', format: input.format ?? 'wide' };
 }

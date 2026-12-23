@@ -1,3 +1,4 @@
+import { journalPhotoSide } from '@/lib/trip-style';
 import { dirname, join } from 'node:path';
 import { ImageResponse } from 'next/og';
 import { readFile } from 'node:fs/promises';
@@ -33,12 +34,22 @@ export async function renderTripCard(trip: NonNullable<Awaited<ReturnType<typeof
     const font = await readFile(getOgpFontPath());
     const items = trip.template === 'archive' ? trip.photos : trip.photos.slice(0, 3);
     const photos: string[] = [];
-    const side = trip.template !== 'archive' ? 680 : Math.ceil((portrait ? 960 : 640) / Math.ceil(Math.sqrt(items.length)));
+    const side = trip.template === 'archive'
+      ? Math.ceil((portrait ? 960 : 640) / Math.ceil(Math.sqrt(items.length))) : 680;
     for (let i = 0; i < items.length; i += 3) {
-      photos.push(...await Promise.all(items.slice(i, i + 3).map(p => thumbnail(p.storage_key, side, controller.signal))));
+      photos.push(...await Promise.all(items.slice(i, i + 3).map((p, offset) => {
+        const size = trip.template === 'journal' ? journalPhotoSide(portrait, items.length, i + offset) : side;
+        return thumbnail(p.storage_key, size, controller.signal);
+      })));
     }
     controller.signal.throwIfAborted();
-    const labels = items.map(p => p.manhole?.pokemons?.join('・') || p.manhole?.municipality || 'ポケふた');
+    const labels = items.map((p, i) => {
+      const town = p.manhole?.municipality || p.manhole?.prefecture || 'ポケふた';
+      const names = p.manhole?.pokemons?.join('・');
+      if (trip.template !== 'archive') return names || town;
+      const repeated = items.slice(0, i).some(other => other.manhole_id === p.manhole_id);
+      return repeated || !names ? town : names;
+    });
     const face = trip.template === 'diary' ? 'patrickhand' : 'dmserifdisplay';
     const display = await readFile(join(dirname(getOgpFontPath()), face + '.ttf'));
     const image = new ImageResponse(
