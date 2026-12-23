@@ -1,6 +1,6 @@
 import { tripManifestId } from '../src/lib/trip-manifest';
 import { MAX_IMAGE_BYTES, readTripImage } from '../src/lib/trip-thumbnail';
-import { tripCardUrl, tripShareText, movePhoto, suggestedStyle } from '../src/lib/trip-style';
+import { journalPhotoSide, tripCardUrl, tripShareText, movePhoto, suggestedStyle } from '../src/lib/trip-style';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { tripDay } from '../src/lib/trip-day';
@@ -151,4 +151,31 @@ test('街の並びは写真の選択順。訪問順や移動経路を推測し�
   const trip = summarizeTrip(input, two)!;
   assert.equal(trip.highlights, '鹿児島市・指宿市');
   assert.equal(tripShareText(trip), '鹿児島市・指宿市でポケふたを2枚見つけました！');
+});
+
+test('別の都道府県の同名市を共有文と見出しで区別し、同じ市の別カットはまとめる', () => {
+  const photos = ['東京都', '広島県', '東京都'].map((prefecture, i) => ({
+    ...photo(i + 1), manhole: { prefecture, municipality: '府中市', pokemons: [] },
+  }));
+  const trip = summarizeTrip({ ids: photos.map(p => p.id), dates: false }, photos)!;
+  assert.equal(trip.stats, '3枚のポケふた ・ 2市町村 ・ 2都道府県');
+  assert.equal(trip.highlights, '東京都府中市・広島県府中市');
+  assert.equal(trip.caption, '東京都府中市・広島県府中市でポケふたを3枚見つけました！');
+});
+
+test('市町村が一部不明なら市町村の列挙と件数を省き、都道府県とふたの数で紹介する', () => {
+  for (const municipality of [null, '', '  ']) {
+    const mixed = [rows[0], { ...rows[1], manhole: { ...rows[1].manhole!, prefecture: '宮崎県', municipality } }];
+    const trip = summarizeTrip(input, mixed)!;
+    assert.equal(trip.caption, '今回のポケふた旅！ 2枚のポケふた ・ 2都道府県');
+    assert.equal(trip.highlights, '');
+    assert.equal(trip.location, '宮崎県・鹿児島県');
+    assert.equal(summarizeTrip({ ...input, title: '九州旅行' }, mixed)!.caption, '九州旅行');
+  }
+});
+
+test('旅行雑誌の写真は表紙・小窓ごとに実際の描画寸法で処理する', () => {
+  assert.equal(journalPhotoSide(true, 1, 0), 984);
+  assert.deepEqual([0, 1, 2].map(i => journalPhotoSide(true, 3, i)), [686, 280, 280]);
+  assert.deepEqual([0, 1, 2].map(i => journalPhotoSide(false, 3, i)), [630, 224, 224]);
 });

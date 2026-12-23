@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import type { TripStyle } from '@/lib/trip-style';
+import { journalPhotoSide, type TripStyle } from '@/lib/trip-style';
 
 type Props = {
   template: TripStyle; photos: string[]; labels: string[]; title: string; heading: string;
@@ -28,7 +28,7 @@ function Journal({ photos, title, location, highlights, count, date, portrait: v
   const ink = '#104c48';
   const accent = '#b43e20';
   const top = v ? 36 : 39;
-  const big = v ? (single ? 984 : 686) : 630;
+  const big = journalPhotoSide(v, photos.length, 0);
   const y = v ? (single ? 126 : 333) : 0;
   const caption = highlights || location;
   return <>
@@ -39,7 +39,7 @@ function Journal({ photos, title, location, highlights, count, date, portrait: v
     {line(title, x, v ? (single ? 1124 : 148) : (single ? 166 : 122), width, v ? 72 : 48)}
     {line(caption, x, v ? (single ? 1220 : 250) : (single ? 247 : 192), width, v ? 37 : 26, { color: accent })}
     {photos.slice(1).map((src, i) => {
-      const side = v ? 280 : 224;
+      const side = journalPhotoSide(v, photos.length, i + 1);
       return <img key={i} alt="" src={src} style={box(v ? 752 : x + i * 242, v ? 333 + i * 298 : 252, side, side)} />;
     })}
     {(!v || !single) && <>

@@ -13,6 +13,7 @@ export default function TripPreview({ body, template, format, surface, busy, pub
   publish: () => void; children: React.ReactNode;
 }) {
   const lastStyle = useRef({ template, format });
+  const first = useRef(true);
   const offered = useRef(false);
   const [result, setResult] = useState<Preview>();
   const [retry, setRetry] = useState(0);
@@ -23,6 +24,7 @@ export default function TripPreview({ body, template, format, surface, busy, pub
     let url: string | undefined;
     const switchStyle = lastStyle.current.template !== template || lastStyle.current.format !== format;
     const timer = setTimeout(async () => {
+      first.current = false;
       lastStyle.current = { template, format };
       try {
         const response = await fetch('/api/trips?preview=1', {
@@ -45,7 +47,7 @@ export default function TripPreview({ body, template, format, surface, busy, pub
         if (!controller.signal.aborted) setResult({ key, error:
           e instanceof Error && e.message && !(e instanceof TypeError) ? e.message : '画像を作成できませんでした。' });
       }
-    }, switchStyle || (immediate && !offered.current) ? 0 : 500);
+    }, switchStyle || (immediate && first.current) ? 0 : 500);
     return () => {
       clearTimeout(timer);
       controller.abort();
