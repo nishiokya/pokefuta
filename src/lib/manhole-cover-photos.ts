@@ -2,6 +2,11 @@ import { rankManholePhotos, type RankableManholePhoto } from './manhole-photo-ra
 
 export type CoverPhotoCandidate = RankableManholePhoto & {
   manhole_id: number | null;
+  /**
+   * 訪問に撮影位置（visit.shot_location）があるか。サーバの中で代表を選ぶのにだけ使い、応答には載せない
+   * （位置情報なしの印は公開しない。20261030120000_visit_location_source）
+   */
+  has_shot_location?: boolean;
 };
 
 export type CoverPhoto = {
@@ -58,6 +63,7 @@ export type CoverPhotoRow = {
   ai_rep_score: unknown;
   ai_lid: unknown;
   ai_crop: unknown;
+  visit?: { shot_location?: unknown } | null;
 };
 
 export function coverPhotoCandidateFromRow(row: CoverPhotoRow): CoverPhotoCandidate {
@@ -75,6 +81,7 @@ export function coverPhotoCandidateFromRow(row: CoverPhotoRow): CoverPhotoCandid
     quality_eligible: row.quality_eligible,
     is_landscape: Boolean(row.is_landscape),
     ai_tags: Object.keys(tags).length > 0 ? tags : null,
+    has_shot_location: row.visit?.shot_location != null,
   };
 }
 
@@ -126,6 +133,11 @@ export function coverPhotosFromSnapshot(
  * 蓋ごとに代表写真を1枚選ぶ。並びは詳細ページの代表写真と同じ rankManholePhotos
  * （風景は後ろ。風景しか無い蓋は風景を出す）。ただし、ひとこと付きを先にする決まりは外す。
  * 丸い切り抜きには吹き出しが出ないので、ひとことを優先しても見る人には何も増えない。
+ *
+ * 代表は撮影位置のある蓋の写真から選ぶ（図鑑の representative_photo_id と同じ）。位置なしの投稿
+ * （マンホール詳細から位置なしで投稿できる、#398）は登録の蓋との距離で確かめていないので、別の蓋の写真が
+ * 混ざっていても代表に出さない（2026-12-23、326 に入った 325 の写真が 326 の代表になっていた。#538）。
+ * 位置のある蓋の写真が1枚も無い蓋だけ、並びの先頭。
  */
 export function pickCoverPhotos(photos: CoverPhotoCandidate[]): Record<string, CoverPhoto> {
   const byManhole = new Map<number, CoverPhotoCandidate[]>();
@@ -138,7 +150,8 @@ export function pickCoverPhotos(photos: CoverPhotoCandidate[]): Record<string, C
 
   const result: Record<string, CoverPhoto> = {};
   for (const [manholeId, list] of byManhole) {
-    const [best] = rankManholePhotos(list, { preferCommented: false });
+    const ranked = rankManholePhotos(list, { preferCommented: false });
+    const best = ranked.find((p) => p.has_shot_location === true && !p.is_landscape) ?? ranked[0];
     if (!best) continue;
     result[String(manholeId)] = {
       photo_id: best.id,

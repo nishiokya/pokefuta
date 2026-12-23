@@ -68,7 +68,7 @@ export async function GET(request: NextRequest) {
           ai_rep_score:ai_tags->rep_score,
           ai_lid:ai_tags->lid,
           ai_crop:ai_tags->crop,
-          visit:visit_id!inner ( is_public )
+          visit:visit_id!inner ( is_public, shot_location )
         `)
         .gte('manhole_id', from)
         .lte('manhole_id', to)
