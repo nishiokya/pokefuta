@@ -7,7 +7,7 @@
  * 今は枚数だけで決める（regulars.json の段と枚数から計算した段は、同じ日の時点なら一致する）。
  *
  * 2026-10-24 に「続けて来ている週の数（線は非公開）」から、目標として見せられる枚数の段に変えた。
- * 線は /badges に全部書く。人を順位で並べるランキングは置かず、届いた段の印を付けるだけにしている。
+ * 線は /badges に全部書く。月間新規訪問ランキングの順位は称号に影響しない。
  *
  * 判定は pokefuta-tracker の export_app_snapshot.py が日次で焼き、
  * data.pokefuta.com（GitHub Pages）の `/api/regulars.json` から直接読む。
