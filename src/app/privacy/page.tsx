@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
 };
 
-const LAST_UPDATED = '2026年11月3日';
+const LAST_UPDATED = '2026年12月26日';
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -58,6 +58,10 @@ export default function PrivacyPage() {
             投稿写真、表示名、キャプション、コメント、訪問日、訪問したマンホール等は、
             本サービス上または運営者のSNS・ブログ等で公開される場合があります。
             メールアドレスと写真のEXIF情報は、公開プロフィールとしては表示しません。
+          </p>
+          <p className="mt-2">
+            公開中の訪問記録をもとに、月間新規訪問ランキングに表示名、順位、枚数を掲載します。
+            掲載を希望されない場合は、<Link href="/about#contact" className="underline">お問い合わせ</Link>からご連絡ください。
           </p>
           <p className="mt-2">
             また、訪問記録と写真の撮影日時（非公開にした記録を含みます）を、個人が特定できない形に集計した統計

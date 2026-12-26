@@ -3,6 +3,7 @@ import Link from 'next/link';
 import PCShell from '@/components/PCShell';
 import PokemonMedal from '@/components/PokemonMedal';
 import RegularBadge from '@/components/RegularBadge';
+import MonthlyRanking from '@/components/badges/MonthlyRanking';
 import RankSimulator from '@/components/badges/RankSimulator';
 import { PrefectureMedal, RANK_ICON, RANK_LABEL } from '@/components/RankMedal';
 import { SITE_NAME, SITE_URL } from '@/lib/constants';
@@ -156,6 +157,7 @@ export default async function BadgesPage() {
           <nav aria-label="トレーナーカードの中身" className="mt-3 flex flex-wrap gap-1.5">
             {[
               ['#badges-tiers', '🏆 称号'],
+              ['#badges-monthly', '📅 月間ランキング'],
               ['#badges-rank', '🥇 金・銀・銅'],
               ['#badges-prefectures', '🗾 都道府県バッジ'],
               ['#badges-pokemon', '⚡ ポケモンバッジ'],
@@ -234,6 +236,14 @@ export default async function BadgesPage() {
               </ul>
             )}
           </div>
+        </section>
+
+        <section id="badges-monthly" aria-labelledby="monthly-heading" className={CARD}>
+          <h2 id="monthly-heading" className="font-pixelJp text-lg font-bold text-[#4F3828]">📅 月間新規訪問ランキング</h2>
+          <p className="text-sm leading-relaxed text-[#6A4D36]">
+            公開中の記録から、ポケふたごとに初めて撮影した月（日本時間）を集計します。再訪は数えません。
+          </p>
+          <MonthlyRanking />
         </section>
 
         {/* 都道府県・ポケモンのバッジは同じ決まり（何割回ったかで銅・銀・金） */}
