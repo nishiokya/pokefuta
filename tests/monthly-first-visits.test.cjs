@@ -1,0 +1,58 @@
+// 本番に接続せず、一時的な PostgreSQL に公開ビューとプロフィールの最小構成を作る。
+// npm install --prefix /tmp/monthly-test @electric-sql/pglite@0.6.4
+// NODE_PATH=/tmp/monthly-test/node_modules node --test tests/monthly-first-visits.test.cjs
+const { PGlite } = require('@electric-sql/pglite');
+const fs = require('node:fs');
+const assert = require('node:assert/strict');
+const test = require('node:test');
+
+test('月間初訪問の集計、同率10位、本人だけの順位、先月への再訪', async (t) => {
+  const db = new PGlite();
+  t.after(() => db.close());
+  await db.exec(`
+  create role anon;
+  create role authenticated;
+  create schema auth;
+  create function auth.uid() returns uuid language sql as $$select nullif(current_setting('test.uid',true),'')::uuid$$;
+  create table public.app_user(id uuid primary key,auth_uid uuid,display_name text);
+  create table visits(public_user_id uuid,manhole_id integer,shot_at timestamptz,is_public boolean default true);
+  create view public.public_user_visit_base as select * from visits where is_public;
+  create function public.get_public_profile(uuid) returns table(display_name text) language sql as $$select display_name from public.app_user where id=$1$$;
+  insert into app_user select md5(i::text)::uuid,md5('auth'||i)::uuid,'user'||i from generate_series(1,13) i;
+  `);
+  await db.exec(fs.readFileSync('supabase/migrations/20261226160000_monthly_first_visits.sql','utf8'));
+  const get = async (previous = false) => (await db.query(`
+    select * from public.get_monthly_first_visits()
+    where month_start = (date_trunc('month', now() at time zone 'Asia/Tokyo') - interval '${previous ? 1 : 0} month')::date
+    order by place, public_user_id
+  `)).rows;
+  await db.exec('set role anon');
+  assert.equal((await get())[0].place,null);
+  assert.equal((await get(true))[0].place, null);
+  await db.exec(`reset role;
+  set time zone 'Asia/Tokyo';
+  -- 13人、10位は2人。全件再訪しても枚数は変わらない。
+  insert into visits select md5(i::text)::uuid,j,date_trunc('month',now()) from generate_series(1,13) i,generate_series(1,case when i=11 then 4 else 14-i end) j;
+  insert into visits select * from visits;
+  insert into visits select md5('1')::uuid,14,date_trunc('month',now())-interval '1 second',true
+  union all select md5('1')::uuid,14,now(),true
+  union all select md5('1')::uuid,15,now(),false
+  union all select md5('1')::uuid,16,now()+interval '2 days',true
+  union all select md5('1')::uuid,null,now(),true
+  union all select md5('1')::uuid,1,date_trunc('month',now())-interval '1 second',false;
+  set time zone 'America/New_York';
+  set role anon;`);
+  let rows=await get();
+  assert.equal(rows.length,11);
+  assert.equal(rows[0].total,13);
+  assert.equal(rows[10].place,10);
+  const last = await get(true);
+  assert.equal(last.length, 1);
+  assert.equal(last[0].place, 1);
+  assert.equal(last[0].total, 1);
+  assert.equal(last[0].display_name, 'user1');
+  await db.exec("reset role; select set_config('test.uid',md5('auth13'),false); set role authenticated");
+  assert.equal((await get()).at(-1).is_me,true);
+  assert.equal((await get()).at(-1).place,13);
+  assert.equal((await get(true))[0].is_me, false);
+});

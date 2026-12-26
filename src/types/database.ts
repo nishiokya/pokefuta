@@ -756,6 +756,17 @@ export interface Database {
       };
     };
     Functions: {
+      get_monthly_first_visits: {
+        Args: Record<string, never>;
+        Returns: {
+          month_start: string;
+          public_user_id: string | null;
+          display_name: string | null;
+          place: number | null;
+          total: number | null;
+          is_me: boolean;
+        }[];
+      };
       get_home_gift_manholes: {
         Args: Record<string, never>;
         Returns: {
