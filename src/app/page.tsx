@@ -42,7 +42,8 @@ import { isGiftActive } from '@/lib/visit-gift';
 import NearViewportImg from '@/components/NearViewportImg';
 import PosterLink from '@/components/PosterLink';
 import PosterAvatar from '@/components/users/PosterAvatar';
-import { EMPTY_REGULAR_BADGES, LEGEND_MIN_MANHOLES, REGULAR_BADGE_LABEL, fetchRegularSnapshot, type RegularLegend } from '@/lib/regular-badges';
+import type { MonthlyTopResponse } from '@/app/api/ranking/monthly-top/route';
+import { EMPTY_REGULAR_BADGES, REGULAR_BADGE_LABEL, fetchRegularSnapshot } from '@/lib/regular-badges';
 import { pickRotatingFeature, type RotatingFeature } from '@/lib/top-feature-rotation';
 import {
   EMPTY_NEW_POKEFUTA_WANTED,
@@ -128,10 +129,10 @@ export default function HomePage() {
   // 取得が終わったか（成否を問わない）。終わるまで残りの文を出さないための旗。
   // 特集（ぬいぐるみと旅するポケふた）の入口に出す写真と枚数。取れなければ特集を出さない
   // undefined は取得中（ヒーローに枠を確保しておく）、null は取れなかった・0枚
-  // LEGEND の人（ヒーローの「LEGEND を目指そう」のカード）。regulars.json と同じ取得で読む
-  const [legends, setLegends] = useState<readonly RegularLegend[]>([]);
   // 設置が発表されたのに写真がまだ届いていない新しいポケふた（図鑑の provisional-wanted.json）。ヒーローの「募集中」カード
   const [newWanted, setNewWanted] = useState(EMPTY_NEW_POKEFUTA_WANTED);
+  // ヒーローの「月間ランキング」カードに出す上位3人。null は取得中・取れなかった（席だけ出す）
+  const [monthlyTop, setMonthlyTop] = useState<MonthlyTopResponse | null>(null);
   // 特集（デザインふた）の入口に出す新着の写真。枚数は designManholes（サイト統計）を使う
   const [designFeature, setDesignFeature] = useState<Array<{ id: string; title: string | null; photo_url: string }> | null>(null);
   // 図鑑の雪景色・ぬいぐるみ特集へのカード（1回ごとに交互）。写真も枚数も出さないリンクだけ。
@@ -182,11 +183,12 @@ export default function HomePage() {
     loadCompletion();
     loadDesignFeature();
     pickRotatingFeatureCard();
-    fetchRegularSnapshot().then(({ badges, legends: loaded }) => {
-      setRegularBadges(badges);
-      setLegends(loaded);
-    });
+    fetchRegularSnapshot().then(({ badges }) => setRegularBadges(badges));
     fetchNewPokefutaWanted().then(setNewWanted);
+    fetch('/api/ranking/monthly-top')
+      .then((res) => (res.ok ? (res.json() as Promise<MonthlyTopResponse>) : null))
+      .then((body) => setMonthlyTop(body))
+      .catch(() => setMonthlyTop(null));
   }, []);
 
   useEffect(() => {
@@ -435,73 +437,58 @@ export default function HomePage() {
               </span>
             </Link>
             {/*
-              「この◯人に続け！」。2026-10-24 にぬいぐるみの特集から差し替えた。
-              LEGEND のトレーナーを写真と名前で見せ、押すとその人の公開スタンプ帳へ。順位にしないため枚数は出さず名前順。
-              スマホと PC は「バッジを集めよう」を出さず（PC は 2026-11-07 に外した）、お知らせのリンクで /ranking へ。スマホはこのカード1枚を横いっぱいに。
-              タブレットは2枚の下に横いっぱい（sm:order-last）、PC は横1列で広め。どれも3人まで。
-              名前と写真は regulars.json から後で入るが、カードの枠は最初から出すので行はずれない（CLS、#338）。
-              まだ届いていない（取れなかった）ときは「LEGEND を目指そう」として /ranking へ送る
+              月間新規訪問ランキングのカード。2026-12-27 に LEGEND のトレーナーを並べるカード（「この◯人に続け！」、2026-10-24〜）から差し替えた。
+              LEGEND の一覧はランキングページ（/ranking#ranking-legend）にある。
+              今月の上位3人をアイコンと枚数で見せ、押すと /ranking へ。上位は /api/ranking/monthly-top（CDN に1時間）から後で入るが、
+              カードの枠と3人分の席は最初から出すので行はずれない（CLS、#338）。
+              スマホはこのカード1枚を横いっぱいに、タブレットは2枚の下に横いっぱい（sm:order-last）、PC は横1列で広め。
             */}
-            {legends.length > 0 ? (
-              <div className="flex min-w-0 items-center gap-2 rounded-[8px] border border-[#B98A2E]/30 bg-gradient-to-br from-white to-[#FFF6DC] p-2.5 shadow-sm max-sm:col-span-2 sm:order-last sm:col-span-2 sm:h-[76px] sm:gap-3 sm:px-4 sm:py-0 lg:h-auto lg:flex-[1.5] lg:py-3">
-                <div className="min-w-0 shrink-0">
-                  <p className="text-sm font-extrabold text-[#4A4A4A] sm:text-base">この{legends.length}人に続け！</p>
-                  <p className="whitespace-nowrap text-[10px] font-bold text-[#8A6A1F] sm:text-xs">🏆 LEGEND トレーナーのみなさん</p>
-                  {/* お知らせ。2026-12-27 に「称号をアップデートしました」（/badges）から、月間ランキングの開始（/ranking）に差し替えた */}
-                  <Link href="/ranking" className="mt-0.5 inline-block whitespace-nowrap text-[10px] font-bold text-[#7B63A8] hover:underline sm:text-[11px]">
-                    📅 月間ランキングを始めました ›
-                  </Link>
-                </div>
-                <ul className="ml-auto flex min-w-0 shrink-0 gap-1 sm:gap-2.5">
-                  {legends.slice(0, 3).map((legend) => (
-                    <li key={legend.id}>
-                      <Link
-                        href={`/users/${encodeURIComponent(legend.id)}`}
-                        className="group flex w-12 flex-col items-center sm:w-[4.5rem] lg:w-20 xl:w-16"
-                        title={`${legend.name}（🏆 LEGEND）のスタンプ帳`}
-                      >
-                        <span className="h-8 w-8 overflow-hidden rounded-full bg-gradient-to-br from-fuchsia-300 via-amber-200 to-sky-300 p-[2px] shadow-sm transition group-hover:scale-105 sm:h-10 sm:w-10">
-                          {/* 本人が /profile で選んだアイコンを先に。未設定なら今までどおりその人の写真 */}
-                          <PosterAvatar
-                            publicUserId={legend.id}
-                            size={40}
-                            className="!h-full !w-full"
-                            fallback={legend.photoId ? (
-                              <img
-                                src={`/api/photo/${legend.photoId}?size=small`}
-                                alt=""
-                                width={40}
-                                height={40}
-                                loading="lazy"
-                                className="h-full w-full rounded-full bg-[#EFE4CC] object-cover"
-                              />
-                            ) : (
-                              <span className="flex h-full w-full items-center justify-center rounded-full bg-white text-sm">🏆</span>
-                            )}
-                          />
+            <Link
+              href="/ranking"
+              className="group flex min-w-0 items-center gap-2 rounded-[8px] border-2 border-[#B98A2E]/50 bg-gradient-to-br from-[#FFFDF5] via-[#FFF3CC] to-[#FFE6A3] p-2.5 shadow-sm transition hover:shadow-md max-sm:col-span-2 sm:order-last sm:col-span-2 sm:h-[76px] sm:gap-3 sm:px-4 sm:py-0 lg:h-auto lg:flex-[1.5] lg:py-3"
+            >
+              <span className="min-w-0 shrink-0">
+                <span className="flex items-center gap-1.5">
+                  <span className="text-base font-extrabold text-[#4A4A4A] sm:text-lg">🏆 月間ランキング</span>
+                  <span className="rounded-full bg-[#B5483C] px-1.5 py-px text-[9px] font-extrabold leading-tight text-white sm:text-[10px]">NEW</span>
+                </span>
+                <span className="block whitespace-nowrap text-[11px] font-bold text-[#8A6A1F] sm:text-xs">
+                  {monthlyTop?.month === 'last' ? '先月' : '今月'}の新規訪問 TOP3
+                  <span className="ml-1 text-[#7B63A8] group-hover:underline">すべて見る ›</span>
+                </span>
+              </span>
+              <ol className="ml-auto flex min-w-0 shrink-0 gap-1 sm:gap-2.5" aria-label={`${monthlyTop?.month === 'last' ? '先月' : '今月'}の上位`}>
+                {[0, 1, 2].map((index) => {
+                  const entry = monthlyTop?.top[index];
+                  const medal = ['🥇', '🥈', '🥉'][(entry?.place ?? index + 1) - 1] ?? '🏅';
+                  return (
+                    <li key={entry?.public_user_id ?? `slot-${index}`} className="flex w-12 flex-col items-center sm:w-[4.5rem] lg:w-20 xl:w-16">
+                      <span className="relative h-8 w-8 sm:h-10 sm:w-10">
+                        <span className="block h-full w-full overflow-hidden rounded-full bg-gradient-to-br from-fuchsia-300 via-amber-200 to-sky-300 p-[2px] shadow-sm">
+                          {entry ? (
+                            <PosterAvatar
+                              publicUserId={entry.public_user_id}
+                              size={40}
+                              className="!h-full !w-full"
+                              fallback={<span className="flex h-full w-full items-center justify-center rounded-full bg-white"><UserRound className="h-4 w-4 text-[#8A6A1F]" /></span>}
+                            />
+                          ) : (
+                            <span className="block h-full w-full rounded-full bg-white/70" />
+                          )}
                         </span>
-                        <span className="mt-0.5 w-full truncate text-center text-[10px] font-bold text-[#4A4A4A] group-hover:underline">{legend.name}</span>
-                      </Link>
+                        <span className="absolute -bottom-1 -right-1 text-xs sm:text-sm" aria-hidden="true">{medal}</span>
+                      </span>
+                      <span className="mt-0.5 w-full truncate text-center text-[10px] font-bold text-[#4A4A4A]">
+                        {entry ? (entry.display_name?.trim() || 'トレーナー') : '\u00a0'}
+                      </span>
+                      <span className="text-[9px] font-bold leading-none text-[#8A6A1F] sm:text-[10px]">
+                        {entry ? `${entry.total}枚` : '\u00a0'}
+                      </span>
                     </li>
-                  ))}
-                </ul>
-              </div>
-            ) : (
-              <Link
-                href="/ranking#ranking-legend"
-                className="group flex min-w-0 items-center gap-2 rounded-[8px] border border-[#B98A2E]/30 bg-gradient-to-br from-white to-[#FFF6DC] p-2.5 shadow-sm transition hover:shadow max-sm:col-span-2 sm:order-last sm:col-span-2 sm:h-[76px] sm:gap-3 sm:px-4 sm:py-0 lg:h-auto lg:flex-[1.5] lg:py-3"
-              >
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-fuchsia-200 via-amber-200 to-sky-200 text-xl shadow-sm sm:h-12 sm:w-12 sm:text-2xl" aria-hidden="true">
-                  🏆
-                </span>
-                <span className="min-w-0">
-                  <span className="block text-xs font-extrabold text-[#4A4A4A] sm:text-base">LEGEND<span className="max-sm:hidden"> を</span>目指そう</span>
-                  <span className="block truncate text-[11px] text-[#6A4D36] sm:text-xs">
-                    {LEGEND_MIN_MANHOLES}枚訪問で🏆<span className="ml-1 font-bold text-[#7B63A8] group-hover:underline">›</span>
-                  </span>
-                </span>
-              </Link>
-            )}
+                  );
+                })}
+              </ol>
+            </Link>
             {newWanted.total > 0 && (
               <Link
                 // 未ログインなら middleware がログインへ送り、?kind=pokefuta ごと戻す
