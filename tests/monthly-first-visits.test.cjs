@@ -14,15 +14,17 @@ test('月間初訪問の集計、同率10位、本人だけの順位、先月へ
   create role authenticated;
   create schema auth;
   create function auth.uid() returns uuid language sql as $$select nullif(current_setting('test.uid',true),'')::uuid$$;
-  create table public.app_user(id uuid primary key,auth_uid uuid,display_name text);
-  create table visits(public_user_id uuid,manhole_id integer,shot_at timestamptz,is_public boolean default true,created_at timestamptz default '2000-01-01');
+  create table public.app_user(id uuid primary key,auth_uid uuid,display_name text,x_url text,instagram_url text);
+  create table visits(public_user_id uuid,manhole_id integer,shot_at timestamptz,is_public boolean default true,created_at timestamptz default '2000-01-01',id uuid default gen_random_uuid());
+  create table public.photo(id uuid primary key default gen_random_uuid(),visit_id uuid,is_landscape boolean not null default false,created_at timestamptz);
   create view public.public_user_visit_base as select * from visits where is_public;
-  create function public.get_public_profile(uuid) returns table(display_name text) language sql as $$select display_name from public.app_user where id=$1$$;
+  create function public.get_public_profile(uuid) returns table(display_name text,x_url text,instagram_url text) language sql as $$select display_name,x_url,instagram_url from public.app_user where id=$1$$;
   insert into app_user select md5(i::text)::uuid,md5('auth'||i)::uuid,'user'||i from generate_series(1,13) i;
   `);
   await db.exec(fs.readFileSync('supabase/migrations/20261226160000_monthly_first_visits.sql','utf8'));
   await db.exec(fs.readFileSync('supabase/migrations/20261227100000_monthly_first_visits_all_total.sql','utf8'));
   await db.exec(fs.readFileSync('supabase/migrations/20261227120000_monthly_first_visits_exclude_undated.sql','utf8'));
+  await db.exec(fs.readFileSync('supabase/migrations/20261228100000_monthly_first_visits_icons.sql','utf8'));
   const get = async (previous = false) => (await db.query(`
     select * from public.get_monthly_first_visits()
     where month_start = (date_trunc('month', now() at time zone 'Asia/Tokyo') - interval '${previous ? 1 : 0} month')::date
@@ -71,13 +73,14 @@ test('撮影日時が取れなかった記録（撮影日時と投稿日時の�
   create role authenticated;
   create schema auth;
   create function auth.uid() returns uuid language sql as $$select null::uuid$$;
-  create table public.app_user(id uuid primary key,auth_uid uuid,display_name text);
-  create table visits(public_user_id uuid,manhole_id integer,shot_at timestamptz,is_public boolean default true,created_at timestamptz default '2000-01-01');
+  create table public.app_user(id uuid primary key,auth_uid uuid,display_name text,x_url text,instagram_url text);
+  create table visits(public_user_id uuid,manhole_id integer,shot_at timestamptz,is_public boolean default true,created_at timestamptz default '2000-01-01',id uuid default gen_random_uuid());
+  create table public.photo(id uuid primary key default gen_random_uuid(),visit_id uuid,is_landscape boolean not null default false,created_at timestamptz);
   create view public.public_user_visit_base as select * from visits where is_public;
-  create function public.get_public_profile(uuid) returns table(display_name text) language sql as $$select display_name from public.app_user where id=$1$$;
+  create function public.get_public_profile(uuid) returns table(display_name text,x_url text,instagram_url text) language sql as $$select display_name,x_url,instagram_url from public.app_user where id=$1$$;
   insert into app_user values (md5('a')::uuid,null,'a'),(md5('b')::uuid,null,'b');
   `);
-  for (const f of ['20261226160000_monthly_first_visits', '20261227100000_monthly_first_visits_all_total', '20261227120000_monthly_first_visits_exclude_undated']) {
+  for (const f of ['20261226160000_monthly_first_visits', '20261227100000_monthly_first_visits_all_total', '20261227120000_monthly_first_visits_exclude_undated', '20261228100000_monthly_first_visits_icons']) {
     await db.exec(fs.readFileSync(`supabase/migrations/${f}.sql`, 'utf8'));
   }
   await db.exec(`
@@ -111,4 +114,50 @@ test('撮影日時が取れなかった記録（撮影日時と投稿日時の�
   `)).rows;
   assert.equal(last.length, 1);
   assert.equal(last[0].place, null);
+});
+
+test('アイコンの代わりの写真と SNS', async (t) => {
+  const db = new PGlite();
+  t.after(() => db.close());
+  await db.exec(`
+  create role anon;
+  create role authenticated;
+  create schema auth;
+  create function auth.uid() returns uuid language sql as $$select null::uuid$$;
+  create table public.app_user(id uuid primary key,auth_uid uuid,display_name text,x_url text,instagram_url text);
+  create table visits(public_user_id uuid,manhole_id integer,shot_at timestamptz,is_public boolean default true,created_at timestamptz default '2000-01-01',id uuid default gen_random_uuid());
+  create table public.photo(id uuid primary key default gen_random_uuid(),visit_id uuid,is_landscape boolean not null default false,created_at timestamptz);
+  create view public.public_user_visit_base as select * from visits where is_public;
+  create function public.get_public_profile(uuid) returns table(display_name text,x_url text,instagram_url text) language sql as $$select display_name,x_url,instagram_url from public.app_user where id=$1$$;
+  insert into app_user values (md5('a')::uuid,null,'a','https://x.com/a',null),(md5('b')::uuid,null,'b',null,'https://instagram.com/b');
+  `);
+  for (const f of ['20261226160000_monthly_first_visits', '20261227100000_monthly_first_visits_all_total', '20261227120000_monthly_first_visits_exclude_undated', '20261228100000_monthly_first_visits_icons']) {
+    await db.exec(fs.readFileSync(`supabase/migrations/${f}.sql`, 'utf8'));
+  }
+  await db.exec(`
+  set time zone 'Asia/Tokyo';
+  insert into visits values
+    (md5('a')::uuid,1,date_trunc('month',now()),true,'2000-01-01','00000000-0000-0000-0000-0000000000a1'),
+    (md5('a')::uuid,2,date_trunc('month',now())+interval '1 hour',true,'2000-01-01','00000000-0000-0000-0000-0000000000a2'),
+    -- 先月の訪問と非公開の訪問の写真は使わない
+    (md5('a')::uuid,3,date_trunc('month',now())-interval '1 day',true,'2000-01-01','00000000-0000-0000-0000-0000000000a3'),
+    (md5('a')::uuid,4,date_trunc('month',now())+interval '2 hours',false,'2000-01-01','00000000-0000-0000-0000-0000000000a4'),
+    (md5('b')::uuid,1,date_trunc('month',now()),true,'2000-01-01','00000000-0000-0000-0000-0000000000b1');
+  insert into public.photo values
+    ('00000000-0000-0000-0000-000000000001','00000000-0000-0000-0000-0000000000a1',false,now()),
+    -- 一番新しい訪問だが風景だけ。蓋の写真を優先する
+    ('00000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-0000000000a2',true,now()),
+    ('00000000-0000-0000-0000-000000000003','00000000-0000-0000-0000-0000000000a3',false,now()),
+    ('00000000-0000-0000-0000-000000000004','00000000-0000-0000-0000-0000000000a4',false,now());
+  set role anon;`);
+  const rows = (await db.query(`
+    select * from public.get_monthly_first_visits()
+    where month_start = date_trunc('month', now() at time zone 'Asia/Tokyo')::date
+    order by place, display_name
+  `)).rows;
+  assert.deepEqual(rows.map((r) => [r.display_name, r.x_url, r.instagram_url, r.photo_id]), [
+    ['a', 'https://x.com/a', null, '00000000-0000-0000-0000-000000000001'],
+    // 写真の無い人は null
+    ['b', null, 'https://instagram.com/b', null],
+  ]);
 });

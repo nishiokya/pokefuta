@@ -766,6 +766,9 @@ export interface Database {
           total: number | null;
           all_total: number | null;
           is_me: boolean;
+          x_url: string | null;
+          instagram_url: string | null;
+          photo_id: string | null;
         }[];
       };
       get_home_gift_manholes: {

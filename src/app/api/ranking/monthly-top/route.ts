@@ -19,6 +19,8 @@ export type MonthlyTopEntry = {
   display_name: string | null;
   place: number;
   total: number;
+  /** アイコンを選んでいない人の代わりの写真（その月に新規に数えたふた） */
+  photo_id: string | null;
 };
 
 export type MonthlyTopResponse = {
@@ -56,7 +58,7 @@ export async function GET() {
     for (const row of data) {
       if (row.month_start !== month_start || !row.public_user_id || row.place == null || row.total == null) continue;
       if (row.place > 3) continue;
-      top.push({ public_user_id: row.public_user_id, display_name: row.display_name, place: row.place, total: row.total });
+      top.push({ public_user_id: row.public_user_id, display_name: row.display_name, place: row.place, total: row.total, photo_id: row.photo_id ?? null });
     }
     top.sort((a, b) => a.place - b.place || (a.display_name ?? '').localeCompare(b.display_name ?? ''));
     top.splice(3);
