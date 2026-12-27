@@ -764,6 +764,7 @@ export interface Database {
           display_name: string | null;
           place: number | null;
           total: number | null;
+          all_total: number | null;
           is_me: boolean;
         }[];
       };

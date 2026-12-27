@@ -5,8 +5,21 @@ import { useEffect, useState } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { createBrowserClient } from '@/lib/supabase/client';
 import type { Database } from '@/types/database';
+import RegularBadge from '@/components/RegularBadge';
+import { REGULAR_EXCLUDED_PUBLIC_IDS, regularTierForCount, type RegularTier } from '@/lib/regular-badges';
 
 type Rows = Database['public']['Functions']['get_monthly_first_visits']['Returns'];
+
+/** 称号は累計枚数から決める（regulars.json と同じ数え方。日次の焼き込みを待たずに今の枚数で出す） */
+function tierOf(row: Rows[number]): RegularTier | null {
+  if (row.all_total === null || !row.public_user_id || REGULAR_EXCLUDED_PUBLIC_IDS.has(row.public_user_id)) return null;
+  return regularTierForCount(row.all_total).current;
+}
+
+function TierBadge({ row }: { row: Rows[number] }) {
+  const tier = tierOf(row);
+  return tier ? <RegularBadge tier={tier} /> : null;
+}
 
 export default function MonthlyRanking() {
   const [rows, setRows] = useState<Rows | null>(null);
@@ -78,14 +91,29 @@ export default function MonthlyRanking() {
                 <span className="w-10 shrink-0 text-center font-bold tabular-nums">
                   {r.place <= 3 ? <><span aria-hidden="true">{['🥇', '🥈', '🥉'][r.place - 1]}</span><span className="sr-only">{r.place}位</span></> : `${r.place}位`}
                 </span>
-                <span className="min-w-0 flex-1 truncate">{r.display_name?.trim() || 'トレーナー'}</span>
-                <b className="tabular-nums">{r.total}枚</b>
+                <span className="min-w-0 flex-1">
+                  <span className="flex min-w-0 items-center gap-1.5">
+                    <span className="truncate">{r.display_name?.trim() || 'トレーナー'}</span>
+                    <TierBadge row={r} />
+                  </span>
+                  {r.all_total !== null && (
+                    <span className="block text-xs text-[#6A4D36] tabular-nums">累計{r.all_total}枚</span>
+                  )}
+                </span>
+                <span className="shrink-0 text-right">
+                  <span className="block text-[10px] text-[#6A4D36]">新規</span>
+                  <b className="tabular-nums">{r.total}枚</b>
+                </span>
               </Link>
             </li>
           ))}
         </ol>
       ) : <p>この月の新規訪問はありません。</p>}
-      {me && <p className="rounded-lg bg-[#f3eefb] p-3 font-bold">あなたは{me.place}位（{me.total}枚）</p>}
+      {me && (
+        <p className="rounded-lg bg-[#f3eefb] p-3 font-bold">
+          あなたは{me.place}位（新規{me.total}枚{me.all_total !== null && `・累計${me.all_total}枚`}）
+        </p>
+      )}
       <p className="text-xs leading-relaxed text-[#6A4D36]">
         先月の順位も投稿や公開設定の変更で変わります。掲載を希望されない方は
         <Link href="/about#contact" className="underline">お問い合わせ</Link>へ。

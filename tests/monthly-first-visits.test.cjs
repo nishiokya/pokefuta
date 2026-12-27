@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const assert = require('node:assert/strict');
 const test = require('node:test');
 
-test('月間初訪問の集計、同率10位、本人だけの順位、先月への再訪', async (t) => {
+test('月間初訪問の集計、同率10位、本人だけの順位、先月への再訪、累計枚数', async (t) => {
   const db = new PGlite();
   t.after(() => db.close());
   await db.exec(`
@@ -21,6 +21,7 @@ test('月間初訪問の集計、同率10位、本人だけの順位、先月へ
   insert into app_user select md5(i::text)::uuid,md5('auth'||i)::uuid,'user'||i from generate_series(1,13) i;
   `);
   await db.exec(fs.readFileSync('supabase/migrations/20261226160000_monthly_first_visits.sql','utf8'));
+  await db.exec(fs.readFileSync('supabase/migrations/20261227100000_monthly_first_visits_all_total.sql','utf8'));
   const get = async (previous = false) => (await db.query(`
     select * from public.get_monthly_first_visits()
     where month_start = (date_trunc('month', now() at time zone 'Asia/Tokyo') - interval '${previous ? 1 : 0} month')::date
@@ -45,6 +46,9 @@ test('月間初訪問の集計、同率10位、本人だけの順位、先月へ
   let rows=await get();
   assert.equal(rows.length,11);
   assert.equal(rows[0].total,13);
+  // 累計は称号と同じ数え方: 公開中で蓋のある訪問を全期間（未来の撮影日時も含む）、同じ蓋は1枚。非公開は数えない。
+  assert.equal(rows[0].all_total,15);
+  assert.equal(rows[10].all_total,4);
   assert.equal(rows[10].place,10);
   const last = await get(true);
   assert.equal(last.length, 1);
@@ -54,5 +58,6 @@ test('月間初訪問の集計、同率10位、本人だけの順位、先月へ
   await db.exec("reset role; select set_config('test.uid',md5('auth13'),false); set role authenticated");
   assert.equal((await get()).at(-1).is_me,true);
   assert.equal((await get()).at(-1).place,13);
+  assert.equal((await get()).at(-1).all_total,1);
   assert.equal((await get(true))[0].is_me, false);
 });
