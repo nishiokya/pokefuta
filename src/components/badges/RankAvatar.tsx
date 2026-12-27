@@ -1,7 +1,38 @@
 'use client';
 
+import { useState } from 'react';
 import { UserRound } from 'lucide-react';
 import PosterAvatar from '@/components/users/PosterAvatar';
+import { avatarPhotoUrl } from '@/components/users/UserAvatar';
+
+function Glyph() {
+  return (
+    <span className="flex h-full w-full items-center justify-center rounded-full bg-white">
+      <UserRound className="h-1/2 w-1/2 text-[#8A6A1F]" />
+    </span>
+  );
+}
+
+/**
+ * 代わりの写真。アイコンと同じ /api/photo/[id]/avatar（蓋に合わせた 112px の正方形）で出す。
+ * 縮小版が無い写真はそこが 404 を返す（元画像を落とさない）ので、人のマークに戻す。
+ */
+function FallbackPhoto({ photoId, size }: { photoId: string; size: number }) {
+  const [failed, setFailed] = useState(false);
+  if (failed) return <Glyph />;
+  return (
+    <img
+      src={avatarPhotoUrl(photoId)}
+      onError={() => setFailed(true)}
+      alt=""
+      width={size}
+      height={size}
+      loading="lazy"
+      decoding="async"
+      className="h-full w-full rounded-full bg-[#EFE4CC] object-cover"
+    />
+  );
+}
 
 /**
  * ランキングに出す人のアイコン。本人が /profile で選んだアイコンを先に、
@@ -28,21 +59,7 @@ export default function RankAvatar({
         publicUserId={publicUserId}
         size={size}
         className="!h-full !w-full"
-        fallback={photoId ? (
-          <img
-            src={`/api/photo/${encodeURIComponent(photoId)}?size=small`}
-            alt=""
-            width={size}
-            height={size}
-            loading="lazy"
-            decoding="async"
-            className="h-full w-full rounded-full object-cover"
-          />
-        ) : (
-          <span className="flex h-full w-full items-center justify-center rounded-full bg-white">
-            <UserRound className="h-1/2 w-1/2 text-[#8A6A1F]" />
-          </span>
-        )}
+        fallback={photoId ? <FallbackPhoto key={photoId} photoId={photoId} size={size} /> : <Glyph />}
       />
     </span>
   );
