@@ -242,6 +242,7 @@ export default async function BadgesPage() {
           <h2 id="monthly-heading" className="font-pixelJp text-lg font-bold text-[#4F3828]">📅 月間新規訪問ランキング</h2>
           <p className="text-sm leading-relaxed text-[#6A4D36]">
             公開中の記録から、ポケふたごとに初めて撮影した月（日本時間）を集計します。再訪は数えません。
+            写真から撮影日時が取れなかった記録は、ランキングに含まれません。
           </p>
           <MonthlyRanking />
         </section>
