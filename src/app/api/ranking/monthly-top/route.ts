@@ -47,7 +47,10 @@ export async function GET() {
     }
 
     const current = tokyoMonthStart();
-    const months = Array.from(new Set(data.map((row) => row.month_start))).sort().reverse();
+    // 記録の無い月も public_user_id が null の行が1行返るので、順位の入った行がある月だけを候補にする
+    const months = Array.from(new Set(data.filter((row) => row.public_user_id && row.place != null).map((row) => row.month_start)))
+      .sort()
+      .reverse();
     const month_start = months.includes(current) ? current : (months[0] ?? null);
     const top: MonthlyTopEntry[] = [];
     for (const row of data) {
