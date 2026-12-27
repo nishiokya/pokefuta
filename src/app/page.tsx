@@ -43,6 +43,7 @@ import NearViewportImg from '@/components/NearViewportImg';
 import PosterLink from '@/components/PosterLink';
 import PosterAvatar from '@/components/users/PosterAvatar';
 import type { MonthlyTopResponse } from '@/app/api/ranking/monthly-top/route';
+import RankAvatar from '@/components/badges/RankAvatar';
 import { EMPTY_REGULAR_BADGES, REGULAR_BADGE_LABEL, fetchRegularSnapshot } from '@/lib/regular-badges';
 import { pickRotatingFeature, type RotatingFeature } from '@/lib/top-feature-rotation';
 import {
@@ -465,18 +466,11 @@ export default function HomePage() {
                   return (
                     <li key={entry?.public_user_id ?? `slot-${index}`} className="flex w-12 flex-col items-center sm:w-[4.5rem] lg:w-20 xl:w-16">
                       <span className="relative h-8 w-8 sm:h-10 sm:w-10">
-                        <span className="block h-full w-full overflow-hidden rounded-full bg-gradient-to-br from-fuchsia-300 via-amber-200 to-sky-300 p-[2px] shadow-sm">
-                          {entry ? (
-                            <PosterAvatar
-                              publicUserId={entry.public_user_id}
-                              size={40}
-                              className="!h-full !w-full"
-                              fallback={<span className="flex h-full w-full items-center justify-center rounded-full bg-white"><UserRound className="h-4 w-4 text-[#8A6A1F]" /></span>}
-                            />
-                          ) : (
-                            <span className="block h-full w-full rounded-full bg-white/70" />
-                          )}
-                        </span>
+                        {entry ? (
+                          <RankAvatar publicUserId={entry.public_user_id} photoId={entry.photo_id} size={40} className="!h-full !w-full" />
+                        ) : (
+                          <span className="block h-full w-full rounded-full bg-white/70 shadow-sm" />
+                        )}
                         <span className="absolute -bottom-1 -right-1 text-xs sm:text-sm" aria-hidden="true">{medal}</span>
                       </span>
                       <span className="mt-0.5 w-full truncate text-center text-[10px] font-bold text-[#4A4A4A]">

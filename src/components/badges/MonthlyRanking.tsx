@@ -5,7 +5,11 @@ import { useEffect, useState } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { createBrowserClient } from '@/lib/supabase/client';
 import type { Database } from '@/types/database';
+import { Instagram } from 'lucide-react';
 import RegularBadge from '@/components/RegularBadge';
+import XLogo from '@/components/XLogo';
+import RankAvatar from '@/components/badges/RankAvatar';
+import { INSTAGRAM_HOSTS, X_HOSTS, safeSocialUrl } from '@/lib/social-url';
 import { REGULAR_EXCLUDED_PUBLIC_IDS, regularTierForCount, type RegularTier } from '@/lib/regular-badges';
 
 type Rows = Database['public']['Functions']['get_monthly_first_visits']['Returns'];
@@ -14,6 +18,29 @@ type Rows = Database['public']['Functions']['get_monthly_first_visits']['Returns
 function tierOf(row: Rows[number]): RegularTier | null {
   if (row.all_total === null || !row.public_user_id || REGULAR_EXCLUDED_PUBLIC_IDS.has(row.public_user_id)) return null;
   return regularTierForCount(row.all_total).current;
+}
+
+/** 公開プロフィールの X / Instagram。行のリンク（スタンプ帳）の外に置く（a の入れ子を作らない） */
+function SocialLinks({ row }: { row: Rows[number] }) {
+  const x = safeSocialUrl(row.x_url, X_HOSTS);
+  const instagram = safeSocialUrl(row.instagram_url, INSTAGRAM_HOSTS);
+  if (!x && !instagram) return null;
+  const name = row.display_name?.trim() || 'トレーナー';
+  const cls = 'inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#8C6A4A]/25 bg-white/75 text-[#4F3828] transition hover:border-[#B5483C]/40 hover:bg-[#F8D9C4] hover:text-[#B5483C]';
+  return (
+    <span className="flex shrink-0 gap-1 pr-1">
+      {x && (
+        <a href={x} target="_blank" rel="noopener noreferrer" aria-label={`${name}の X`} title="X" className={cls}>
+          <XLogo className="h-3.5 w-3.5" />
+        </a>
+      )}
+      {instagram && (
+        <a href={instagram} target="_blank" rel="noopener noreferrer" aria-label={`${name}の Instagram`} title="Instagram" className={cls}>
+          <Instagram className="h-4 w-4" />
+        </a>
+      )}
+    </span>
+  );
 }
 
 function TierBadge({ row }: { row: Rows[number] }) {
@@ -85,12 +112,13 @@ export default function MonthlyRanking() {
       {leaders.length ? (
         <ol className="divide-y divide-[#e9dfc7]">
           {leaders.map((r) => (
-            <li key={r.public_user_id} className={r.is_me ? 'bg-[#f3eefb]' : ''}>
+            <li key={r.public_user_id} className={`flex items-center ${r.is_me ? 'bg-[#f3eefb]' : ''}`}>
               <Link href={`/users/${encodeURIComponent(r.public_user_id)}`} prefetch={false}
-                className="flex items-center gap-3 rounded px-2 py-3 hover:bg-[#fff2d4]">
-                <span className="w-10 shrink-0 text-center font-bold tabular-nums">
+                className="flex min-w-0 flex-1 items-center gap-2.5 rounded px-2 py-3 hover:bg-[#fff2d4]">
+                <span className="w-8 shrink-0 text-center font-bold tabular-nums">
                   {r.place <= 3 ? <><span aria-hidden="true">{['🥇', '🥈', '🥉'][r.place - 1]}</span><span className="sr-only">{r.place}位</span></> : `${r.place}位`}
                 </span>
+                <RankAvatar publicUserId={r.public_user_id} photoId={r.photo_id} size={40} />
                 <span className="min-w-0 flex-1">
                   <span className="flex min-w-0 items-center gap-1.5">
                     <span className="truncate">{r.display_name?.trim() || 'トレーナー'}</span>
@@ -105,6 +133,7 @@ export default function MonthlyRanking() {
                   <b className="tabular-nums">{r.total}枚</b>
                 </span>
               </Link>
+              <SocialLinks row={r} />
             </li>
           ))}
         </ol>
