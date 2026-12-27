@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import LikeGallery from '@/components/LikeGallery';
 import {
   Camera,
   ChevronLeft,
@@ -922,6 +923,7 @@ export default function HomePage() {
           投稿の一覧が入った分だけまとめて押し下げられていた。モバイルの CLS が 0.18（Search Console）、
           Lighthouse で 0.57 になっていた原因（2026-10-18）。ページ送りでは消さない（feedSettled）
         */}
+        {feedSettled && currentPage === 1 && <LikeGallery weekly />}
         {feedSettled && currentPage === 1 && isSp === true && <RecentComments />}
 
         {/*

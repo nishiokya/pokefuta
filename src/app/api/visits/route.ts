@@ -358,6 +358,8 @@ export async function GET(request: NextRequest) {
           is_public,
           created_at,
           updated_at,
+          totals:visit_like(count),
+          mine:visit_like(id),
           ${manholeEmbed} (
             id,
             title,
@@ -376,7 +378,8 @@ export async function GET(request: NextRequest) {
             created_at
           )
         `)
-        .eq('user_id', viewerUserId);
+        .eq('user_id', viewerUserId)
+        .eq('mine.user_id', viewerUserId);
     } else {
       // ✅ 未ログイン時: 公開(is_public=true)の訪問記録を返す（noteは返さない）
       query = supabase
@@ -391,6 +394,7 @@ export async function GET(request: NextRequest) {
           is_public,
           created_at,
           updated_at,
+          totals:visit_like(count),
           ${manholeEmbed} (
             id,
             title,
@@ -448,9 +452,8 @@ export async function GET(request: NextRequest) {
       new Set((visits || []).map((visit: any) => visit.user_id).filter(Boolean))
     );
 
-    // いいね数・コメント数・ブックマーク状態・投稿者表示名は互いに独立なので並列取得
+    // コメント数・ブックマーク状態・投稿者表示名は互いに独立なので並列取得
     const [
-      { data: likes },
       { data: commentCounts },
       { data: manholeCommentStats },
       latestManholeCommentEntries,
@@ -459,10 +462,6 @@ export async function GET(request: NextRequest) {
       displayNameMap,
       publicUserIdsResult,
     ] = await Promise.all([
-      supabase
-        .from('visit_like')
-        .select('visit_id, user_id')
-        .in('visit_id', visitIds),
       supabase
         .from('visit_comment')
         .select('visit_id')
@@ -503,8 +502,7 @@ export async function GET(request: NextRequest) {
         : Promise.resolve({ data: [] as any[], error: null }),
     ]);
 
-    // 各訪問記録のいいね数・コメント数・状態を集計
-    const likesMap = new Map<string, { count: number; isLiked: boolean }>();
+    // 各訪問記録のコメント数・状態を集計
     const commentsMap = new Map<string, number>();
     const manholeCommentsMap = new Map<number, number>();
     ((manholeCommentStats as any[]) || []).forEach((row: any) => {
@@ -521,17 +519,7 @@ export async function GET(request: NextRequest) {
     const bookmarksSet = new Set<string>();
 
     visitIds.forEach(id => {
-      likesMap.set(id, { count: 0, isLiked: false });
       commentsMap.set(id, 0);
-    });
-
-    (likes || []).forEach(like => {
-      const current = likesMap.get(like.visit_id) || { count: 0, isLiked: false };
-      current.count++;
-      if (viewerUserId && like.user_id === viewerUserId) {
-        current.isLiked = true;
-      }
-      likesMap.set(like.visit_id, current);
     });
 
     (commentCounts || []).forEach(comment => {
@@ -552,7 +540,8 @@ export async function GET(request: NextRequest) {
 
     const processedVisits = (visits || []).map(visit => {
       const photos = Array.isArray(visit.photos) ? sortVisitPhotos(visit.photos) : [];
-      const likeInfo = likesMap.get(visit.id) || { count: 0, isLiked: false };
+      // 手書きの Database 型には逆参照の定義がない。
+      const reactions = visit as unknown as { totals: { count: number }[]; mine?: { id: string }[] };
       const commentCount = commentsMap.get(visit.id) || 0;
       const manholeCommentCount = typeof visit.manhole_id === 'number'
         ? manholeCommentsMap.get(visit.manhole_id) || 0
@@ -587,8 +576,8 @@ export async function GET(request: NextRequest) {
           thumbnail_url: `/api/photo/${photo.id}?size=small`
         })),
         // ✅ ソーシャル機能の情報
-        likes_count: likeInfo.count,
-        is_liked: likeInfo.isLiked,
+        likes_count: reactions.totals?.[0]?.count ?? 0,
+        is_liked: Boolean(reactions.mine?.length),
         comments_count: commentCount,
         manhole_comments_count: manholeCommentCount,
         latest_manhole_comment: typeof visit.manhole_id === 'number'
