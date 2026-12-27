@@ -437,19 +437,19 @@ export default function HomePage() {
             {/*
               「この◯人に続け！」。2026-10-24 にぬいぐるみの特集から差し替えた。
               LEGEND のトレーナーを写真と名前で見せ、押すとその人の公開スタンプ帳へ。順位にしないため枚数は出さず名前順。
-              スマホと PC は「バッジを集めよう」を出さず（PC は 2026-11-07 に外した）、称号のお知らせのリンクで /badges へ。スマホはこのカード1枚を横いっぱいに。
+              スマホと PC は「バッジを集めよう」を出さず（PC は 2026-11-07 に外した）、お知らせのリンクで /ranking へ。スマホはこのカード1枚を横いっぱいに。
               タブレットは2枚の下に横いっぱい（sm:order-last）、PC は横1列で広め。どれも3人まで。
               名前と写真は regulars.json から後で入るが、カードの枠は最初から出すので行はずれない（CLS、#338）。
-              まだ届いていない（取れなかった）ときは「LEGEND を目指そう」として /badges の説明へ送る
+              まだ届いていない（取れなかった）ときは「LEGEND を目指そう」として /ranking へ送る
             */}
             {legends.length > 0 ? (
               <div className="flex min-w-0 items-center gap-2 rounded-[8px] border border-[#B98A2E]/30 bg-gradient-to-br from-white to-[#FFF6DC] p-2.5 shadow-sm max-sm:col-span-2 sm:order-last sm:col-span-2 sm:h-[76px] sm:gap-3 sm:px-4 sm:py-0 lg:h-auto lg:flex-[1.5] lg:py-3">
                 <div className="min-w-0 shrink-0">
                   <p className="text-sm font-extrabold text-[#4A4A4A] sm:text-base">この{legends.length}人に続け！</p>
                   <p className="whitespace-nowrap text-[10px] font-bold text-[#8A6A1F] sm:text-xs">🏆 LEGEND トレーナーのみなさん</p>
-                  {/* 2026-10-24 に称号を枚数の5段階に変えたお知らせ。スマホはここが /badges への入口 */}
-                  <Link href="/badges" className="mt-0.5 inline-block whitespace-nowrap text-[10px] font-bold text-[#7B63A8] hover:underline sm:text-[11px]">
-                    称号をアップデートしました ›
+                  {/* お知らせ。2026-12-27 に「称号をアップデートしました」（/badges）から、月間ランキングの開始（/ranking）に差し替えた */}
+                  <Link href="/ranking" className="mt-0.5 inline-block whitespace-nowrap text-[10px] font-bold text-[#7B63A8] hover:underline sm:text-[11px]">
+                    📅 月間ランキングを始めました ›
                   </Link>
                 </div>
                 <ul className="ml-auto flex min-w-0 shrink-0 gap-1 sm:gap-2.5">
@@ -488,7 +488,7 @@ export default function HomePage() {
               </div>
             ) : (
               <Link
-                href="/badges#badges-legend"
+                href="/ranking#ranking-legend"
                 className="group flex min-w-0 items-center gap-2 rounded-[8px] border border-[#B98A2E]/30 bg-gradient-to-br from-white to-[#FFF6DC] p-2.5 shadow-sm transition hover:shadow max-sm:col-span-2 sm:order-last sm:col-span-2 sm:h-[76px] sm:gap-3 sm:px-4 sm:py-0 lg:h-auto lg:flex-[1.5] lg:py-3"
               >
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-fuchsia-200 via-amber-200 to-sky-200 text-xl shadow-sm sm:h-12 sm:w-12 sm:text-2xl" aria-hidden="true">

@@ -3,7 +3,6 @@ import Link from 'next/link';
 import PCShell from '@/components/PCShell';
 import PokemonMedal from '@/components/PokemonMedal';
 import RegularBadge from '@/components/RegularBadge';
-import MonthlyRanking from '@/components/badges/MonthlyRanking';
 import RankSimulator from '@/components/badges/RankSimulator';
 import { PrefectureMedal, RANK_ICON, RANK_LABEL } from '@/components/RankMedal';
 import { SITE_NAME, SITE_URL } from '@/lib/constants';
@@ -21,7 +20,6 @@ import {
   REGULAR_BADGE_NAME,
   REGULAR_TIERS_ASCENDING,
   REGULAR_TIER_MIN_MANHOLES,
-  fetchRegularSnapshot,
 } from '@/lib/regular-badges';
 import { prefectureDexUrl } from '@/lib/prefectureSlug';
 import { pokemonDexUrl } from '@/lib/pokemonSlug';
@@ -126,10 +124,9 @@ function RankTable() {
 }
 
 export default async function BadgesPage() {
-  const [snapshot, representatives, regulars] = await Promise.all([
+  const [snapshot, representatives] = await Promise.all([
     fetchManholeSnapshot(),
     fetchPokemonRepresentatives(),
-    fetchRegularSnapshot(),
   ]);
   const manholes: BadgeManhole[] = (snapshot?.manholes ?? []).map((m) => ({
     id: m.id,
@@ -157,7 +154,6 @@ export default async function BadgesPage() {
           <nav aria-label="トレーナーカードの中身" className="mt-3 flex flex-wrap gap-1.5">
             {[
               ['#badges-tiers', '🏆 称号'],
-              ['#badges-monthly', '📅 月間ランキング'],
               ['#badges-rank', '🥇 金・銀・銅'],
               ['#badges-prefectures', '🗾 都道府県バッジ'],
               ['#badges-pokemon', '⚡ ポケモンバッジ'],
@@ -209,41 +205,13 @@ export default async function BadgesPage() {
               </li>
             ))}
           </ol>
-          {/* LEGEND に届いた人。順位にしないため枚数は出さず名前順（tracker の regulars.json の legends） */}
-          <div id="badges-legend" className="scroll-mt-20 rounded-[10px] border border-[#e9dfc7] bg-[#FFF8E6] p-3">
-            <p className="flex items-center gap-2 font-pixelJp text-sm font-extrabold text-[#4F3828]">
-              <span aria-hidden="true">🏆</span>
-              LEGEND を目指そう
-            </p>
-            <p className="mt-1 text-xs leading-relaxed text-[#6A4D36]">
-              {regulars.legends.length > 0
-                ? `LEGEND のトレーナーは、いま${regulars.legends.length}人です。ポケふたを${REGULAR_TIER_MIN_MANHOLES.legend}枚訪問すると LEGEND です。`
-                : `ポケふたを${REGULAR_TIER_MIN_MANHOLES.legend}枚訪問すると LEGEND です。`}
-            </p>
-            {regulars.legends.length > 0 && (
-              <ul className="mt-3 flex flex-wrap gap-2">
-                {regulars.legends.map((legend) => (
-                  <li key={legend.id}>
-                    <Link
-                      href={`/users/${encodeURIComponent(legend.id)}`}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-violet-300/60 bg-white px-3 py-1.5 text-xs font-bold text-[#4F3828] hover:bg-[#FBF6EA]"
-                    >
-                      <RegularBadge tier="legend" size="icon" />
-                      {legend.name}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        </section>
-
-        <section id="badges-monthly" aria-labelledby="monthly-heading" className={CARD}>
-          <h2 id="monthly-heading" className="font-pixelJp text-lg font-bold text-[#4F3828]">📅 月間新規訪問ランキング</h2>
-          <p className="text-sm leading-relaxed text-[#6A4D36]">
-            公開中の記録から、ポケふたごとに初めて撮影した月（日本時間）を集計します。再訪は数えません。
+          {/* LEGEND のトレーナーの一覧と月間ランキングは 2026-12-27 に /ranking へ移した。古いリンク（#badges-legend）のために id を残す */}
+          <p id="badges-legend" className="scroll-mt-20 rounded-[10px] border border-[#e9dfc7] bg-[#FFF8E6] p-3 text-xs leading-relaxed text-[#6A4D36]">
+            <span aria-hidden="true">🏆 </span>
+            LEGEND のトレーナーと月間新規訪問ランキングは
+            <Link href="/ranking" className="mx-0.5 font-bold text-[#B5483C] underline">ランキング</Link>
+            で見られます。
           </p>
-          <MonthlyRanking />
         </section>
 
         {/* 都道府県・ポケモンのバッジは同じ決まり（何割回ったかで銅・銀・金） */}

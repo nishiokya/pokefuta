@@ -15,13 +15,14 @@ test('月間初訪問の集計、同率10位、本人だけの順位、先月へ
   create schema auth;
   create function auth.uid() returns uuid language sql as $$select nullif(current_setting('test.uid',true),'')::uuid$$;
   create table public.app_user(id uuid primary key,auth_uid uuid,display_name text);
-  create table visits(public_user_id uuid,manhole_id integer,shot_at timestamptz,is_public boolean default true);
+  create table visits(public_user_id uuid,manhole_id integer,shot_at timestamptz,is_public boolean default true,created_at timestamptz default '2000-01-01');
   create view public.public_user_visit_base as select * from visits where is_public;
   create function public.get_public_profile(uuid) returns table(display_name text) language sql as $$select display_name from public.app_user where id=$1$$;
   insert into app_user select md5(i::text)::uuid,md5('auth'||i)::uuid,'user'||i from generate_series(1,13) i;
   `);
   await db.exec(fs.readFileSync('supabase/migrations/20261226160000_monthly_first_visits.sql','utf8'));
   await db.exec(fs.readFileSync('supabase/migrations/20261227100000_monthly_first_visits_all_total.sql','utf8'));
+  await db.exec(fs.readFileSync('supabase/migrations/20261227120000_monthly_first_visits_exclude_undated.sql','utf8'));
   const get = async (previous = false) => (await db.query(`
     select * from public.get_monthly_first_visits()
     where month_start = (date_trunc('month', now() at time zone 'Asia/Tokyo') - interval '${previous ? 1 : 0} month')::date
@@ -60,4 +61,54 @@ test('月間初訪問の集計、同率10位、本人だけの順位、先月へ
   assert.equal((await get()).at(-1).place,13);
   assert.equal((await get()).at(-1).all_total,1);
   assert.equal((await get(true))[0].is_me, false);
+});
+
+test('撮影日時が取れなかった記録（撮影日時と投稿日時の差が2分以内）は新規に数えない', async (t) => {
+  const db = new PGlite();
+  t.after(() => db.close());
+  await db.exec(`
+  create role anon;
+  create role authenticated;
+  create schema auth;
+  create function auth.uid() returns uuid language sql as $$select null::uuid$$;
+  create table public.app_user(id uuid primary key,auth_uid uuid,display_name text);
+  create table visits(public_user_id uuid,manhole_id integer,shot_at timestamptz,is_public boolean default true,created_at timestamptz default '2000-01-01');
+  create view public.public_user_visit_base as select * from visits where is_public;
+  create function public.get_public_profile(uuid) returns table(display_name text) language sql as $$select display_name from public.app_user where id=$1$$;
+  insert into app_user values (md5('a')::uuid,null,'a'),(md5('b')::uuid,null,'b');
+  `);
+  for (const f of ['20261226160000_monthly_first_visits', '20261227100000_monthly_first_visits_all_total', '20261227120000_monthly_first_visits_exclude_undated']) {
+    await db.exec(fs.readFileSync(`supabase/migrations/${f}.sql`, 'utf8'));
+  }
+  await db.exec(`
+  set time zone 'Asia/Tokyo';
+  -- a: 今月の新規4枚のうち3枚は撮影日時なし（投稿の1秒前、119秒前、投稿の1秒後）。数えるのは1枚だけ。
+  insert into visits values
+    (md5('a')::uuid,1,date_trunc('month',now()),true,date_trunc('month',now())+interval '1 second'),
+    (md5('a')::uuid,2,date_trunc('month',now()),true,date_trunc('month',now())+interval '119 seconds'),
+    (md5('a')::uuid,3,date_trunc('month',now())+interval '1 second',true,date_trunc('month',now())),
+    (md5('a')::uuid,4,date_trunc('month',now()),true,date_trunc('month',now())+interval '120 seconds'),
+  -- a: ふた5は先月の初回が撮影日時なし。今月の撮影日時ありの再訪も新規に数えない。
+    (md5('a')::uuid,5,date_trunc('month',now())-interval '1 day',true,date_trunc('month',now())-interval '1 day'),
+    (md5('a')::uuid,5,date_trunc('month',now())+interval '1 day',true,'2000-01-01'),
+  -- b: 撮影日時ありの2枚。
+    (md5('b')::uuid,1,date_trunc('month',now()),true,'2000-01-01'),
+    (md5('b')::uuid,2,date_trunc('month',now()),true,'2000-01-01');
+  set role anon;`);
+  const rows = (await db.query(`
+    select * from public.get_monthly_first_visits()
+    where month_start = date_trunc('month', now() at time zone 'Asia/Tokyo')::date
+    order by place
+  `)).rows;
+  assert.deepEqual(rows.map((r) => [r.display_name, Number(r.place), Number(r.total), Number(r.all_total)]), [
+    ['b', 1, 2, 2],
+    // 累計と称号は撮影日時の有無を問わない。
+    ['a', 2, 1, 5],
+  ]);
+  const last = (await db.query(`
+    select * from public.get_monthly_first_visits()
+    where month_start = (date_trunc('month', now() at time zone 'Asia/Tokyo') - interval '1 month')::date
+  `)).rows;
+  assert.equal(last.length, 1);
+  assert.equal(last[0].place, null);
 });
