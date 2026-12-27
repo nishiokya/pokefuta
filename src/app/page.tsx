@@ -442,22 +442,23 @@ export default function HomePage() {
               今月の上位3人をアイコンと枚数で見せ、押すと /ranking へ。上位は /api/ranking/monthly-top（CDN に1時間）から後で入るが、
               カードの枠と3人分の席は最初から出すので行はずれない（CLS、#338）。
               スマホはこのカード1枚を横いっぱいに、タブレットは2枚の下に横いっぱい（sm:order-last）、PC は横1列で広め。
+              狭いスマホ（320〜375px）では文字と3人が1行に入らないので、入らなければ3人の列を次の行へ回す（flex-wrap）。
             */}
             <Link
               href="/ranking"
-              className="group flex min-w-0 items-center gap-2 rounded-[8px] border-2 border-[#B98A2E]/50 bg-gradient-to-br from-[#FFFDF5] via-[#FFF3CC] to-[#FFE6A3] p-2.5 shadow-sm transition hover:shadow-md max-sm:col-span-2 sm:order-last sm:col-span-2 sm:h-[76px] sm:gap-3 sm:px-4 sm:py-0 lg:h-auto lg:flex-[1.5] lg:py-3"
+              className="group flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5 sm:flex-nowrap rounded-[8px] border-2 border-[#B98A2E]/50 bg-gradient-to-br from-[#FFFDF5] via-[#FFF3CC] to-[#FFE6A3] p-2.5 shadow-sm transition hover:shadow-md max-sm:col-span-2 sm:order-last sm:col-span-2 sm:h-[76px] sm:gap-x-3 sm:px-4 sm:py-0 lg:h-auto lg:flex-[1.5] lg:py-3"
             >
-              <span className="min-w-0 shrink-0">
-                <span className="flex items-center gap-1.5">
+              <span className="min-w-0 flex-1 basis-[11.5rem] sm:basis-auto">
+                <span className="flex items-center gap-1.5 whitespace-nowrap">
                   <span className="text-base font-extrabold text-[#4A4A4A] sm:text-lg">🏆 月間ランキング</span>
                   <span className="rounded-full bg-[#B5483C] px-1.5 py-px text-[9px] font-extrabold leading-tight text-white sm:text-[10px]">NEW</span>
                 </span>
-                <span className="block whitespace-nowrap text-[11px] font-bold text-[#8A6A1F] sm:text-xs">
+                <span className="block text-[11px] font-bold text-[#8A6A1F] sm:whitespace-nowrap sm:text-xs">
                   {monthlyTop?.month === 'last' ? '先月' : '今月'}の新規訪問 TOP3
-                  <span className="ml-1 text-[#7B63A8] group-hover:underline">すべて見る ›</span>
+                  <span className="ml-1 whitespace-nowrap text-[#7B63A8] group-hover:underline">すべて見る ›</span>
                 </span>
               </span>
-              <ol className="ml-auto flex min-w-0 shrink-0 gap-1 sm:gap-2.5" aria-label={`${monthlyTop?.month === 'last' ? '先月' : '今月'}の上位`}>
+              <ol className="ml-auto flex shrink-0 gap-1 sm:gap-2.5" aria-label={`${monthlyTop?.month === 'last' ? '先月' : '今月'}の上位`}>
                 {[0, 1, 2].map((index) => {
                   const entry = monthlyTop?.top[index];
                   const medal = ['🥇', '🥈', '🥉'][(entry?.place ?? index + 1) - 1] ?? '🏅';
