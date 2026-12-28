@@ -41,6 +41,7 @@ import { collapseByPoster, feedCardTags, sameDayVisitorCounts } from '@/lib/feed
 import { FEED_CHIP_CLASS } from '@/lib/feed-chip-class';
 import { isGiftActive } from '@/lib/visit-gift';
 import NearViewportImg from '@/components/NearViewportImg';
+import PhotoLikeButton from '@/components/PhotoLikeButton';
 import PosterLink from '@/components/PosterLink';
 import PosterAvatar from '@/components/users/PosterAvatar';
 import type { MonthlyTopResponse } from '@/app/api/ranking/monthly-top/route';
@@ -702,9 +703,9 @@ export default function HomePage() {
                           </div>
                         )}
 
-                        {/* タグは口コミ件数と同じく写真の上に置く。右上の口コミバッジと重ならないよう右を空ける */}
+                        {/* タグは口コミ件数と同じく写真の上に置く。右上のいいねと重ならないよう右を空ける */}
                         {(hasGift || chips.length > 0 || photo?.is_landscape || (photo && photoAiTags(photo).length > 0)) && (
-                          <div className="absolute left-2 right-14 top-2 flex flex-wrap gap-1">
+                          <div className="absolute left-2 right-16 top-2 flex flex-wrap gap-1">
                             {hasGift && (
                               <Link
                                 href={`/manhole/${manholeId}#gift-heading`}
@@ -723,9 +724,15 @@ export default function HomePage() {
                             ))}
                           </div>
                         )}
+                        {photo && (
+                          <div className="absolute right-1 top-1 z-[3]">
+                            <PhotoLikeButton visitId={visit.id} isLoggedIn={isLoggedIn} initialCount={visit.likes_count}
+                              loginHref={`/login?redirect=${encodeURIComponent(to || '/')}`} variant="feed" />
+                          </div>
+                        )}
                         {/* 口コミの有無は写真の上で一目でわかるようにする（下の帯に置くと文字に埋もれる） */}
                         {commentCount > 0 && (
-                          <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-full bg-white/95 px-2 py-1 text-xs font-extrabold text-[#7B63A8] shadow-sm">
+                          <span className="absolute right-2 top-12 inline-flex items-center gap-1 rounded-full bg-white/95 px-2 py-1 text-xs font-extrabold text-[#7B63A8] shadow-sm">
                             <MessageCircle className="h-3.5 w-3.5" />
                             {commentCount}
                           </span>

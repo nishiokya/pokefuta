@@ -1,5 +1,6 @@
 export type LikeView = 'weekly' | 'received' | 'sent';
 export type LikeCard = {
+  visitId: string;
   photoId: string;
   manholeId: number;
   place: string;
@@ -34,6 +35,7 @@ export function summarizeLikes(rows: Reaction[], view: LikeView | 'monthly'): Li
       continue;
     }
     byVisit.set(row.visit_id, {
+      visitId: row.visit_id,
       photoId: visit.photo[0].id,
       manholeId: visit.manhole_id,
       place: [visit.manhole.prefecture, visit.manhole.municipality].filter(Boolean).join(' / '),
@@ -59,9 +61,9 @@ export function likeMonths(now: Date) {
 export function rankPhotos(rows: Reaction[]) {
   const { cards } = summarizeLikes(rows, 'monthly');
   let rank = 0;
-  return cards.map(({ photoId, manholeId, place, count }, index) => {
+  return cards.map(({ visitId, photoId, manholeId, place, count }, index) => {
     if (cards[index - 1]?.count !== count) rank = index + 1;
-    return { photoId, manholeId, place, count, rank };
+    return { visitId, photoId, manholeId, place, count, rank };
   });
 }
 

@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import PhotoLikeButton from '@/components/PhotoLikeButton';
+import { createBrowserClient } from '@/lib/supabase/client';
 import type { MonthlyLikes } from '@/lib/like-gallery';
 import { manholePhotoHref } from '@/lib/manhole-photo-link';
 
@@ -43,6 +45,13 @@ export function MonthlyLikesCard({ month }: { month: 'this' | 'last' }) {
 export function MonthlyLikesList({ initialMonth }: { initialMonth: 'this' | 'last' }) {
   const data = useMonthlyLikes();
   const [month, setMonth] = useState(initialMonth);
+  const [viewer, setViewer] = useState<string | null>(null);
+  useEffect(() => {
+    const { data: { subscription } } = createBrowserClient().auth.onAuthStateChange((_, session) => {
+      setViewer(session?.user.id ?? null);
+    });
+    return () => subscription.unsubscribe();
+  }, []);
   return (
     <>
       <div className="flex gap-2">
@@ -58,7 +67,7 @@ export function MonthlyLikesList({ initialMonth }: { initialMonth: 'this' | 'las
       ) : !data[month].length ? <p>この月はまだいいねがありません。</p> : (
         <ol className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
           {data[month].map(photo => (
-            <li key={photo.photoId} className="min-w-0">
+            <li key={photo.photoId} className="relative min-w-0">
               <Link prefetch={false} href={manholePhotoHref(photo.manholeId, photo.photoId)}
                 className="block overflow-hidden rounded-xl border border-[#E9DFC7] bg-[#FFFDF7] shadow-sm hover:shadow-md">
                 <div className="relative">
@@ -68,9 +77,15 @@ export function MonthlyLikesList({ initialMonth }: { initialMonth: 'this' | 'las
                 </div>
                 <div className="px-3 py-2 text-sm font-bold">
                   <p className="truncate">{photo.place}</p>
-                  <p className="text-xs text-[#B5483C]">♥ {photo.count} いいね</p>
+                  <p className="text-xs text-[#B5483C]">{photo.count} いいね</p>
                 </div>
               </Link>
+              {/* 月間の集計値と、今の自分のいいね状態は別々に表示する。 */}
+              <div className="absolute right-2 top-2">
+                <PhotoLikeButton key={viewer} visitId={photo.visitId} isLoggedIn={Boolean(viewer)}
+                  variant="ranking" initialCount={0}
+                  loginHref={`/login?redirect=${encodeURIComponent(month === 'last' ? '/ranking/likes?month=last' : '/ranking/likes')}`} />
+              </div>
             </li>
           ))}
         </ol>

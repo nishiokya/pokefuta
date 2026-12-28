@@ -119,6 +119,12 @@ test('月間の境界は年越しも日本時間の月初', () => {
 test('月間いいねは本人を除き、同数は同順位。上限30件で個人IDは含めない', () => {
   const photos = rankPhotos([reaction(1), reaction(2), reaction(3), reaction(2, 'other'), reaction(1, 'other'), reaction(3, 'author')]);
   assert.deepEqual(photos.map(p => p.rank), [1, 1, 3]);
+  // いいねの保存先は代表写真のIDとは別の訪問ID。
+  const item = reaction(4);
+  item.visit.photo[0].id = uuid(20);
+  const [card] = rankPhotos([item]);
+  assert.equal(card.visitId, uuid(4));
+  assert.equal(card.photoId, uuid(20));
   assert.equal(JSON.stringify(photos).includes('user_id'), false);
   assert.equal(rankPhotos(Array.from({ length: 35 }, (_, i) => reaction(i))).length, 30);
 });

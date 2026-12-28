@@ -2,7 +2,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
-import { Calendar, Camera, ChevronRight, Heart, Image as ImageIcon, MapPin, MessageCircle, Sparkles, UserRound } from 'lucide-react';
+import { Calendar, Camera, ChevronRight, Image as ImageIcon, MapPin, MessageCircle, Sparkles, UserRound } from 'lucide-react';
+import PhotoLikeButton from '@/components/PhotoLikeButton';
 import ShareButtons from '@/components/ShareButtons';
 import PhotoDeleteButton from '@/components/PhotoDeleteButton';
 import LandscapePhotoBadge from '@/components/LandscapePhotoBadge';
@@ -206,10 +207,13 @@ export default async function SharedPhotoPage({ params }: PageProps) {
                   <p className="truncate font-extrabold text-[#4F3828]">@{extras.posterName}</p>
                 )}
               </div>
-              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#FFF1F1] px-2.5 py-1 text-xs font-extrabold text-[#D94D3F]" aria-label={`いいね ${extras.likesCount}件`}>
-                <Heart className="h-3.5 w-3.5" />
-                {extras.likesCount}
-              </span>
+              <PhotoLikeButton
+                visitId={photo.visit.id}
+                isLoggedIn={Boolean(authUser)}
+                initialCount={extras.likesCount}
+                loginHref={`/login?redirect=${encodeURIComponent(`/p/${photo.id}`)}`}
+                variant="inline"
+              />
             </div>
 
             {comment && (

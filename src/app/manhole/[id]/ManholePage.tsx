@@ -7,7 +7,7 @@ import Link from 'next/link';
 import {
   MapPin, ArrowLeft, Navigation, UserRound,
   Flag, Users, Trophy, Lock, Plus, Image as ImageIcon,
-  Sparkles, Eye, EyeOff, Heart, ExternalLink, BookOpen,
+  Sparkles, Eye, EyeOff, ExternalLink, BookOpen,
   MessageCircle, Pencil, Check, X, Gift,
 } from 'lucide-react';
 import dynamic from 'next/dynamic';
@@ -55,7 +55,7 @@ import { pokemonDexUrl } from '@/lib/pokemonSlug';
 import type { ManholeTitle } from '@/types/database';
 import { VISIT_COMMENT_MAX_LENGTH } from '@/lib/visit-tip';
 import { googleMapsPlaceUrl } from '@/components/Map/routeLink';
-import { loadVisitLikeState } from '@/lib/visit-likes';
+import PhotoLikeButton from '@/components/PhotoLikeButton';
 import { ownVisitsWrite } from '@/lib/own-visits-cache';
 
 const MapComponent = dynamic(
@@ -191,120 +191,6 @@ const getTitlePillClass = (index: number) => {
 const formatPhotoDate = formatPhotoDateJst;
 const formatPhotoDateCompact = formatPhotoDateJstCompact;
 
-
-function PhotoLikeButton({
-  visitId,
-  isLoggedIn,
-  loginHref,
-  variant = 'default',
-}: {
-  visitId: string;
-  isLoggedIn: boolean;
-  loginHref: string;
-  variant?: 'default' | 'gallery';
-}) {
-  const router = useRouter();
-  const [likes, setLikes] = useState(0);
-  const [userLiked, setUserLiked] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-
-  useEffect(() => {
-    let active = true;
-    setLoading(true);
-    // 写真ごとに取ると1枚で Supabase へ数本出るので、同じ描画の間の写真はまとめて1回で取る
-    loadVisitLikeState(visitId)
-      .then((state) => {
-        // 取れなくても写真自体は壊さない（0 のまま見せる）
-        if (!active || !state) return;
-        setLikes(state.likes);
-        setUserLiked(state.userLiked);
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => { active = false; };
-  }, [visitId]);
-
-  useEffect(() => {
-    const syncLikeState = (event: Event) => {
-      const detail = (event as CustomEvent<{ visitId: string; likes: number; userLiked: boolean }>).detail;
-      if (detail?.visitId !== visitId) return;
-      setLikes(detail.likes);
-      setUserLiked(detail.userLiked);
-    };
-    window.addEventListener('pokefuta:photo-like', syncLikeState);
-    return () => window.removeEventListener('pokefuta:photo-like', syncLikeState);
-  }, [visitId]);
-
-  const broadcastLikeState = (nextLikes: number, nextUserLiked: boolean) => {
-    window.dispatchEvent(new CustomEvent('pokefuta:photo-like', {
-      detail: { visitId, likes: nextLikes, userLiked: nextUserLiked },
-    }));
-  };
-
-  const toggleLike = async () => {
-    if (!isLoggedIn) {
-      router.push(loginHref);
-      return;
-    }
-    if (loading || saving) return;
-
-    const previousLiked = userLiked;
-    const previousLikes = likes;
-    const nextLiked = !previousLiked;
-    const nextLikes = Math.max(0, previousLikes + (nextLiked ? 1 : -1));
-    setUserLiked(nextLiked);
-    setLikes(nextLikes);
-    broadcastLikeState(nextLikes, nextLiked);
-    setSaving(true);
-
-    try {
-      const response = await fetch(`/api/visits/${visitId}/like`, {
-        method: previousLiked ? 'DELETE' : 'POST',
-      });
-      if (response.status === 401) {
-        setUserLiked(previousLiked);
-        setLikes(previousLikes);
-        broadcastLikeState(previousLikes, previousLiked);
-        router.push(loginHref);
-        return;
-      }
-      if (!response.ok) throw new Error('like toggle failed');
-    } catch {
-      setUserLiked(previousLiked);
-      setLikes(previousLikes);
-      broadcastLikeState(previousLikes, previousLiked);
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  return (
-    <button
-      type="button"
-      onClick={(event) => {
-        event.stopPropagation();
-        void toggleLike();
-      }}
-      disabled={saving}
-      aria-pressed={userLiked}
-      aria-label={userLiked ? `いいねを取り消す（${likes}件）` : `いいねする（${likes}件）`}
-      className={`inline-flex shrink-0 items-center rounded-full border font-bold backdrop-blur-sm transition-colors disabled:opacity-60 ${
-        variant === 'gallery'
-          ? 'min-h-8 min-w-8 justify-center gap-1 px-2 py-1 text-[10px] shadow-sm'
-          : 'min-h-8 gap-1 px-2.5 py-1 text-[11px]'
-      } ${
-        userLiked
-          ? 'border-[#f4a6a6] bg-white/95 text-[#c94b4b]'
-          : 'border-white/40 bg-black/45 text-white hover:bg-black/60'
-      }`}
-    >
-      <Heart className={`${variant === 'gallery' ? 'h-4 w-4' : 'h-3.5 w-3.5'} ${userLiked ? 'fill-current' : ''}`} strokeWidth={2.3} />
-      <span>{loading ? '–' : likes}</span>
-    </button>
-  );
-}
 
 const EMPTY_DERIVED = { statBadges: [] as StatBadge[], nearby: [] as RelatedManhole[], samePokemon: [] as RelatedManhole[] };
 
