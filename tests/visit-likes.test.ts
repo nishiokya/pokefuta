@@ -2,7 +2,7 @@ import test from 'node:test';
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from '../src/types/database.ts';
 import { loadLikeGallery } from '../src/lib/load-like-gallery.ts';
-import { summarizeLikes, type Reaction } from '../src/lib/like-gallery.ts';
+import { likeMonths, rankPhotos, summarizeLikes, type Reaction } from '../src/lib/like-gallery.ts';
 import assert from 'node:assert/strict';
 import {
   MAX_VISIT_LIKES_PER_REQUEST,
@@ -106,4 +106,19 @@ test('個人一覧は本人の送受信に限定し、週間を含む全画面�
   assert.equal(received.get('user_id'), 'neq.' + uuid(1));
   assert.equal(sent.get('user_id'), 'eq.' + uuid(2));
   assert.match(weekly.get('created_at') ?? '', /^gte\./);
+});
+
+test('月間の境界は年越しも日本時間の月初', () => {
+  assert.deepEqual(likeMonths(new Date('2026-12-31T15:00:00Z')), {
+    last: '2026-11-30T15:00:00.000Z',
+    current: '2026-12-31T15:00:00.000Z',
+    next: '2027-01-31T15:00:00.000Z',
+  });
+});
+
+test('月間いいねは本人を除き、同数は同順位。上限30件で個人IDは含めない', () => {
+  const photos = rankPhotos([reaction(1), reaction(2), reaction(3), reaction(2, 'other'), reaction(1, 'other'), reaction(3, 'author')]);
+  assert.deepEqual(photos.map(p => p.rank), [1, 1, 3]);
+  assert.equal(JSON.stringify(photos).includes('user_id'), false);
+  assert.equal(rankPhotos(Array.from({ length: 35 }, (_, i) => reaction(i))).length, 30);
 });
