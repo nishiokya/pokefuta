@@ -41,6 +41,7 @@ export default async function RankingPage() {
           <nav aria-label="ランキングの中身" className="mt-3 flex flex-wrap gap-1.5">
             {[
               ['#ranking-monthly', '📅 月間新規訪問ランキング'],
+              ['/ranking/likes', '♥ 月間いいねランキング'],
               ['#ranking-legend', '🏆 LEGEND を目指そう'],
             ].map(([href, label]) => (
               <a key={href} href={href} className="rounded-full border border-[#e9dfc7] bg-[#fffdf7] px-3 py-1 font-pixelJp text-xs font-bold text-[#6A4D36] hover:bg-[#e9dfc7]">

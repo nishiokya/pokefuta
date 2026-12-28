@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import LikeGallery from '@/components/LikeGallery';
+import { MonthlyLikesCard } from '@/components/MonthlyLikes';
 import {
   Camera,
   ChevronLeft,
@@ -41,6 +41,7 @@ import { collapseByPoster, feedCardTags, sameDayVisitorCounts } from '@/lib/feed
 import { FEED_CHIP_CLASS } from '@/lib/feed-chip-class';
 import { isGiftActive } from '@/lib/visit-gift';
 import NearViewportImg from '@/components/NearViewportImg';
+import PhotoLikeButton from '@/components/PhotoLikeButton';
 import PosterLink from '@/components/PosterLink';
 import PosterAvatar from '@/components/users/PosterAvatar';
 import type { MonthlyTopResponse } from '@/app/api/ranking/monthly-top/route';
@@ -417,55 +418,22 @@ export default function HomePage() {
             )}
           </div>
 
-          {/*
-            行動のカード（＋ぬいぐるみの特集）。左は「写真を登録してバッジを集める」（/badges）。
-            2026-10-24 に「近くを探す」（/nearby）から差し替えた。写真が集まったので、最初からやりたかった
-            スタンプ（バッジ集め）を入口にする。「近くを探す」は下タブの「探す」と同じ先なので、最新の投稿の下へ下げた。
-          */}
-          <div className="relative mt-3 grid grid-cols-2 gap-2 sm:mt-4 sm:gap-3 lg:flex">
-            <Link
-              href="/badges"
-              className="group flex min-w-0 items-center gap-2 rounded-[8px] border border-[#7B63A8]/20 bg-white p-2.5 shadow-sm transition hover:shadow max-sm:hidden sm:gap-3 sm:p-4 lg:hidden"
-            >
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#7B63A8] text-white sm:h-12 sm:w-12">
-                <Award className="h-5 w-5 sm:h-6 sm:w-6" />
-              </span>
-              <span className="min-w-0">
-                {/* スマホは幅が半分なので短くする */}
-                <span className="block text-xs font-extrabold text-[#4A4A4A] sm:text-base">バッジを集めよう</span>
-                <span className="block whitespace-nowrap text-[11px] text-[#6A4D36] sm:text-xs">
-                  <span className="max-sm:hidden">ポケふたの</span>写真を登録して<span className="ml-1 font-bold text-[#7B63A8] group-hover:underline">›</span>
-                </span>
-              </span>
-            </Link>
-            {/*
-              月間新規訪問ランキングのカード。2026-12-27 に LEGEND のトレーナーを並べるカード（「この◯人に続け！」、2026-10-24〜）から差し替えた。
-              LEGEND の一覧はランキングページ（/ranking#ranking-legend）にある。
-              今月の上位3人をアイコンと枚数で見せ、押すと /ranking へ。上位は /api/ranking/monthly-top（CDN に1時間）から後で入るが、
-              カードの枠と3人分の席は最初から出すので行はずれない（CLS、#338）。
-              スマホはこのカード1枚を横いっぱいに、タブレットは2枚の下に横いっぱい（sm:order-last）、PC は横1列で広め。
-              狭いスマホ（320〜375px）では文字と3人が1行に入らないので、入らなければ3人の列を次の行へ回す（flex-wrap）。
-            */}
+          {/* スマホでも月間新規訪問と月間いいねを横に並べる。補助リンクは次の行へ。 */}
+          <div className="relative mt-3 grid grid-cols-2 gap-2 sm:mt-4 sm:gap-3">
             <Link
               href="/ranking"
-              className="group flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1.5 sm:flex-nowrap rounded-[8px] border-2 border-[#B98A2E]/50 bg-gradient-to-br from-[#FFFDF5] via-[#FFF3CC] to-[#FFE6A3] p-2.5 shadow-sm transition hover:shadow-md max-sm:col-span-2 sm:order-last sm:col-span-2 sm:h-[76px] sm:gap-x-3 sm:px-4 sm:py-0 lg:h-auto lg:flex-[1.5] lg:py-3"
+              className="group flex min-w-0 flex-col items-center justify-center gap-1 rounded-lg border-2 border-[#B98A2E]/50 bg-gradient-to-br from-[#FFFDF5] via-[#FFF3CC] to-[#FFE6A3] px-1 py-2 text-center shadow-sm hover:shadow-md sm:py-3"
             >
-              <span className="min-w-0 flex-1 basis-[11.5rem] sm:basis-auto">
-                <span className="flex items-center gap-1.5 whitespace-nowrap">
-                  <span className="text-base font-extrabold text-[#4A4A4A] sm:text-lg">🏆 月間ランキング</span>
-                  <span className="rounded-full bg-[#B5483C] px-1.5 py-px text-[9px] font-extrabold leading-tight text-white sm:text-[10px]">NEW</span>
-                </span>
-                <span className="block text-[11px] font-bold text-[#8A6A1F] sm:whitespace-nowrap sm:text-xs">
-                  {monthlyTop?.month === 'last' ? '先月' : '今月'}の新規訪問 TOP3
-                  <span className="ml-1 whitespace-nowrap text-[#7B63A8] group-hover:underline">すべて見る ›</span>
-                </span>
+              <span className="whitespace-nowrap text-[clamp(10px,3.3vw,16px)] font-extrabold text-[#4A4A4A]">🏆 月間ランキング</span>
+              <span className="text-[10px] font-bold text-[#8A6A1F] sm:text-xs">
+                {monthlyTop?.month === 'last' ? '先月' : '今月'}の新規訪問 TOP3
               </span>
-              <ol className="ml-auto flex shrink-0 gap-1 sm:gap-2.5" aria-label={`${monthlyTop?.month === 'last' ? '先月' : '今月'}の上位`}>
+              <ol className="flex min-h-[58px] w-full items-center justify-center gap-1 sm:min-h-[72px] sm:gap-3" aria-label={`${monthlyTop?.month === 'last' ? '先月' : '今月'}の上位`}>
                 {[0, 1, 2].map((index) => {
                   const entry = monthlyTop?.top[index];
                   const medal = ['🥇', '🥈', '🥉'][(entry?.place ?? index + 1) - 1] ?? '🏅';
                   return (
-                    <li key={entry?.public_user_id ?? `slot-${index}`} className="flex w-12 flex-col items-center sm:w-[4.5rem] lg:w-20 xl:w-16">
+                    <li key={entry?.public_user_id ?? `slot-${index}`} className="flex w-[30%] max-w-[54px] flex-col items-center">
                       <span className="relative h-8 w-8 sm:h-10 sm:w-10">
                         {entry ? (
                           <RankAvatar publicUserId={entry.public_user_id} photoId={entry.photo_id} size={40} className="!h-full !w-full" />
@@ -484,6 +452,22 @@ export default function HomePage() {
                   );
                 })}
               </ol>
+              <span className="text-[11px] font-bold text-[#7B63A8] group-hover:underline">すべて見る ›</span>
+            </Link>
+            <MonthlyLikesCard month={monthlyTop?.month ?? 'this'} />
+            <Link
+              href="/badges"
+              className="group flex min-w-0 items-center gap-2 rounded-[8px] border border-[#7B63A8]/20 bg-white p-2.5 shadow-sm transition hover:shadow max-sm:hidden sm:gap-3 sm:p-4 lg:hidden"
+            >
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#7B63A8] text-white sm:h-12 sm:w-12">
+                <Award className="h-5 w-5 sm:h-6 sm:w-6" />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-xs font-extrabold text-[#4A4A4A] sm:text-base">バッジを集めよう</span>
+                <span className="block whitespace-nowrap text-[11px] text-[#6A4D36] sm:text-xs">
+                  <span className="max-sm:hidden">ポケふたの</span>写真を登録して<span className="ml-1 font-bold text-[#7B63A8] group-hover:underline">›</span>
+                </span>
+              </span>
             </Link>
             {newWanted.total > 0 && (
               <Link
@@ -719,9 +703,9 @@ export default function HomePage() {
                           </div>
                         )}
 
-                        {/* タグは口コミ件数と同じく写真の上に置く。右上の口コミバッジと重ならないよう右を空ける */}
+                        {/* タグは口コミ件数と同じく写真の上に置く。右上のいいねと重ならないよう右を空ける */}
                         {(hasGift || chips.length > 0 || photo?.is_landscape || (photo && photoAiTags(photo).length > 0)) && (
-                          <div className="absolute left-2 right-14 top-2 flex flex-wrap gap-1">
+                          <div className="absolute left-2 right-16 top-2 flex flex-wrap gap-1">
                             {hasGift && (
                               <Link
                                 href={`/manhole/${manholeId}#gift-heading`}
@@ -740,9 +724,15 @@ export default function HomePage() {
                             ))}
                           </div>
                         )}
+                        {photo && (
+                          <div className="absolute right-1 top-1 z-[3]">
+                            <PhotoLikeButton visitId={visit.id} isLoggedIn={isLoggedIn} initialCount={visit.likes_count}
+                              loginHref={`/login?redirect=${encodeURIComponent(to || '/')}`} variant="feed" />
+                          </div>
+                        )}
                         {/* 口コミの有無は写真の上で一目でわかるようにする（下の帯に置くと文字に埋もれる） */}
                         {commentCount > 0 && (
-                          <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-full bg-white/95 px-2 py-1 text-xs font-extrabold text-[#7B63A8] shadow-sm">
+                          <span className="absolute right-2 top-12 inline-flex items-center gap-1 rounded-full bg-white/95 px-2 py-1 text-xs font-extrabold text-[#7B63A8] shadow-sm">
                             <MessageCircle className="h-3.5 w-3.5" />
                             {commentCount}
                           </span>
@@ -917,7 +907,6 @@ export default function HomePage() {
           投稿の一覧が入った分だけまとめて押し下げられていた。モバイルの CLS が 0.18（Search Console）、
           Lighthouse で 0.57 になっていた原因（2026-10-18）。ページ送りでは消さない（feedSettled）
         */}
-        {feedSettled && currentPage === 1 && <LikeGallery weekly />}
         {feedSettled && currentPage === 1 && isSp === true && <RecentComments />}
 
         {/*
