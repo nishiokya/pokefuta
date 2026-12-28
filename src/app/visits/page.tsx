@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import LikeGallery from '@/components/LikeGallery';
 import {
   Camera,
   MapPin,
@@ -753,7 +754,10 @@ export default function VisitsPage() {
 
           {/* トレーナー情報 — プロフィール編集は /profile に置き、公開ページには置かない */}
           {isLoggedIn && (
-            <ProfileCard showShare />
+            <>
+              <ProfileCard showShare />
+              <LikeGallery />
+            </>
           )}
 
           {/* 公開設定は旅の記録にしかないので、非公開があるときだけここで知らせる。
