@@ -46,6 +46,7 @@ const jsonLd = {
         'https://x.com/pokemonmanhole',
         'https://github.com/nishiokya',
         'https://mookie.hatenablog.com/',
+        'https://zenn.dev/nishiokya',
         'https://dev.to/nishiokya',
       ],
     },

@@ -262,6 +262,14 @@ export default function AboutPage() {
                 ポケふた巡りと pokefuta.com 開発記（はてなブログ）
               </a>
               <a
+                href="https://zenn.dev/nishiokya"
+                target="_blank"
+                rel="noopener"
+                className="font-bold text-[#7B63A8] underline underline-offset-2"
+              >
+                Zenn
+              </a>
+              <a
                 href="https://dev.to/nishiokya"
                 target="_blank"
                 rel="noopener"
