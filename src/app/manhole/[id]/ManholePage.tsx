@@ -44,7 +44,6 @@ import { updateVisitVisibility, showVisibilityToast, PRIVATE_VISIBILITY_NOTICE, 
 import { formatPhotoDateJst, formatPhotoDateJstCompact } from '@/lib/date';
 import {
   filterPokemons,
-  formatDistanceKm,
   landmarkLabel,
   manholeHeadingPlace,
 } from '@/lib/manhole-label';
@@ -735,7 +734,32 @@ export default function ManholeDetailPage({ initial = null }: { initial?: Manhol
   const ownVisitForTip = savedTipVisit ?? (isLoggedIn && !photosLoading ? ownVisitNeedingTip(photos) : null);
   const safeIdx = Math.min(selectedPhotoIdx, Math.max(0, allDisplayPhotos.length - 1));
   const featuredPhoto = allDisplayPhotos[safeIdx] ?? null;
-  const galleryPreviewPhotos = allDisplayPhotos.slice(0, 3);
+  /*
+    上の枠。以前は代表＋2枚の3枚を並べていたが、自分の写真を編集する場所が下の一覧の
+    マスにしか無く、ひとことの入力欄も別に2つあった（2026-12）。今は次の順に1枚ずつ出す。
+    1. 自分の投稿（ログインしていて投稿済みの人だけ）。ひとことの追加・編集・削除をここでする
+    2. 写真を押して来たとき（#photo-<id>）はその写真。そうでなく自分の投稿も無ければ代表1枚
+    ほかの人の写真は下の「すべての写真」で見る。
+  */
+  const ownHeroPhoto =
+    (ownVisitForTip && myPhotos.find((photo) => photo.visit?.id === ownVisitForTip.visitId)) ||
+    myPhotos.find((photo) => !photo.is_landscape) ||
+    myPhotos[0] ||
+    null;
+  const focusedPhoto =
+    focusPhotoId && representativePhoto && representativePhoto.id.toLowerCase() === focusPhotoId.toLowerCase()
+      ? representativePhoto
+      : null;
+  const secondHeroPhoto =
+    focusedPhoto && focusedPhoto.id !== ownHeroPhoto?.id
+      ? focusedPhoto
+      : !ownHeroPhoto && representativePhoto
+        ? representativePhoto
+        : null;
+  const heroPhotos = [ownHeroPhoto, secondHeroPhoto].filter((photo): photo is Photo => photo !== null);
+  // 上の枠に実際に出ている写真。自分の写真ならそちらで操作するので、一覧のマスでは操作を出さない。
+  // 蓋の写真が1枚も無い蓋（「蓋の写真を募集中」）では上の枠を出さないので、一覧のマスに残す
+  const heroPhotoIds = new Set(representativePhoto ? heroPhotos.map((photo) => photo.id) : []);
   // 「すべての写真」は撮影日の新しい順。見に来た人が知りたいのは今の姿なので、
   // 最近の1枚を左上に置く（以前は古い順で、最新の写真が一番下に埋もれていた）。
   // ヒーロー側の代表写真（allDisplayPhotos[0]）はひとこと付きを優先するので並びは触らない。
@@ -751,36 +775,6 @@ export default function ManholeDetailPage({ initial = null }: { initial?: Manhol
   const statBadges = derived.statBadges;
   const { detail: officialDetailHref, prefecture: officialPrefectureHref } =
     officialLinks(manhole);
-
-  const renderRelatedCards = (items: RelatedManhole[]) => (
-    <div className="flex flex-col gap-2">
-      {items.map(({ id, label, distanceKm }) => (
-        <button
-          key={id}
-          type="button"
-          onClick={() => router.push(`/manhole/${id}`)}
-          className="flex items-center gap-2 rounded-[14px] border border-[#e9dfc7] bg-[#fffdf7] px-4 py-3 text-left shadow-sm transition-colors hover:bg-[#fbf6ea]"
-        >
-          <MapPin className="h-4 w-4 shrink-0 text-[#9b917e]" strokeWidth={2} />
-          {/*
-            **truncate を付けない。** ラベルの末尾にはその蓋を関連たらしめるポケモンが来る
-            （「同じポケモンのポケふた」なら共通のポケモン）ので、1行に収めて省略すると
-            肝心の語が消える。実測では 390px 端末で
-            「宮城県仙台のポケふた（ウミディグダ・チョンチー・ホエルコ・」まで出て
-            ラプラスが落ちていた。図鑑側も折り返しており、省略はしていない。
-          */}
-          <span className="min-w-0 flex-1 font-pixelJp text-xs font-bold leading-snug text-[#2c2a26]">
-            {label}
-          </span>
-          {distanceKm !== undefined && (
-            <span className="shrink-0 font-['Outfit'] text-xs font-bold text-[#9b917e]">
-              {formatDistanceKm(distanceKm)}
-            </span>
-          )}
-        </button>
-      ))}
-    </div>
-  );
 
   // ── PromptCard (two copies: SP inline + PC rail) ────────────────────
   // PCShell renders `rail` on mobile BEFORE children (above gallery).
@@ -978,25 +972,214 @@ export default function ManholeDetailPage({ initial = null }: { initial?: Manhol
     </div>
   );
 
-  // Every photo on this manhole, always visible — no "+N" gate, nobody's shot stays hidden.
-  // 上の枠（galleryPreviewPhotos）に全部出ている枚数なら重ねて出さない。
-  // ただし自分の写真があるときは出す。ひとことの編集・削除はこの一覧のマスにしか無い。
-  const allPhotosGrid =
-    allDisplayPhotos.length > galleryPreviewPhotos.length ||
-    (!representativePhoto && allDisplayPhotos.length > 0) ||
-    allDisplayPhotos.some((photo) => photo.visit?.is_own) ? (
-    <div className="rounded-[14px] border border-[#e9dfc7] bg-[#fffdf7] p-3">
-      <div className="mb-2 flex items-center justify-between gap-2">
-        <span className="font-pixelJp text-xs font-bold text-[#2c2a26]">
-          すべての写真
-          <span className="ml-1.5 font-normal text-[10.5px] text-[#9b917e]">新しい順</span>
-        </span>
-        <span className="font-['Outfit'] text-xs font-bold text-[#8b816f]">{allDisplayPhotos.length}枚</span>
+  // 上の枠の1枚。自分の投稿は下にひとことの操作を付ける（入力欄はページでここだけ）
+  // 自分の写真かは1枚ごとに visit.is_own で決める。押して来た写真が、ひとことを頼む方とは別の
+  // 自分の訪問のこともある（#558 の Codex レビュー）
+  const renderHeroPhoto = (photo: Photo) => {
+    const isOwn = photo.visit?.is_own === true;
+    const index = allDisplayPhotos.findIndex((p) => p.id === photo.id);
+    const ownVisitId = isOwn ? photo.visit?.id ?? null : null;
+    const caption = getPhotoCaption(photo);
+    // PC は 4:3 のまま幅 560px（高さ 420px、前の3枚並びの代表と同じ高さ）に抑える。
+    // 全幅の 4:3 は画面より大きく、高さだけ抑えると横長に切り抜かれて絵柄が欠ける
+    const card = (
+      <div className="relative lg:max-w-[560px]">
+        <button
+          type="button"
+          onClick={() => openPhotoAt(Math.max(0, index))}
+          aria-label={`${getPhotoUserLabel(photo)}さんの${photo.is_landscape ? '周辺の風景' : '蓋の写真'}を全体表示`}
+          className="group relative block aspect-[4/3] w-full overflow-hidden rounded-[16px] border border-[#e9dfc7] bg-[#ece2cd] p-0 shadow-sm lg:rounded-[18px]"
+        >
+          <img
+            src={`/api/photo/${photo.id}?size=large`}
+            alt={`${getPhotoUserLabel(photo)}さんのポケふた写真`}
+            className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.01]"
+            style={{ objectPosition: photoObjectPosition(photo.ai_tags) }}
+          />
+          {/* 自分の投稿はひとことを下の欄に出すので、吹き出しは重ねない */}
+          {!isOwn && caption && (
+            <span className="absolute inset-x-3 bottom-11 z-[1] flex">
+              <span className="inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-[12px] rounded-bl-[4px] bg-white/95 px-2.5 py-1.5 text-left shadow-sm">
+                <MessageCircle className="h-3 w-3 shrink-0 text-[#b87d0a]" strokeWidth={2.4} />
+                <span className="min-w-0 truncate font-pixelJp text-xs font-bold text-[#2c2a26]">{caption}</span>
+              </span>
+            </span>
+          )}
+        </button>
+        {/* 名前はボタンの外に重ねて、撮った人のプロフィールへのリンクにする */}
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center gap-2 overflow-hidden rounded-b-[16px] bg-gradient-to-t from-black/70 to-transparent px-3 pb-3 pt-12 text-left text-white lg:rounded-b-[18px]">
+          <PhotoPosterAvatar photo={photo} size={32} />
+          {posterProfileHref(photo) ? (
+            <Link href={posterProfileHref(photo)!} className="pointer-events-auto min-w-0 truncate text-xs font-bold underline decoration-white/60 underline-offset-2 hover:text-white/80">
+              {getPhotoUserLabel(photo)}
+            </Link>
+          ) : (
+            <span className="min-w-0 truncate text-xs font-bold">{getPhotoUserLabel(photo)}</span>
+          )}
+          {photo.visit?.shot_at && (
+            <span className="ml-auto shrink-0 font-['Outfit'] text-[11px] opacity-90">
+              {formatPhotoDate(photo.visit.shot_at)}
+            </span>
+          )}
+        </div>
+        {isOwn && (
+          <span className="absolute left-2 top-2 z-[3] rounded-full bg-[#bf5640] px-2.5 py-1 font-pixelJp text-[11px] font-bold text-white shadow-sm">
+            あなたの投稿
+          </span>
+        )}
+        {photo.visit?.id && (
+          <span className="absolute right-2 top-2 z-[3]">
+            <PhotoLikeButton
+              visitId={photo.visit.id}
+              isLoggedIn={isLoggedIn}
+              loginHref={`/login?redirect=${encodeURIComponent(`/manhole/${params.id}`)}`}
+              variant="gallery"
+            />
+          </span>
+        )}
       </div>
-      {/* 列数はスマホ 2・sm 4・lg 5。写真の上にアイコン・名前・称号・日付・タグ・いいねを
-          重ねているので、スマホの3列では名前がほぼ切れて誰の1枚か読めなかった。 */}
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-5">
-        {newestFirstPhotos.map(({ photo, index }) => {
+    );
+    if (!ownVisitId) return <div key={photo.id}>{card}</div>;
+
+    // ひとこと無しの自分の訪問には、書く欄を開いた形で出す（書き先は訪問のひとこと visit.comment）。
+    // 以前はこの呼びかけと掲示板の入力欄が別々に並んでいた。
+    // 保存してひとことが入ったら、普段の「ひとこと＋編集・削除」に戻す。お礼の表示のまま残すと、
+    // 書いたばかりのひとことを直せなかった（#558 の Codex レビュー）
+    const askTip =
+      ownVisitForTip?.visitId === ownVisitId &&
+      editingCommentVisitId === null &&
+      !normalizeVisitComment(photo.visit?.comment);
+    const ownComment = normalizeVisitComment(photo.visit?.comment);
+    return (
+      <div key={photo.id} className="overflow-hidden rounded-[18px] border border-[#e9dfc7] bg-[#fbf6ea] lg:max-w-[560px]">
+        {card}
+        {askTip ? (
+          <div className="p-3">
+            <NextVisitorTipForm
+              key={ownVisitForTip!.visitId}
+              visitId={ownVisitForTip!.visitId}
+              manholeId={manhole.id}
+              surface="manhole_own_visit"
+              title={
+                missingParking
+                  ? `${MISSING_PARKING_MESSAGE}。あなたの訪問にひとことを足しませんか？`
+                  : 'あなたの訪問に、次に来る人へのひとことを足しませんか？'
+              }
+              description={
+                ownVisitForTip!.isPublic
+                  ? '下の「訪れた人のひとこと」に並び、ポケふた図鑑にも載ります'
+                  : 'この記録は非公開なので、あなただけが見られます'
+              }
+              highlightSuggestion={missingParking ? PARKING_SUGGESTION : undefined}
+              onSaved={(comment) => {
+                setSavedTipVisit(ownVisitForTip);
+                setPhotos((prev) =>
+                  prev.map((p) =>
+                    p.visit?.id === ownVisitForTip!.visitId ? { ...p, visit: { ...p.visit, comment } } : p
+                  )
+                );
+              }}
+            />
+            <button
+              type="button"
+              onClick={() => handleDeleteClick(photo.id, ownVisitId)}
+              className="mt-2 rounded-full px-2 py-1 font-pixelJp text-[11px] font-bold text-[#a33a2a] hover:bg-[#f6dcd5]"
+            >
+              この写真を削除
+            </button>
+          </div>
+        ) : (
+          <>
+            {ownComment && editingCommentVisitId !== ownVisitId && (
+              <p className="whitespace-pre-line break-words px-3 pt-2.5 font-pixelJp text-xs font-bold leading-relaxed text-[#2c2a26]">
+                {ownComment}
+              </p>
+            )}
+            {renderOwnPhotoControls(photo, ownVisitId)}
+          </>
+        )}
+      </div>
+    );
+  };
+
+  // 自分の写真の操作（ひとことの追加・編集・削除）。上の枠の自分の投稿と、下の一覧のマスで使う
+  const renderOwnPhotoControls = (photo: Photo, ownVisitId: string) => {
+    const editing = editingCommentVisitId === ownVisitId;
+    return editing ? (
+                  <div className="p-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <label
+                        htmlFor={`photo-comment-${ownVisitId}`}
+                        className="font-pixelJp text-xs font-bold text-[#2c2a26]"
+                      >
+                        写真のひとこと
+                      </label>
+                      <button
+                        type="button"
+                        onClick={cancelCommentEdit}
+                        disabled={commentSaving}
+                        aria-label="編集をやめる"
+                        className="rounded-full p-1 text-[#6f6657] hover:bg-[#f1e8d4] disabled:opacity-50"
+                      >
+                        <X className="h-4 w-4" strokeWidth={2.4} />
+                      </button>
+                    </div>
+                    <textarea
+                      id={`photo-comment-${ownVisitId}`}
+                      value={commentDraft}
+                      onChange={(event) => setCommentDraft(event.target.value)}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Escape') cancelCommentEdit();
+                      }}
+                      rows={3}
+                      autoFocus
+                      placeholder="見つけた場所・駐車場・行き方など"
+                      disabled={commentSaving}
+                      className="mt-2 w-full resize-none rounded-[10px] border border-[#d7c8a7] bg-white px-3 py-2 font-pixelJp text-xs leading-relaxed text-[#2c2a26] placeholder:text-[#9b917e] focus:outline-none focus:ring-2 focus:ring-[#bf5640]/30 disabled:opacity-60"
+                    />
+                    <div className="mt-2 flex items-center gap-2">
+                      <span className={`font-pixelJp text-[10px] ${commentDraft.trim().length > VISIT_COMMENT_MAX_LENGTH ? 'text-[#bf5640]' : 'text-[#9b917e]'}`}>
+                        {commentDraft.trim().length}/{VISIT_COMMENT_MAX_LENGTH}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => void savePhotoComment(ownVisitId)}
+                        disabled={commentSaving || commentDraft.trim().length > VISIT_COMMENT_MAX_LENGTH}
+                        className="ml-auto inline-flex items-center gap-1 rounded-full bg-[#bf5640] px-3 py-1.5 font-pixelJp text-[11px] font-bold text-white disabled:opacity-50"
+                      >
+                        <Check className="h-3.5 w-3.5" strokeWidth={2.6} />
+                        {commentSaving ? '保存中…' : commentDraft.trim() ? '保存' : 'ひとことを削除'}
+                      </button>
+                    </div>
+                    {commentSaveError && (
+                      <p className="mt-2 font-pixelJp text-[11px] font-bold text-[#bf5640]">
+                        {commentSaveError}
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-1 px-1.5 py-1.5">
+                    <button
+                      type="button"
+                      onClick={() => startCommentEdit(photo)}
+                      className="inline-flex min-w-0 flex-1 items-center gap-1 rounded-full px-2 py-1 font-pixelJp text-[11px] font-bold text-[#6f6657] hover:bg-[#f1e8d4]"
+                    >
+                      <Pencil className="h-3 w-3 shrink-0" strokeWidth={2.4} />
+                      <span className="truncate">{photo.visit?.comment?.trim() ? 'ひとことを編集' : 'ひとことを追加'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteClick(photo.id, ownVisitId)}
+                      className="shrink-0 rounded-full px-2 py-1 font-pixelJp text-[11px] font-bold text-[#a33a2a] hover:bg-[#f6dcd5]"
+                    >
+                      削除
+                    </button>
+                  </div>
+                );
+  };
+
+  // 「すべての写真」の1マス
+  const renderGridTile = ({ photo, index }: { photo: Photo; index: number }) => {
           const userLabel = getPhotoUserLabel(photo);
           // 日付は並べ替えと同じ判定から取る。shot_at が無い写真は created_at で
           // 並んでいるので、表示だけ shot_at を見ると日付欄が空になり、
@@ -1015,7 +1198,7 @@ export default function ManholeDetailPage({ initial = null }: { initial?: Manhol
               ? `/users/${encodeURIComponent(photo.visit.public_user_id)}`
               : null;
           const ownVisitId = photo.visit?.is_own ? photo.visit.id ?? null : null;
-          const editing = ownVisitId !== null && editingCommentVisitId === ownVisitId;
+          const editing = ownVisitId !== null && editingCommentVisitId === ownVisitId && !heroPhotoIds.has(photo.id);
           return (
             <div
               key={photo.id}
@@ -1121,84 +1304,47 @@ export default function ManholeDetailPage({ initial = null }: { initial?: Manhol
                   </div>
                 </div>
               </div>
-              {/* 自分の写真の操作。以前は全画面のモーダルの中にしか無かった */}
-              {ownVisitId && (
-                editing ? (
-                  <div className="p-3">
-                    <div className="flex items-center justify-between gap-2">
-                      <label
-                        htmlFor={`photo-comment-${ownVisitId}`}
-                        className="font-pixelJp text-xs font-bold text-[#2c2a26]"
-                      >
-                        写真のひとこと
-                      </label>
-                      <button
-                        type="button"
-                        onClick={cancelCommentEdit}
-                        disabled={commentSaving}
-                        aria-label="編集をやめる"
-                        className="rounded-full p-1 text-[#6f6657] hover:bg-[#f1e8d4] disabled:opacity-50"
-                      >
-                        <X className="h-4 w-4" strokeWidth={2.4} />
-                      </button>
-                    </div>
-                    <textarea
-                      id={`photo-comment-${ownVisitId}`}
-                      value={commentDraft}
-                      onChange={(event) => setCommentDraft(event.target.value)}
-                      onKeyDown={(event) => {
-                        if (event.key === 'Escape') cancelCommentEdit();
-                      }}
-                      rows={3}
-                      autoFocus
-                      placeholder="見つけた場所・駐車場・行き方など"
-                      disabled={commentSaving}
-                      className="mt-2 w-full resize-none rounded-[10px] border border-[#d7c8a7] bg-white px-3 py-2 font-pixelJp text-xs leading-relaxed text-[#2c2a26] placeholder:text-[#9b917e] focus:outline-none focus:ring-2 focus:ring-[#bf5640]/30 disabled:opacity-60"
-                    />
-                    <div className="mt-2 flex items-center gap-2">
-                      <span className={`font-pixelJp text-[10px] ${commentDraft.trim().length > VISIT_COMMENT_MAX_LENGTH ? 'text-[#bf5640]' : 'text-[#9b917e]'}`}>
-                        {commentDraft.trim().length}/{VISIT_COMMENT_MAX_LENGTH}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => void savePhotoComment(ownVisitId)}
-                        disabled={commentSaving || commentDraft.trim().length > VISIT_COMMENT_MAX_LENGTH}
-                        className="ml-auto inline-flex items-center gap-1 rounded-full bg-[#bf5640] px-3 py-1.5 font-pixelJp text-[11px] font-bold text-white disabled:opacity-50"
-                      >
-                        <Check className="h-3.5 w-3.5" strokeWidth={2.6} />
-                        {commentSaving ? '保存中…' : commentDraft.trim() ? '保存' : 'ひとことを削除'}
-                      </button>
-                    </div>
-                    {commentSaveError && (
-                      <p className="mt-2 font-pixelJp text-[11px] font-bold text-[#bf5640]">
-                        {commentSaveError}
-                      </p>
-                    )}
-                  </div>
-                ) : (
-                  <div className="flex items-center gap-1 px-1.5 py-1.5">
-                    <button
-                      type="button"
-                      onClick={() => startCommentEdit(photo)}
-                      className="inline-flex min-w-0 flex-1 items-center gap-1 rounded-full px-2 py-1 font-pixelJp text-[11px] font-bold text-[#6f6657] hover:bg-[#f1e8d4]"
-                    >
-                      <Pencil className="h-3 w-3 shrink-0" strokeWidth={2.4} />
-                      <span className="truncate">{photo.visit?.comment?.trim() ? 'ひとことを編集' : 'ひとことを追加'}</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteClick(photo.id, ownVisitId)}
-                      className="shrink-0 rounded-full px-2 py-1 font-pixelJp text-[11px] font-bold text-[#a33a2a] hover:bg-[#f6dcd5]"
-                    >
-                      削除
-                    </button>
-                  </div>
-                )
-              )}
+              {/* 自分の写真の操作。上の枠に出している自分の投稿は、そちらで操作する */}
+              {ownVisitId && !heroPhotoIds.has(photo.id) && renderOwnPhotoControls(photo, ownVisitId)}
             </div>
           );
-        })}
+  };
+
+  // Every photo on this manhole, always visible — no "+N" gate, nobody's shot stays hidden.
+  // 上の枠（heroPhotos）に全部出ている枚数なら重ねて出さない。
+  const allPhotosGrid =
+    allDisplayPhotos.length > heroPhotos.length ||
+    (!representativePhoto && allDisplayPhotos.length > 0) ? (
+    <div className="rounded-[14px] border border-[#e9dfc7] bg-[#fffdf7] p-3">
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <span className="font-pixelJp text-xs font-bold text-[#2c2a26]">
+          すべての写真
+          <span className="ml-1.5 font-normal text-[10.5px] text-[#9b917e]">新しい順</span>
+        </span>
+        <span className="font-['Outfit'] text-xs font-bold text-[#8b816f]">{allDisplayPhotos.length}枚</span>
       </div>
+      {/*
+        蓋の写真と周辺の風景を分けて並べる（2026-12）。混ぜると、蓋を見に来た人が風景の間から
+        蓋の写真を探すことになっていた。列数はスマホ 2・sm 4・lg 5。写真の上にアイコン・名前・
+        称号・日付・タグ・いいねを重ねているので、スマホの3列では名前がほぼ切れて誰の1枚か読めなかった。
+      */}
+      {([
+        // 周辺の風景が先。蓋の写真は上の大きな1枚で見られるので、次に要るのは「現地でどこにあるか」の手がかり
+        ['周辺の風景', newestFirstPhotos.filter(({ photo }) => photo.is_landscape)],
+        ['蓋の写真', newestFirstPhotos.filter(({ photo }) => !photo.is_landscape)],
+      ] as const)
+        .filter(([, group]) => group.length > 0)
+        .map(([label, group], groupIndex) => (
+          <div key={label} className={groupIndex > 0 ? 'mt-3' : ''}>
+            <p className="mb-1.5 font-pixelJp text-[11px] font-bold text-[#6f6657]">
+              {label}
+              <span className="ml-1 font-['Outfit'] text-[#9b917e]">{group.length}</span>
+            </p>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-5">
+              {group.map((item) => renderGridTile(item))}
+            </div>
+          </div>
+        ))}
       <AiTagNote className="mt-2" show={allDisplayPhotos.some((p) => photoAiTags(p).length > 0)} />
     </div>
   ) : null;
@@ -1267,7 +1413,7 @@ export default function ManholeDetailPage({ initial = null }: { initial?: Manhol
 
   return (
     <div className="min-h-content safe-area-body bg-[#f1e8d4]">
-      <PCShell className="pb-32 pt-3 lg:pt-6" rail={promptCard}>
+      <PCShell className="pb-10 pt-3 lg:pb-12 lg:pt-6" rail={promptCard}>
         <div className="flex flex-col gap-5 max-w-2xl lg:max-w-none">
           {/* ── Title block ── */}
           <div>
@@ -1290,37 +1436,20 @@ export default function ManholeDetailPage({ initial = null }: { initial?: Manhol
                 </span>
               )}
             </h1>
+            {/*
+              以前は写真の上に「写真N枚」「＋追加」の行があった。枚数は「すべての写真」の見出しに、
+              投稿はナビの「投稿」にあるので外し、ギフトの印だけ見出しの下に残した（2026-12）。
+            */}
+            {giftAvailableManholeId === manhole.id && (
+              <a
+                href="#gift-heading"
+                className="mt-1.5 inline-flex items-center gap-1 rounded-full border border-[#e9dfc7] bg-[#fffdf7] px-2.5 py-1 font-pixelJp text-[11px] font-bold text-[#723928]"
+              >
+                <Gift aria-hidden="true" className="h-3 w-3" />
+                ギフト配布中
+              </a>
+            )}
           </div>
-
-          {/* ── Rarity pills + stats ──
-              図鑑と同じく、称号バッジのあとに統計バッジを続ける。
-              抑制規則（称号と内容が重なるものは出さない）はサーバ側の `buildStatBadges()`。 */}
-          {(titleBadges.length > 0 || statBadges.length > 0) && (
-            // 指摘・提案の入口はタグの並びの末尾（TitleReport が children の後ろに置く）。
-            // 指摘できるのは称号タグだけ。統計バッジ（同じポケモンN枚 等）は集計値なので対象外
-            <TitleReport
-              manholeId={manhole.id}
-              titles={titleBadges}
-              isLoggedIn={authChecked ? currentUserId !== null : null}
-            >
-              {titleBadges.map((title, idx) => (
-                <span
-                  key={`${title.key}-${idx}`}
-                  className={`rounded-full px-2.5 py-1 font-pixelJp text-xs font-bold ${getTitlePillClass(idx)}`}
-                >
-                  {title.emoji || '★'} {title.label}
-                </span>
-              ))}
-              {statBadges.map((badge) => (
-                <span
-                  key={badge.key}
-                  className="rounded-full border border-[#e9dfc7] bg-[#fffdf7] px-2.5 py-1 font-pixelJp text-xs font-bold text-[#6f6657]"
-                >
-                  {badge.label}
-                </span>
-              ))}
-            </TitleReport>
-          )}
 
           {/* ── Gallery ── */}
           {photosLoading ? (
@@ -1363,214 +1492,129 @@ export default function ManholeDetailPage({ initial = null }: { initial?: Manhol
             </div>
           ) : (
             <div className="flex flex-col gap-2">
-              {/*
-                枚数・「写真を追加」・ギフトは写真の上の行に出す。以前は写真の左上に重ねていて、
-                蓋の絵柄に被っていた。
-              */}
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="inline-flex items-center gap-1 rounded-full border border-[#e9dfc7] bg-white px-2.5 py-1 font-pixelJp text-[11px] font-bold text-[#6f6657]">
-                  <ImageIcon className="h-3 w-3" strokeWidth={2.2} />写真 {allDisplayPhotos.length}枚
-                </span>
-                <button
-                  type="button"
-                  onClick={() => router.push(isLoggedIn ? `/upload?manhole_id=${params.id}` : `/login?redirect=${encodeURIComponent(`/upload?manhole_id=${params.id}`)}`)}
-                  className="inline-flex items-center gap-0.5 rounded-full bg-[#bf5640] px-2.5 py-1 font-pixelJp text-[11px] font-bold text-white transition-colors hover:bg-[#a8483a]"
-                >
-                  <Plus className="h-3 w-3" strokeWidth={2.6} />追加
-                </button>
-                {giftAvailableManholeId === manhole.id && (
-                  <a
-                    href="#gift-heading"
-                    className="inline-flex items-center gap-1 rounded-full border border-[#e9dfc7] bg-[#fffdf7] px-2.5 py-1 font-pixelJp text-[11px] font-bold text-[#723928]"
-                  >
-                    <Gift aria-hidden="true" className="h-3 w-3" />
-                    ギフト配布中
-                  </a>
-                )}
-              </div>
-              {allDisplayPhotos.length === 1 ? (
-                <div className="relative">
-                <button
-                  type="button"
-                  onClick={() => openPhotoAt(0)}
-                  aria-label="写真を全体表示"
-                  className="group relative block aspect-[4/3] w-full overflow-hidden rounded-[16px] border border-[#e9dfc7] bg-[#ece2cd] p-0 shadow-sm lg:aspect-square lg:rounded-[18px]"
-                >
-                  <img
-                    src={`/api/photo/${allDisplayPhotos[0].id}?size=large`}
-                    alt={`${getPhotoUserLabel(allDisplayPhotos[0])}さんのポケふた写真`}
-                    className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.01]"
-                    style={{ objectPosition: photoObjectPosition(allDisplayPhotos[0].ai_tags) }}
-                  />
-                  {getPhotoCaption(allDisplayPhotos[0]) && (
-                    <span className="absolute inset-x-3 bottom-11 z-[1] flex">
-                      <span className="inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-[12px] rounded-bl-[4px] bg-white/95 px-2.5 py-1.5 text-left shadow-sm">
-                        <MessageCircle className="h-3 w-3 shrink-0 text-[#b87d0a]" strokeWidth={2.4} />
-                        <span className="min-w-0 truncate font-pixelJp text-xs font-bold text-[#2c2a26]">
-                          {getPhotoCaption(allDisplayPhotos[0])}
-                        </span>
-                      </span>
-                    </span>
-                  )}
-                </button>
-                {/* 名前はボタンの外に重ねて、撮った人のプロフィールへのリンクにする
-                    （全画面表示を写真だけにしたので、ここが入口になる） */}
-                <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center gap-2 overflow-hidden rounded-b-[16px] bg-gradient-to-t from-black/70 to-transparent px-3 pb-3 pt-12 text-left text-white lg:rounded-b-[18px]">
-                  <PhotoPosterAvatar photo={allDisplayPhotos[0]} size={32} />
-                  {posterProfileHref(allDisplayPhotos[0]) ? (
-                      <Link href={posterProfileHref(allDisplayPhotos[0])!} className="pointer-events-auto min-w-0 truncate text-xs font-bold underline decoration-white/60 underline-offset-2 hover:text-white/80">
-                        {getPhotoUserLabel(allDisplayPhotos[0])}
-                      </Link>
-                    ) : (
-                      <span className="min-w-0 truncate text-xs font-bold">{getPhotoUserLabel(allDisplayPhotos[0])}</span>
-                    )}
-                  {allDisplayPhotos[0].visit?.shot_at && (
-                    <span className="ml-auto shrink-0 font-['Outfit'] text-[11px] opacity-90">
-                      {formatPhotoDate(allDisplayPhotos[0].visit!.shot_at)}
-                    </span>
-                  )}
-                </div>
-                  {allDisplayPhotos[0].visit?.id && (
-                    <span className="absolute right-2 top-2 z-[3]">
-                      <PhotoLikeButton
-                        visitId={allDisplayPhotos[0].visit.id}
-                        isLoggedIn={isLoggedIn}
-                        loginHref={`/login?redirect=${encodeURIComponent(`/manhole/${params.id}`)}`}
-                        variant="gallery"
-                      />
-                    </span>
-                  )}
-                </div>
-              ) : (
-                <div className="grid h-[250px] grid-cols-3 grid-rows-2 gap-2 lg:h-[420px]">
-                  {galleryPreviewPhotos.map((photo, index) => {
-                    const isRepresentative = index === 0;
-                    const isOnlySecondary = galleryPreviewPhotos.length === 2 && index === 1;
-                    return (
-                      <div
-                        key={photo.id}
-                        className={`relative ${
-                          isRepresentative ? 'col-span-2 row-span-2' : isOnlySecondary ? 'row-span-2' : ''
-                        }`}
-                      >
-                      <button
-                        type="button"
-                        onClick={() => openPhotoAt(index)}
-                        aria-label={`${getPhotoUserLabel(photo)}さんの${photo.is_landscape ? '周辺の風景' : '蓋の写真'}を全体表示`}
-                        className={`group relative block h-full w-full overflow-hidden border border-[#e9dfc7] bg-[#ece2cd] p-0 shadow-sm ${
-                          isRepresentative
-                            ? 'rounded-l-[16px] lg:rounded-l-[18px]'
-                            : 'rounded-r-[13px] lg:rounded-r-[15px]'
-                        }`}
-                      >
-                        <img
-                          src={`/api/photo/${photo.id}?size=${isRepresentative ? 'large' : 'small'}`}
-                          alt={`${getPhotoUserLabel(photo)}さんのポケふた写真`}
-                          className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.02]"
-                          style={{ objectPosition: photoObjectPosition(photo.ai_tags) }}
-                          loading={isRepresentative ? 'eager' : 'lazy'}
-                        />
-                        {/* 代表写真にだけ、ひとことを1行の吹き出しで重ねる。全文を載せると
-                            蓋の絵柄が隠れるので、続きは下の「訪れた人のひとこと」で読ませる。 */}
-                        {isRepresentative && getPhotoCaption(photo) && (
-                          <span className="absolute inset-x-2.5 bottom-9 z-[1] flex lg:bottom-10">
-                            <span className="inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-[12px] rounded-bl-[4px] bg-white/95 px-2.5 py-1.5 text-left shadow-sm">
-                              <MessageCircle className="h-3 w-3 shrink-0 text-[#b87d0a]" strokeWidth={2.4} />
-                              <span className="min-w-0 truncate font-pixelJp text-[11px] font-bold text-[#2c2a26] lg:text-xs">
-                                {getPhotoCaption(photo)}
-                              </span>
-                            </span>
-                          </span>
-                        )}
-                      </button>
-                      <span className={`pointer-events-none absolute inset-x-0 bottom-0 flex gap-1 overflow-hidden bg-gradient-to-t from-black/65 to-transparent px-2.5 pb-2 pt-3 text-left text-white ${
-                        isRepresentative ? 'items-center rounded-bl-[16px] lg:rounded-bl-[18px]' : 'flex-col items-start rounded-br-[13px] lg:rounded-br-[15px]'
-                      }`}>
-                        <span className="flex w-full min-w-0 flex-1 items-center gap-1">
-                          <PhotoPosterAvatar photo={photo} size={isRepresentative ? 32 : 26} />
-                          {posterProfileHref(photo) ? (
-                      <Link href={posterProfileHref(photo)!} className="pointer-events-auto min-w-0 flex-1 truncate text-[11px] font-bold lg:text-xs underline decoration-white/60 underline-offset-2 hover:text-white/80">
-                        {getPhotoUserLabel(photo)}
-                      </Link>
-                    ) : (
-                      <span className="min-w-0 flex-1 truncate text-[11px] font-bold lg:text-xs">{getPhotoUserLabel(photo)}</span>
-                    )}
-                        </span>
-                        {photo.visit?.shot_at && (
-                          <span className="shrink-0 font-['Outfit'] text-[10px] opacity-90 lg:text-[11px]">
-                            {formatPhotoDate(photo.visit.shot_at)}
-                          </span>
-                        )}
-                      </span>
-                      {photo.visit?.id && (
-                    <span className="absolute right-2 top-2 z-[3]">
-                      <PhotoLikeButton
-                        visitId={photo.visit.id}
-                        isLoggedIn={isLoggedIn}
-                        loginHref={`/login?redirect=${encodeURIComponent(`/manhole/${params.id}`)}`}
-                        variant="gallery"
-                      />
-                    </span>
-                  )}
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
+              {heroPhotos.map((photo) => renderHeroPhoto(photo))}
             </div>
           )}
 
           {/*
-            住所・経路案内・登場ポケモンを代表写真のすぐ下にも出す（スマホのみ）。
-            スマホの見出しには住所が無く、コメント欄の下の「場所」まで下りないと
-            住所も経路案内も出てこなかったので、現地で探せなかった。
-            「すべての写真」の後ろに置くと、写真の多い蓋（13枚で約1,650px下）では
-            やはり遠いので、一覧より前に置く（#422 の後追い）。
-            PC は見出しに同じものが出ているので重ねない。
+            場所（地図・住所・経路案内・目印・タグ・バッジ）と登場ポケモンは写真のすぐ下。
+            以前はスマホだけ写真の下に住所の欄を別に出し、地図つきの「場所」はコメント欄の下にあった
+            ので、PC では住所も経路案内もかなり下まで下りないと出てこなかった（2026-12、PC とスマホで揃えた）。
           */}
-          <dl className="rounded-[14px] border border-[#e9dfc7] bg-[#fffdf7] px-4 py-3 font-pixelJp text-xs lg:hidden">
-            <div className="flex items-center gap-3 py-1">
-              <dt className="shrink-0 font-bold text-[#9b917e]">住所</dt>
-              <dd className="min-w-0 flex-1 font-bold leading-snug text-[#2c2a26]">
-                {manhole.address || `${manhole.prefecture}${manhole.city || manhole.municipality || ''}`}
-              </dd>
-              <dd className="shrink-0">
-                <button
-                  type="button"
-                  onClick={openInMaps}
-                  className="inline-flex items-center gap-1 rounded-full bg-[#1f9d63] px-3 py-1.5 font-pixelJp text-[11px] font-bold text-white transition-colors hover:bg-[#1a8a56]"
-                >
-                  <Navigation className="h-3 w-3" strokeWidth={2.6} />
-                  経路案内
-                </button>
-              </dd>
-            </div>
-            {landmarkLabel(manhole) && (
-              <div className="flex gap-3 py-1">
-                <dt className="shrink-0 font-bold text-[#9b917e]">目印</dt>
-                <dd className="font-bold leading-snug text-[#2c2a26]">{landmarkLabel(manhole)}</dd>
+          {/* ── Map ── */}
+          <div>
+            <h3 className="mb-3 flex items-center gap-1.5 font-pixelJp text-[13.5px] font-bold text-[#2c2a26]">
+              <MapPin className="h-3.5 w-3.5 text-[#6f6657]" strokeWidth={2.2} />
+              場所
+            </h3>
+            <div className="overflow-hidden rounded-[14px] border border-[#e9dfc7]">
+              <div className="h-[140px]">
+                <MapComponent
+                  center={{ lat: manhole.latitude ?? 36.0, lng: manhole.longitude ?? 138.0 }}
+                  manholes={detailMapManholes}
+                  onManholeClick={handleManholeClick}
+                  userLocation={null}
+                  zoom={16}
+                  minHeight={140}
+                  plainMarker
+                />
               </div>
-            )}
-            <GalleryPhotoTagsRow photos={representativePhoto ? galleryPreviewPhotos : []} />
-            {manhole.pokemons && manhole.pokemons.length > 0 && (
-              <div className="flex items-start gap-3 py-1">
-                <dt className="shrink-0 pt-1 font-bold text-[#9b917e]">登場ポケモン</dt>
-                <dd className="flex min-w-0 flex-1 flex-wrap gap-1.5">
-                  {manhole.pokemons.map((pokemon) => (
-                    <a
-                      key={pokemon}
-                      href={pokemonDexUrl(pokemon)}
-                      aria-label={`ポケふた図鑑で${pokemon}を見る`}
-                      className="inline-flex items-center gap-1 rounded-full border border-[#e9dfc7] bg-white px-2.5 py-1 font-pixelJp text-[11px] font-bold text-[#6f6657] hover:text-[#bf5640]"
+              {/*
+                設置場所。**住所は写真館に1文字も出ていなかった。**
+                地図は現在地からの位置関係しか伝えないので、控えたり人に伝えたりできる
+                文字列が要る。
+                住所1行だけにしている。都道府県・市区町村の行は住所の先頭と同じ文字の
+                繰り返しで、タイトル上の「{都道府県} / {市区町村}」とも重なっていた。
+                住所が未登録の蓋だけ、都道府県＋市区町村で代わりにする。
+              */}
+              {/* 経路案内は住所の行の右端。以前は全幅の緑ボタンで1行を使っていた。 */}
+              <dl className="border-t border-[#e9dfc7] bg-[#fffdf7] px-4 py-3 font-pixelJp text-xs">
+                <div className="flex items-center gap-3 py-1">
+                  <dt className="shrink-0 font-bold text-[#9b917e]">住所</dt>
+                  <dd className="min-w-0 flex-1 font-bold leading-snug text-[#2c2a26]">
+                    {manhole.address || `${manhole.prefecture}${manhole.city || manhole.municipality || ''}`}
+                  </dd>
+                  <dd className="shrink-0">
+                    <button
+                      type="button"
+                      onClick={openInMaps}
+                      className="inline-flex items-center gap-1 rounded-full bg-[#1f9d63] px-3 py-1.5 font-pixelJp text-[11px] font-bold text-white transition-colors hover:bg-[#1a8a56]"
                     >
-                      <span className="text-[10px]">◓</span>
-                      {pokemon}
-                    </a>
+                      <Navigation className="h-3 w-3" strokeWidth={2.6} />
+                      経路案内
+                    </button>
+                  </dd>
+                </div>
+                {/* 建物・目印は住所のすぐ下。以前は地図カードの外の別カードで、
+                    住所と目印を突き合わせるのに視線が往復していた。 */}
+                {landmarkLabel(manhole) && (
+                  <div className="flex gap-3 py-1">
+                    <dt className="shrink-0 font-bold text-[#9b917e]">目印</dt>
+                    <dd className="font-bold leading-snug text-[#2c2a26]">{landmarkLabel(manhole)}</dd>
+                  </div>
+                )}
+                <GalleryPhotoTagsRow photos={heroPhotos} />
+              </dl>
+              {/*
+                称号バッジと統計バッジ（{県}N枚 / 同じポケモンN枚 / 30km以内にN件）。以前は見出しの
+                すぐ下で写真より上にあったが、場所の話なので住所の下へ移した（2026-12）。
+                抑制規則（称号と内容が重なるものは出さない）はサーバ側の `buildStatBadges()`。
+              */}
+              <div className="border-t border-[#e9dfc7] bg-[#fffdf7] px-4 py-3 empty:hidden">
+              {(titleBadges.length > 0 || statBadges.length > 0) && (
+                // 指摘・提案の入口はタグの並びの末尾（TitleReport が children の後ろに置く）。
+                // 指摘できるのは称号タグだけ。統計バッジ（同じポケモンN枚 等）は集計値なので対象外
+                <TitleReport
+                  manholeId={manhole.id}
+                  titles={titleBadges}
+                  isLoggedIn={authChecked ? currentUserId !== null : null}
+                >
+                  {titleBadges.map((title, idx) => (
+                    <span
+                      key={`${title.key}-${idx}`}
+                      className={`rounded-full px-2.5 py-1 font-pixelJp text-xs font-bold ${getTitlePillClass(idx)}`}
+                    >
+                      {title.emoji || '★'} {title.label}
+                    </span>
                   ))}
-                </dd>
+                  {statBadges.map((badge) => (
+                    <span
+                      key={badge.key}
+                      className="rounded-full border border-[#e9dfc7] bg-[#fffdf7] px-2.5 py-1 font-pixelJp text-xs font-bold text-[#6f6657]"
+                    >
+                      {badge.label}
+                    </span>
+                  ))}
+                </TitleReport>
+              )}              </div>
+            </div>
+          </div>
+
+          {/* ── Pokemon ── */}
+          {manhole.pokemons && manhole.pokemons.length > 0 && (
+            <div>
+              <h3 className="mb-3 flex items-center gap-1.5 font-pixelJp text-[13.5px] font-bold text-[#2c2a26]">
+                <Sparkles className="h-3.5 w-3.5 text-[#6f6657]" strokeWidth={2.2} />
+                登場ポケモン
+              </h3>
+              <div className="flex flex-wrap gap-2">
+                {manhole.pokemons.map((pokemon) => (
+                  <a
+                    key={pokemon}
+                    href={pokemonDexUrl(pokemon)}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[#e9dfc7] bg-white px-3 py-1.5 font-pixelJp text-xs font-bold text-[#6f6657] transition-colors hover:border-[#d7c8a7] hover:bg-[#fbf6ea] hover:text-[#bf5640]"
+                    aria-label={`ポケふた図鑑で${pokemon}を見る`}
+                  >
+                    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#f6e4b6] text-[10px]">
+                      ◓
+                    </span>
+                    {pokemon}
+                  </a>
+                ))}
               </div>
-            )}
-          </dl>
+            </div>
+          )}
+
 
           {manhole && (
             <ManholeGiftSection
@@ -1588,50 +1632,13 @@ export default function ManholeDetailPage({ initial = null }: { initial?: Manhol
           */}
           <ReviewTipChips reviewTips={reviewTips} />
 
-          {/*
-            ひとこと無しで投稿した自分の訪問への呼びかけ。書き先は掲示板ではなく訪問のひとこと
-            （visit.comment）で、写真と一緒にコメント欄に並び、図鑑の「訪れた人のひとこと」
-            「口コミから」の元にもなる。保存したら写真のひとことを差し替えるのでカードは消える。
-          */}
-          {ownVisitForTip && editingCommentVisitId === null && (
-            <NextVisitorTipForm
-              key={ownVisitForTip.visitId}
-              visitId={ownVisitForTip.visitId}
-              manholeId={manhole.id}
-              surface="manhole_own_visit"
-              title={
-                missingParking
-                  ? `${MISSING_PARKING_MESSAGE}。あなたの訪問にひとことを足しませんか？`
-                  : 'あなたの訪問に、次に来る人へのひとことを足しませんか？'
-              }
-              description={
-                ownVisitForTip.isPublic
-                  ? '写真と一緒にコメント欄に並び、ポケふた図鑑の「訪れた人のひとこと」にも載ります'
-                  : 'この記録は非公開なので、あなただけが見られます'
-              }
-              highlightSuggestion={missingParking ? PARKING_SUGGESTION : undefined}
-              onSaved={(comment) => {
-                setSavedTipVisit(ownVisitForTip);
-                setPhotos((prev) =>
-                  prev.map((photo) =>
-                    photo.visit?.id === ownVisitForTip.visitId
-                      ? { ...photo, visit: { ...photo.visit, comment } }
-                      : photo
-                  )
-                );
-              }}
-            />
-          )}
-
           {manhole && (
             <ManholeCommentThread
               manholeId={manhole.id}
               isLoggedIn={authChecked ? currentUserId !== null : null}
               surface="manhole_detail"
               photoComments={photoCommentEntries}
-              viewerHasVisited={myPhotos.length > 0}
               photosLoading={photosLoading}
-              missingParking={missingParking}
             />
           )}
 
@@ -1698,111 +1705,10 @@ export default function ManholeDetailPage({ initial = null }: { initial?: Manhol
 
           <hr className="border-[#e9dfc7]" />
 
-          {/* ── Map ── */}
-          <div>
-            <h3 className="mb-3 flex items-center gap-1.5 font-pixelJp text-[13.5px] font-bold text-[#2c2a26]">
-              <MapPin className="h-3.5 w-3.5 text-[#6f6657]" strokeWidth={2.2} />
-              場所
-            </h3>
-            <div className="overflow-hidden rounded-[14px] border border-[#e9dfc7]">
-              <div className="h-[140px]">
-                <MapComponent
-                  center={{ lat: manhole.latitude ?? 36.0, lng: manhole.longitude ?? 138.0 }}
-                  manholes={detailMapManholes}
-                  onManholeClick={handleManholeClick}
-                  userLocation={null}
-                  zoom={16}
-                  minHeight={140}
-                  plainMarker
-                />
-              </div>
-              {/*
-                設置場所。**住所は写真館に1文字も出ていなかった。**
-                地図は現在地からの位置関係しか伝えないので、控えたり人に伝えたりできる
-                文字列が要る。
-                住所1行だけにしている。都道府県・市区町村の行は住所の先頭と同じ文字の
-                繰り返しで、タイトル上の「{都道府県} / {市区町村}」とも重なっていた。
-                住所が未登録の蓋だけ、都道府県＋市区町村で代わりにする。
-              */}
-              {/* 経路案内は住所の行の右端。以前は全幅の緑ボタンで1行を使っていた。 */}
-              <dl className="border-t border-[#e9dfc7] bg-[#fffdf7] px-4 py-3 font-pixelJp text-xs">
-                <div className="flex items-center gap-3 py-1">
-                  <dt className="shrink-0 font-bold text-[#9b917e]">住所</dt>
-                  <dd className="min-w-0 flex-1 font-bold leading-snug text-[#2c2a26]">
-                    {manhole.address || `${manhole.prefecture}${manhole.city || manhole.municipality || ''}`}
-                  </dd>
-                  <dd className="shrink-0">
-                    <button
-                      type="button"
-                      onClick={openInMaps}
-                      className="inline-flex items-center gap-1 rounded-full bg-[#1f9d63] px-3 py-1.5 font-pixelJp text-[11px] font-bold text-white transition-colors hover:bg-[#1a8a56]"
-                    >
-                      <Navigation className="h-3 w-3" strokeWidth={2.6} />
-                      経路案内
-                    </button>
-                  </dd>
-                </div>
-                {/* 建物・目印は住所のすぐ下。以前は地図カードの外の別カードで、
-                    住所と目印を突き合わせるのに視線が往復していた。 */}
-                {landmarkLabel(manhole) && (
-                  <div className="flex gap-3 py-1">
-                    <dt className="shrink-0 font-bold text-[#9b917e]">目印</dt>
-                    <dd className="font-bold leading-snug text-[#2c2a26]">{landmarkLabel(manhole)}</dd>
-                  </div>
-                )}
-                <GalleryPhotoTagsRow photos={representativePhoto ? galleryPreviewPhotos : []} />
-              </dl>
-            </div>
-          </div>
-
-          {/* ── Pokemon ── */}
-          {manhole.pokemons && manhole.pokemons.length > 0 && (
-            <div>
-              <h3 className="mb-3 flex items-center gap-1.5 font-pixelJp text-[13.5px] font-bold text-[#2c2a26]">
-                <Sparkles className="h-3.5 w-3.5 text-[#6f6657]" strokeWidth={2.2} />
-                登場ポケモン
-              </h3>
-              <div className="flex flex-wrap gap-2">
-                {manhole.pokemons.map((pokemon) => (
-                  <a
-                    key={pokemon}
-                    href={pokemonDexUrl(pokemon)}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-[#e9dfc7] bg-white px-3 py-1.5 font-pixelJp text-xs font-bold text-[#6f6657] transition-colors hover:border-[#d7c8a7] hover:bg-[#fbf6ea] hover:text-[#bf5640]"
-                    aria-label={`ポケふた図鑑で${pokemon}を見る`}
-                  >
-                    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#f6e4b6] text-[10px]">
-                      ◓
-                    </span>
-                    {pokemon}
-                  </a>
-                ))}
-              </div>
-            </div>
-          )}
-
-
-          {/* ── Nearby manholes ── */}
-          {derived.nearby.length > 0 && (
-            <div>
-              <h3 className="mb-3 flex items-center gap-1.5 font-pixelJp text-[13.5px] font-bold text-[#2c2a26]">
-                <Navigation className="h-3.5 w-3.5 text-[#6f6657]" strokeWidth={2.2} />
-                次に寄れるポケふた
-              </h3>
-              {renderRelatedCards(derived.nearby)}
-            </div>
-          )}
-
-          {/* ── Same Pokemon ── */}
-          {derived.samePokemon.length > 0 && (
-            <div>
-              <h3 className="mb-3 flex items-center gap-1.5 font-pixelJp text-[13.5px] font-bold text-[#2c2a26]">
-                <Sparkles className="h-3.5 w-3.5 text-[#6f6657]" strokeWidth={2.2} />
-                同じポケモンのポケふた
-              </h3>
-              {renderRelatedCards(derived.samePokemon)}
-            </div>
-          )}
-
+          {/*
+            「次に寄れるポケふた」「同じポケモンのポケふた」は外した（2026-12）。どちらも図鑑の
+            同じ蓋のページに同じものがあり、写真館では検索向けに置いていた節だった。
+          */}
           {/* ── この蓋の図鑑ページ ──
               **相互リンクの片側通行をここで塞ぐ。** 図鑑から写真館へは「写真を投稿」と
               「ポケふた写真館」の2本があるのに、写真館から図鑑の同じ蓋へ戻る線が無かった。

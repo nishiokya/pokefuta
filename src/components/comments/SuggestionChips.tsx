@@ -22,7 +22,11 @@ export default function SuggestionChips({ value, onPick, disabled, highlight }: 
     highlight && (VISIT_TIP_SUGGESTIONS as readonly string[]).includes(highlight)
       ? [highlight, ...VISIT_TIP_SUGGESTIONS.filter((s) => s !== highlight)]
       : VISIT_TIP_SUGGESTIONS;
+  // 見た目が写真のタグ（雪・紅葉など）と似ていて、何のボタンか分からなかった（2026-12）。
+  // 押すと何が起きるかを1行で添える
   return (
+    <div>
+    <p className="mb-1.5 font-pixelJp text-[10.5px] font-bold text-[#9b917e]">よくあるひとこと（タップすると入力欄に入ります）</p>
     <div className="flex flex-wrap gap-1.5">
       {suggestions.map((suggestion) => {
         const picked = value.includes(suggestion);
@@ -46,6 +50,7 @@ export default function SuggestionChips({ value, onPick, disabled, highlight }: 
           </button>
         );
       })}
+    </div>
     </div>
   );
 }
