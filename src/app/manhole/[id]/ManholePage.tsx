@@ -1321,8 +1321,9 @@ export default function ManholeDetailPage({ initial = null }: { initial?: Manhol
         称号・日付・タグ・いいねを重ねているので、スマホの3列では名前がほぼ切れて誰の1枚か読めなかった。
       */}
       {([
-        ['蓋の写真', newestFirstPhotos.filter(({ photo }) => !photo.is_landscape)],
+        // 周辺の風景が先。蓋の写真は上の大きな1枚で見られるので、次に要るのは「現地でどこにあるか」の手がかり
         ['周辺の風景', newestFirstPhotos.filter(({ photo }) => photo.is_landscape)],
+        ['蓋の写真', newestFirstPhotos.filter(({ photo }) => !photo.is_landscape)],
       ] as const)
         .filter(([, group]) => group.length > 0)
         .map(([label, group], groupIndex) => (
