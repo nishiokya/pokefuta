@@ -370,9 +370,11 @@ export async function GET(request: NextRequest) {
     const offset = /^[0-9]{1,6}$/.test(offsetParam) ? Number(offsetParam) : 0;
 
     // 公開カラムのみ返す（exif / storage_key / created_by は絶対に含めない）
-    const { data, error } = await supabase
+    const withTotal = searchParams.get('with_total') === 'true';
+    const { data, error, count } = await supabase
       .from('design_manhole')
-      .select('id, title, description, submitter_name, latitude, longitude, width, height, created_at')
+      .select('id, title, description, submitter_name, latitude, longitude, width, height, created_at',
+        withTotal ? { count: 'exact' } : {})
       .eq('status', 'published')
       .order('created_at', { ascending: false })
       // ページを分けて読むので、同じ日時の投稿も毎回同じ順にする（境界で重複・抜けが出ないように）
@@ -389,7 +391,7 @@ export async function GET(request: NextRequest) {
     }));
 
     return NextResponse.json(
-      { success: true, design_manholes: designManholes },
+      { success: true, design_manholes: designManholes, ...(withTotal && { total: count }) },
       {
         headers: {
           'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=3600',

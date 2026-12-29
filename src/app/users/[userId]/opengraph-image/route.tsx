@@ -111,13 +111,16 @@ type PhotoKeyRow = {
   storage_key: string;
 };
 
-async function loadNotoSansCjk(): Promise<ArrayBuffer | null> {
-  try {
-    const font = await readFile(getOgpFontPath());
-    return new Uint8Array(font).buffer;
-  } catch {
-    return null;
-  }
+// 同じ実行環境では16MBのフォントを読み直さず、描画側でも同じバッファを使えるようにする。
+let ogpFont: Promise<ArrayBuffer | null> | undefined;
+function loadNotoSansCjk(): Promise<ArrayBuffer | null> {
+  ogpFont ??= readFile(getOgpFontPath())
+    .then(font => new Uint8Array(font).buffer)
+    .catch(() => {
+      ogpFont = undefined;
+      return null;
+    });
+  return ogpFont;
 }
 
 // 最新の公開訪問写真を最大3枚、data URI(JPEG)にして返す。

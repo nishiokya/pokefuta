@@ -4,6 +4,7 @@ import {
   API_MANHOLES_URL,
   STATIC_MANHOLES_URL,
   fetchAllManholes,
+  fetchHomeSnapshot,
   pickManholesWithoutPhotos,
 } from '../src/lib/manhole-list-client';
 import type { SnapshotManhole } from '../src/lib/manhole-snapshot';
@@ -108,4 +109,22 @@ test('写真がない蓋を新しい順に limit 件（filter の後で slice）
   const list = [manhole(1), manhole(9, 3), manhole(4), manhole(8), manhole(2, 1), manhole(6)];
   assert.deepEqual(pickManholesWithoutPhotos(list, 3).map((m) => m.id), [8, 6, 4]);
   assert.deepEqual(pickManholesWithoutPhotos(list, 12).map((m) => m.id), [8, 6, 4, 1]);
+});
+
+test('トップの補助表示は静的一覧が失敗しても全件 API を呼ばない', async () => {
+  const { calls, fetchImpl } = recorder({
+    [STATIC_MANHOLES_URL]: async () => new Response('down', { status: 503 }),
+  });
+  assert.deepEqual(await Promise.all([fetchHomeSnapshot(fetchImpl), fetchHomeSnapshot(fetchImpl)]), [null, null]);
+  assert.deepEqual(calls, [STATIC_MANHOLES_URL]);
+});
+
+test('トップは低優先度で静的一覧を読み、募集欄と代表写真に必要なデータを残す', async () => {
+  const data = await fetchHomeSnapshot(async (url, init) => {
+    assert.equal(url, STATIC_MANHOLES_URL);
+    assert.equal(init?.priority, 'low');
+    return ok(snapshot([manhole(1), { ...manhole(2, 1), cover: { photo_id: 'cover-2' } }]));
+  });
+  assert.deepEqual(data?.manholes[0].cover, { photo_id: 'cover-2' });
+  assert.deepEqual(pickManholesWithoutPhotos(data?.manholes ?? [], 12).map(m => m.id), [1]);
 });

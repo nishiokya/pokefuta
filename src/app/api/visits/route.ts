@@ -1,3 +1,4 @@
+import { homePhoto } from '@/lib/home-feed';
 import { NextRequest, NextResponse } from 'next/server';
 import { createRouteHandlerClient, hasSupabaseAuthCookie } from '@/lib/supabase/route-handler';
 import { cookies } from 'next/headers';
@@ -235,7 +236,9 @@ export async function GET(request: NextRequest) {
 
     // 蓋の表示名は図鑑のスナップショットの name を正本にする（Supabase の manhole には無い）。
     // Supabase の問い合わせと並行して取りに行く（上限つき。時間切れなら title に落ちる）
-    const snapshotNamesPromise = fetchSnapshotNames();
+    // トップはギフト・募集欄用にブラウザが同じ図鑑を読む。API 側ではその取得を待たない。
+    const homeRequested = searchParams.get('view') === 'home' && withPhotos === 'true' && !hasSupabaseAuthCookie();
+    const snapshotNamesPromise = homeRequested ? new Map<number, string>() : fetchSnapshotNames();
 
     // Get user (optional - for authenticated users)
     // 未ログインでも読めるが、ログイン中なら本人の訪問を返す。Auth に届かないときに
@@ -340,6 +343,9 @@ export async function GET(request: NextRequest) {
     // 空のまま出ることがあった（2026-11-24）。次のページの有無は、呼び出し側が limit を
     // 1件多めに求めて判断する
 
+    // 最新の投稿では各訪問の先頭写真と蓋の口コミだけを使う。
+    // ログイン中の本人用一覧や他の利用側のレスポンスは変えない。
+    const home = homeRequested && !viewerUserId;
     // Build query
     let query;
     if (viewerUserId) {
@@ -425,9 +431,15 @@ export async function GET(request: NextRequest) {
       query = query.not('shot_location', 'is', null);
     }
 
-    const { data: visits, error } = await query
-      .order(orderBy, { ascending: false })
-      .range(offset, offset + limit - 1);
+    const ordered = query.order(orderBy, { ascending: false });
+    if (home) {
+      // sortVisitPhotos と同じ順序。複数枚の投稿でも DB から1枚だけ返す。
+      ordered.order('is_landscape', { referencedTable: 'photos' })
+        .order('created_at', { referencedTable: 'photos', ascending: false })
+        .order('id', { referencedTable: 'photos', ascending: false })
+        .limit(1, { referencedTable: 'photos' });
+    }
+    const { data: visits, error } = await ordered.range(offset, offset + limit - 1);
 
     if (error) {
       console.error('Error fetching visits:', error);
@@ -462,7 +474,7 @@ export async function GET(request: NextRequest) {
       displayNameMap,
       publicUserIdsResult,
     ] = await Promise.all([
-      supabase
+      home ? Promise.resolve({ data: [] }) : supabase
         .from('visit_comment')
         .select('visit_id')
         .in('visit_id', visitIds),
@@ -628,6 +640,30 @@ export async function GET(request: NextRequest) {
       filteredVisits = filteredVisits.filter(
         (visit: any) => visit.photos.length > 0
       );
+    }
+
+    if (home) {
+      const cards = filteredVisits.map((visit) => ({
+        id: visit.id,
+        manhole_id: visit.manhole_id,
+        manhole: visit.manhole,
+        shot_at: visit.shot_at,
+        created_at: visit.created_at,
+        display_name: visit.display_name,
+        public_user_id: visit.public_user_id,
+        photos: visit.photos.slice(0, 1).map(homePhoto),
+        likes_count: visit.likes_count,
+        manhole_comments_count: visit.manhole_comments_count,
+        latest_manhole_comment: visit.latest_manhole_comment,
+        manhole_gift_available_until: visit.manhole_gift_available_until,
+      }));
+      return NextResponse.json({ success: true, visits: cards }, {
+        headers: {
+          'Cache-Control': hasSupabaseAuthCookie()
+            ? 'private, no-store'
+            : 'public, s-maxage=30, stale-while-revalidate=120',
+        },
+      });
     }
 
     // Calculate stats
