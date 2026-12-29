@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
-  BookOpen,
   Camera,
   MapPin,
   Navigation,
@@ -22,8 +21,8 @@ import { PhraseText } from '@/components/PhraseText';
 import { manholeHeadingPlace } from '@/lib/manhole-label';
 import type { CoverPhoto } from '@/lib/manhole-cover-photos';
 import { fetchCoverPhotos } from '@/lib/manhole-cover-photos-client';
-import { nearbyArea } from '@/lib/nearby-area';
 import { matchesManholeQuery } from '@/lib/manhole-search';
+import { calculateDistance } from '@/lib/location';
 
 interface ManholeWithDistance extends Manhole {
   distance?: number;
@@ -44,15 +43,18 @@ interface ManholeWithDistance extends Manhole {
 
 type OwnVisit = NonNullable<ManholeWithDistance['visit']>;
 
-/** 一覧に並べる蓋の数。/api/manholes から100件取り、近い順にここまで出す */
+/**
+ * 検索語が無いときに近い順に並べる蓋の数。
+ *
+ * 以前は「近く」「一覧」の2タブと半径スライダー（1〜100km）があった。半径は全件読み込み済みの結果を
+ * 切るだけで読み込む量は減らず、触った人は1割未満（2026-12 の GA4）。現地で件数を合わせ直す手間に
+ * なっていたので、全件を近い順に並べて検索語で絞る1本の一覧にした。
+ * `?tab=unvisited` の古いリンクは「未訪問だけ」で開く。`?tab=all` は無視する（同じ一覧）。
+ */
 const NEARBY_DISPLAY_LIMIT = 50;
 
-/**
- * 「近く」と「一覧」の2つ。以前は「未訪問」も別タブだったが、近くの結果を絞り込むだけの同じ一覧で、
- * 訪問済みかどうかも一覧から読み取れなかった。今は近くに統合し、カードに「訪問済み / 未訪問」を出して
- * 「未訪問だけ」で絞り込む（ログイン時のみ）。`?tab=unvisited` の古いリンクは近く＋未訪問だけで開く
- */
-type SearchTab = 'nearby' | 'all';
+/** 検索語の入力が止まってから `search` を送るまでの時間。1文字ごとに送らない */
+const SEARCH_TRACK_DELAY_MS = 1200;
 
 /**
  * 現在地が取れなかった理由。GeolocationPositionError の code に対応する（unsupported はブラウザに機能が無い）。
@@ -87,13 +89,7 @@ function detectPlatform(): Platform {
   return 'other';
 }
 
-const searchTabs: Array<{ key: SearchTab; label: string }> = [
-  { key: 'nearby', label: '近く' },
-  { key: 'all', label: '一覧' },
-];
-
 export default function NearbyPage() {
-  const [nearbyManholes, setNearbyManholes] = useState<ManholeWithDistance[]>([]);
   const [allManholes, setAllManholes] = useState<ManholeWithDistance[]>([]);
   const [userLocation, setUserLocation] = useState<{ lat: number; lng: number } | null>(null);
   const [loading, setLoading] = useState(true);
@@ -103,36 +99,21 @@ export default function NearbyPage() {
   const [recentManholeIds, setRecentManholeIds] = useState<number[] | null>(null);
   const recentRequestedRef = useRef(false);
   const [dataError, setDataError] = useState<string | null>(null);
-  const [radius, setRadius] = useState(30);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [sessionChecked, setSessionChecked] = useState(false);
-  const [activeTab, setActiveTab] = useState<SearchTab>('nearby');
   const [unvisitedOnly, setUnvisitedOnly] = useState(false);
   const [query, setQuery] = useState('');
-  const { trackNearbyRadiusChange, trackNearbyOpen, trackGeolocationEnable } = useAnalytics();
-  // 直前に読み込んだ半径。初回ロード（既定30km）では送らず、実際に動かしたときだけ送る。
-  const loadedRadiusRef = useRef<number | null>(null);
-  // userLocation が端末の現在地か、位置情報が取れずに使った既定の中心か
-  const locationFromDeviceRef = useRef(false);
-  // いま並んでいる近傍結果が端末の現在地で探したものか。「いまいるのは」はこれが true のときだけ出す。
-  // locationFailure だけで判定すると、現在地の更新中や再読み込みの失敗時に前の結果（既定の中心のものを含む）を
-  // 新しい現在地の地域として出してしまう（#322 の Codex レビュー）。
-  const [resultsFromDevice, setResultsFromDevice] = useState(false);
-  // 近傍の読み込みの通し番号。最新の呼び出し以外の応答は画面に反映しない
-  // （範囲変更の読み込み中に現在地を更新すると、古い応答が後から上書きしていた。#322 の Codex レビュー）
-  const nearbyLoadSeqRef = useRef(0);
+  const { trackNearbyOpen, trackGeolocationEnable, trackSearch } = useAnalytics();
   // 現在地の取得の通し番号。「現在地を更新」を続けて押すと応答が逆順に届くことがあり、
   // 古い成功（や既定の中心での失敗）が後から勝っていた（#322 の Codex レビュー）
   const geolocationSeqRef = useRef(0);
-  // 現在地の取得待ちか。待っている間は範囲を変えても古い位置で探さない（取れたら最新の範囲で探す）
+  // 現在地の取得待ちか（締め切りのタイマーが、取得済みのときに失敗扱いしないため）
   const geolocationPendingRef = useRef(false);
   // 現在地の取得の締め切り（GEOLOCATION_DEADLINE_MS）のタイマー
   const geolocationDeadlineRef = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(geolocationDeadlineRef.current), []);
-  const radiusRef = useRef(radius);
-  radiusRef.current = radius;
   const uploadHref = isLoggedIn ? '/upload' : '/login?redirect=/upload';
-  // 自分の訪問は「近く」と「一覧」で同じものを使うので1回だけ取る
+  // 自分の訪問は1回だけ取る
   const ownVisitsRef = useRef<Promise<Map<number, OwnVisit>> | null>(null);
 
   /**
@@ -140,7 +121,7 @@ export default function NearbyPage() {
    *
    * ログインしていないときは取らない。/api/visits はログアウト中だと全員の公開訪問を返すので、
    * 以前は他人の訪問日が「訪問 〇〇」と出ていた。
-   * 件数は全件（以前「近く」は既定の100件で切れ、それより古い訪問の蓋が未訪問扱いになっていた）。
+   * 件数は全件（100件で切ると、それより古い訪問の蓋が未訪問扱いになる）。
    */
   const loadOwnVisits = () => {
     ownVisitsRef.current ??= (async () => {
@@ -179,7 +160,7 @@ export default function NearbyPage() {
 
   /**
    * 自分の写真が無い蓋に、公開写真から代表1枚を付ける。失敗した分はプレースホルダーのまま出す。
-   * 「一覧」は全件（約500）なので API の上限（100件）ごとに分けて取る。
+   * 全件（約500）なので API の上限（100件）ごとに分けて取る。
    */
   const attachCoverPhotos = async (manholes: ManholeWithDistance[]) => {
     const ids = manholes.filter((m) => !m.visit?.photos?.length).map((m) => m.id);
@@ -192,8 +173,6 @@ export default function NearbyPage() {
     trackNearbyOpen();
 
     const tab = new URLSearchParams(window.location.search).get('tab');
-    const initialTab: SearchTab = tab === 'all' ? 'all' : 'nearby';
-    setActiveTab(initialTab);
     loadAllManholes();
 
     (async () => {
@@ -211,14 +190,9 @@ export default function NearbyPage() {
         setSessionChecked(true);
       }
 
-      if (initialTab === 'all') {
-        setLoading(false);
-        return;
-      }
-
       if (tab === 'unvisited' && loggedIn) setUnvisitedOnly(true);
 
-      getCurrentLocationAndLoadManholes();
+      locateUser();
     })();
   }, []);
 
@@ -228,7 +202,7 @@ export default function NearbyPage() {
     let status: PermissionStatus | null = null;
     let cancelled = false;
     const onChange = () => {
-      if (status?.state === 'granted') getCurrentLocationAndLoadManholes();
+      if (status?.state === 'granted') locateUser();
     };
     navigator.permissions
       .query({ name: 'geolocation' })
@@ -250,19 +224,13 @@ export default function NearbyPage() {
     }
   }, [unvisitedOnly, isLoggedIn, sessionChecked]);
 
-  useEffect(() => {
-    if (!sessionChecked || activeTab === 'all') return;
-    if (!userLocation) return;
-    if (geolocationPendingRef.current) return;
-    loadNearbyManholes(userLocation.lat, userLocation.lng);
-  }, [radius]);
-
   const loadAllManholes = async () => {
     try {
       setAllLoading(true);
       const manholesData = await fetchAllManholes();
       if (!manholesData) {
         console.error('Failed to load all manholes');
+        setDataError('ポケふたのデータを読み込めませんでした。時間をおいて開き直してください');
         setAllLoading(false);
         return;
       }
@@ -274,7 +242,6 @@ export default function NearbyPage() {
       const manholesWithVisits = await attachCoverPhotos(
         manholes.map((manhole: any) => ({
           ...manhole,
-          distance: undefined, // Don't show distance for "all" tab
           visit: visitsByManholeId.get(manhole.id)
         }))
       );
@@ -282,17 +249,16 @@ export default function NearbyPage() {
       setAllManholes(manholesWithVisits);
     } catch (error) {
       console.error('Failed to load all manholes:', error);
+      setDataError('ポケふたのデータを読み込めませんでした。時間をおいて開き直してください');
     } finally {
       setAllLoading(false);
     }
   };
 
-  const getCurrentLocationAndLoadManholes = () => {
+  /** 現在地を取る。距離は読み込み済みの全件から手元で計算するので、ここではサーバーに問い合わせない */
+  const locateUser = () => {
     if (navigator.geolocation) {
       setLoading(true);
-      setResultsFromDevice(false);
-      // 現在地の取得を待つ間に、それまでに出した読み込みの応答が届いても捨てる
-      nearbyLoadSeqRef.current += 1;
       const geolocationSeq = ++geolocationSeqRef.current;
       const isStaleGeolocation = () => geolocationSeq !== geolocationSeqRef.current;
       geolocationPendingRef.current = true;
@@ -302,16 +268,12 @@ export default function NearbyPage() {
           window.clearTimeout(geolocationDeadlineRef.current);
           geolocationPendingRef.current = false;
           setLocationFailure(null);
-          // 締め切り（GEOLOCATION_DEADLINE_MS）の後に届いたときは failLocation が「検索中」を消しているので、付け直す
-          setLoading(true);
           trackGeolocationEnable();
-          const location = {
+          setUserLocation({
             lat: position.coords.latitude,
             lng: position.coords.longitude
-          };
-          locationFromDeviceRef.current = true;
-          setUserLocation(location);
-          loadNearbyManholes(location.lat, location.lng);
+          });
+          setLoading(false);
         },
         (error) => {
           if (isStaleGeolocation()) return;
@@ -337,12 +299,8 @@ export default function NearbyPage() {
 
   /** 現在地が取れなかった。前の結果（別の場所のもの）を消し、新しい順の一覧に替える */
   const failLocation = (failure: LocationFailure) => {
-    nearbyLoadSeqRef.current += 1;
-    locationFromDeviceRef.current = false;
     setLocationFailure(failure);
     setUserLocation(null);
-    setNearbyManholes([]);
-    setResultsFromDevice(false);
     setLoading(false);
     loadRecentManholes();
   };
@@ -350,7 +308,7 @@ export default function NearbyPage() {
   /**
    * 最近写真が投稿された蓋（新しい順）。トップの「最新の投稿」と同じ取り方で、全員の公開訪問を読む
    * （credentials: 'omit'。ログイン中にクッキーを送ると自分の訪問だけが返る）。
-   * 蓋の中身（自分の訪問・代表写真）は「一覧」タブ用に読み込み済みの allManholes から引く
+   * 蓋の中身（自分の訪問・代表写真）は読み込み済みの allManholes から引く
    */
   const loadRecentManholes = async () => {
     if (recentRequestedRef.current) return;
@@ -377,78 +335,6 @@ export default function NearbyPage() {
     }
   };
 
-  const loadNearbyManholes = async (lat: number, lng: number) => {
-    // 呼んだ時点の出どころを持っておく（読み込み中に現在地が変わっても取り違えない）
-    const fromDevice = locationFromDeviceRef.current;
-    const seq = ++nearbyLoadSeqRef.current;
-    // 範囲は呼んだ時点の最新を読む。現在地の取得を待つ間に範囲を変えると、
-    // 位置情報のコールバックは古い描画のこの関数を持っていて古い radius で探していた（#322 の Codex レビュー）
-    const radius = radiusRef.current;
-    const isStale = () => seq !== nearbyLoadSeqRef.current;
-    setResultsFromDevice(false);
-    try {
-      setDataError(null);
-      console.log(`Loading manholes near ${lat}, ${lng} with radius ${radius}km`);
-
-      const manholesResponse = await fetch(`/api/manholes?lat=${lat}&lng=${lng}&radius=${radius}&limit=100`);
-
-      if (!manholesResponse.ok) {
-        const errorText = await manholesResponse.text();
-        console.error('Failed to load nearby manholes:', errorText);
-        if (isStale()) return;
-        setDataError(`マンホールデータの取得に失敗しました: ${manholesResponse.status}`);
-        setLoading(false);
-        return;
-      }
-
-      const manholesData = await manholesResponse.json();
-      console.log('Manholes response:', manholesData);
-
-      const allNearbyManholes = manholesData.manholes || [];
-      console.log(`Loaded ${allNearbyManholes.length} nearby manholes`);
-
-      if (!Array.isArray(allNearbyManholes)) {
-        console.error('Invalid response format:', manholesData);
-        if (isStale()) return;
-        setDataError('マンホールデータの形式が不正です');
-        setLoading(false);
-        return;
-      }
-
-      const visitsByManholeId = await loadOwnVisits();
-
-      const manholesWithVisits = await attachCoverPhotos(
-        allNearbyManholes
-          .slice(0, NEARBY_DISPLAY_LIMIT)
-          .map((manhole: any) => ({
-            ...manhole,
-            visit: visitsByManholeId.get(manhole.id)
-          }))
-      );
-
-      if (isStale()) return;
-      console.log(`Setting ${manholesWithVisits.length} manholes with visit info`);
-      setNearbyManholes(manholesWithVisits);
-      setResultsFromDevice(fromDevice);
-      const previousRadius = loadedRadiusRef.current;
-      loadedRadiusRef.current = radius;
-      if (previousRadius !== null && previousRadius !== radius) {
-        trackNearbyRadiusChange({
-          radius_km: radius,
-          result_count: manholesWithVisits.length,
-          surface: 'nearby_radius_slider',
-        });
-      }
-    } catch (error) {
-      console.error('Failed to load nearby manholes:', error);
-      if (isStale()) return;
-      setDataError(`データの読み込みに失敗しました: ${error instanceof Error ? error.message : '不明なエラー'}`);
-    } finally {
-      // 古い読み込みが終わっても、新しい読み込みの「検索中」は消さない
-      if (!isStale()) setLoading(false);
-    }
-  };
-
   const formatDistance = (distance: number | undefined): string => {
     if (distance === undefined || isNaN(distance)) {
       return '-';
@@ -467,53 +353,62 @@ export default function NearbyPage() {
   // 経路案内は詳細ページの「経路案内」（緑の全幅ボタン）に一本化した。
   // 一覧の全カードに経路ボタンを置くのをやめ、タイル全体を詳細への導線にしている。
 
-  const handleTabChange = (tab: SearchTab) => {
-    setActiveTab(tab);
-    if (tab === 'nearby' && !userLocation && nearbyManholes.length === 0 && !locationFailure) {
-      getCurrentLocationAndLoadManholes();
-    }
-  };
-
-  const visibleSearchTabs = searchTabs;
   const isUnvisited = (m: ManholeWithDistance) => !m.visit && !m.is_visited;
 
-  const filteredAllManholes = useMemo(() => {
-    if (!query.trim()) return allManholes;
-    return allManholes.filter((manhole) => matchesManholeQuery(manhole, query));
-  }, [allManholes, query]);
+  // 全件に現在地からの距離を付けて近い順に。座標の無い蓋は後ろへ回す
+  const sortedManholes = useMemo(() => {
+    if (!userLocation) return allManholes;
+    return allManholes
+      .map((m) => ({
+        ...m,
+        distance:
+          Number.isFinite(m.latitude) && Number.isFinite(m.longitude)
+            ? calculateDistance(userLocation.lat, userLocation.lng, m.latitude!, m.longitude!)
+            : undefined,
+      }))
+      .sort((a, b) => (a.distance ?? Infinity) - (b.distance ?? Infinity));
+  }, [allManholes, userLocation]);
 
-  const NUM = '"Outfit", system-ui, sans-serif';
-  const ROUND = '"M PLUS Rounded 1c", system-ui, sans-serif';
+  const trimmedQuery = query.trim();
 
-  /*
-    実際に一覧へ並ぶ配列。以前はここと一覧側の IIFE に別々の定義があり、
-    「未訪問」タブでレールの《発見》だけが絞り込み前の件数を出していた
-    （一覧は0件なのにレールは7と表示される）。数える対象は1か所に持つ。
-  */
-  // 位置情報が取れないときの「近く」「未訪問」は、最近写真が投稿された蓋（新しい順）
+  // 位置情報が取れず検索語も無いときは、最近写真が投稿された蓋（新しい順）
   const recentManholes = useMemo(() => {
     if (!recentManholeIds) return [];
     const byId = new Map(allManholes.map((m) => [m.id, m]));
     return recentManholeIds.map((id) => byId.get(id)).filter((m): m is ManholeWithDistance => Boolean(m));
   }, [recentManholeIds, allManholes]);
-  const showingRecent = Boolean(locationFailure) && activeTab !== 'all';
-  const recentLoading = showingRecent && (allLoading || recentManholeIds === null);
+  const showingRecent = !trimmedQuery && Boolean(locationFailure);
 
-  const displayManholes =
-    showingRecent
-      ? unvisitedOnly ? recentManholes.filter(isUnvisited) : recentManholes
-      : activeTab === 'all' ? filteredAllManholes :
-    // 訪問済みかは /api/manholes の is_visited（サーバが自分の訪問を全件見て付ける）でも判定する
-    unvisitedOnly ? nearbyManholes.filter(isUnvisited) :
-    nearbyManholes;
-  // レールの「最寄り」も並んでいる一覧に合わせる（上と同じ理由）。
-  const nearestDistance = displayManholes[0]?.distance;
-  // 現在地のだいたいの地域と図鑑リンク。未訪問タブで絞っても地域は変わらないので全件から出す。
-  // 端末の現在地で探して読み込みが済んだ結果だけを「いる場所」として扱う（resultsFromDevice 参照）。
-  const area = useMemo(
-    () => (resultsFromDevice ? nearbyArea(nearbyManholes) : null),
-    [resultsFromDevice, nearbyManholes]
-  );
+  /*
+    実際に一覧へ並ぶ配列。検索語があれば全件から一致するものを全部（現在地があれば近い順）、
+    無ければ近い順に NEARBY_DISPLAY_LIMIT 件。「未訪問だけ」は件数で切る前に絞る
+    （先に切ると、近くの訪問済みの蓋で枠が埋まって未訪問が出てこない）。
+  */
+  const displayManholes = useMemo(() => {
+    const base = trimmedQuery
+      ? sortedManholes.filter((m) => matchesManholeQuery(m, trimmedQuery))
+      : showingRecent ? recentManholes : sortedManholes;
+    const filtered = unvisitedOnly ? base.filter(isUnvisited) : base;
+    return trimmedQuery || showingRecent ? filtered : filtered.slice(0, NEARBY_DISPLAY_LIMIT);
+  }, [sortedManholes, recentManholes, trimmedQuery, showingRecent, unvisitedOnly]);
+
+  // 検索語の入力が止まったら標準イベント `search` を1回送る（本物のテキスト検索だけに使う。AGENTS.md）
+  const searchResultCountRef = useRef(0);
+  searchResultCountRef.current = displayManholes.length;
+  useEffect(() => {
+    if (!trimmedQuery || allLoading) return;
+    const timer = window.setTimeout(() => {
+      trackSearch(trimmedQuery, searchResultCountRef.current, {
+        surface: 'nearby_search',
+        has_location: Boolean(userLocation),
+      });
+    }, SEARCH_TRACK_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [trimmedQuery, allLoading]);
+
+  const recentLoading = showingRecent && recentManholeIds === null;
+  // 検索語があれば現在地を待たずに出す（距離は取れ次第付く）
+  const listLoading = allLoading || (!trimmedQuery && (loading || recentLoading));
 
   const guestNearbyRail = (
     <div className="rounded-[14px] border border-[#e9dfc7] bg-[#fffdf7] p-4 shadow-sm space-y-3">
@@ -613,7 +508,7 @@ export default function NearbyPage() {
               <>
                 <h1 className="text-lg font-bold sm:text-xl">ポケふたを探す</h1>
                 <p className="mt-1 text-sm text-[#2A2A2A]/70">
-                  <PhraseText text="現在地の近くから、全国一覧まで。次に会いに行くポケふたをここで見つけよう。" />
+                  <PhraseText text="現在地から近い順に。地域名・ポケモン名でも探せます。" />
                 </p>
               </>
             )}
@@ -643,8 +538,8 @@ export default function NearbyPage() {
           </div>
         )}
 
-        {locationFailure && activeTab !== 'all' && (
-          <LocationHelp failure={locationFailure} onRetry={getCurrentLocationAndLoadManholes} />
+        {locationFailure && !trimmedQuery && (
+          <LocationHelp failure={locationFailure} onRetry={locateUser} />
         )}
 
         {dataError && (
@@ -654,117 +549,32 @@ export default function NearbyPage() {
         )}
 
         {/*
-          「一覧」タブでは出さない。半径も最寄りも近傍検索の話なので、全国一覧の
-          横に並べると《発見 482 / 範囲 30km》のように矛盾した組になる
-          （一覧タブの件数は下の検索パネルの「総数 / 表示中」が持つ）。
+          検索欄と絞り込みだけを置く。以前ここにあった《発見・未訪問・範囲・最寄り》の数字、
+          半径スライダー、「いまいるのは〜あたり」と県の図鑑リンクは一覧を見れば分かるか
+          使われていなかったので外した（2026-12）。
         */}
-        {userLocation && activeTab !== 'all' && (
-          <section id="nearby-controls" className="mt-3 rounded-[14px] border border-[#e9dfc7] bg-[#fffdf7] p-3 shadow-sm sm:mt-5 sm:p-4">
-            {/* ログイン時は「未訪問」の数も並べる（範囲内の近くの蓋のうち、行っていないもの） */}
-            <div
-              className={`grid gap-px overflow-hidden rounded-[10px] border border-[#e9dfc7] ${isLoggedIn ? 'grid-cols-4' : 'grid-cols-3'}`}
-            >
-              {([
-                ['発見', displayManholes.length, '#2c2a26'],
-                ...(isLoggedIn ? [['未訪問', nearbyManholes.filter(isUnvisited).length, '#bf5640']] : []),
-                ['範囲', `${radius}km`, '#6f6657'],
-                /*
-                  最寄りも並んでいる一覧に合わせる。nearbyManholes[0] だと
-                  「未訪問だけ」のとき、一覧に出ていない訪問済みの蓋までの距離を
-                  出してしまう（近傍結果は距離順なので絞り込んでも先頭が最寄り）。
-                */
-                ['最寄り', displayManholes.length > 0 ? formatDistance(displayManholes[0].distance) : '-', '#6f6657'],
-              ] as [string, string | number, string][]).map(([label, value, color]) => (
-                <div key={label} className="bg-[#fffdf7] px-2 py-2.5 text-center">
-                  <p style={{ fontFamily: ROUND, fontSize: 10, color: '#9b917e', fontWeight: 700 }}>{label}</p>
-                  <p style={{ fontFamily: NUM, fontWeight: 800, fontSize: 18, color }}>{value}</p>
-                </div>
-              ))}
-            </div>
-
-            <div className="mt-3 lg:mt-0">
-              <div className="mb-2 flex items-center justify-between gap-3">
-                <div className="min-w-0" style={{ fontFamily: ROUND, fontSize: 11, fontWeight: 700, color: '#9b917e' }}>
-                  <span>検索範囲</span>
-                  <span className="ml-2">1km - 100km</span>
-                </div>
-                <button
-                  onClick={getCurrentLocationAndLoadManholes}
-                  className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-[10px] border border-[#e9dfc7] bg-white px-3 text-xs font-bold text-[#6f6657] shadow-sm transition hover:bg-[#f4ecda] sm:gap-2 sm:px-4 sm:text-sm"
-                  title="現在地を更新"
-                >
-                  <RefreshCw className="h-4 w-4" />
-                  <span className="sm:hidden">更新</span>
-                  <span className="hidden sm:inline">現在地を更新</span>
-                </button>
-              </div>
-              <input
-                type="range"
-                min="1"
-                max="100"
-                value={radius}
-                onChange={(e) => setRadius(parseInt(e.target.value))}
-                className="h-2 w-full cursor-pointer appearance-none rounded-full"
-                style={{
-                  // 進捗の色はスタンプ帳の達成率バーと同じ（#e2a015 → #bf5640）
-                  background: `linear-gradient(to right, #e2a015 0%, #bf5640 ${radius}%, #e9dfc7 ${radius}%, #e9dfc7 100%)`
-                }}
-              />
-            </div>
-
-            {area && area.prefectures.length > 0 && (
-              <div className="mt-3 border-t border-[#e9dfc7] pt-3">
-                {area.areaLabel && (
-                  <p style={{ fontFamily: ROUND, fontSize: 11, fontWeight: 700, color: '#9b917e' }}>
-                    いまいるのは だいたい <span className="text-[#2c2a26]">{area.areaLabel}</span> あたり
-                  </p>
-                )}
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {area.prefectures.map((prefecture) => (
-                    <a
-                      key={prefecture.name}
-                      href={prefecture.dexUrl}
-                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-[10px] border border-[#e9dfc7] bg-white px-3 text-xs font-bold text-[#6f6657] shadow-sm transition hover:border-[#d7c8a7] hover:bg-[#fbf6ea] hover:text-[#bf5640]"
-                      aria-label={`${prefecture.name}のポケふたを図鑑で見る`}
-                    >
-                      <BookOpen className="h-4 w-4 shrink-0" />
-                      {prefecture.name}の図鑑
-                      <span aria-hidden="true">›</span>
-                    </a>
-                  ))}
-                </div>
-              </div>
-            )}
-          </section>
-        )}
-
-        <section className="mt-3 sm:mt-5">
-          <div className="-mx-3 overflow-x-auto px-3 pb-1 sm:-mx-4 sm:px-4">
-            <div className="flex min-w-max gap-1.5 rounded-[12px] border border-[#e9dfc7] bg-[#fffdf7] p-1 shadow-sm sm:min-w-0 sm:gap-2">
-              {visibleSearchTabs.map((tab) => {
-                const isActive = activeTab === tab.key;
-                return (
-                  <button
-                    key={tab.key}
-                    type="button"
-                    onClick={() => handleTabChange(tab.key)}
-                    className={`min-h-[44px] rounded-[9px] px-4 text-sm font-bold transition sm:px-5 ${
-                      isActive
-                        ? 'bg-[#e9dfc7] text-[#2c2a26]'
-                        : 'text-[#6f6657] hover:bg-[#f4ecda]'
-                    }`}
-                  >
-                    {tab.label}
-                  </button>
-                );
-              })}
-              {/* 未訪問は近くの結果の絞り込み（別タブにしない）。押すたびに切り替わり、押されているかは色と aria-pressed で示す */}
-              {activeTab === 'nearby' && isLoggedIn && (
+        <section className="mt-3 rounded-[14px] border border-[#e9dfc7] bg-[#fffdf7] p-3 shadow-sm sm:mt-5 sm:p-4">
+          <label className="relative block">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-[#9b917e]" />
+            <input
+              type="search"
+              enterKeyHint="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              aria-label="地域名・ポケモン名で検索"
+              className="min-h-[44px] w-full rounded-[10px] border border-[#e9dfc7] bg-white py-2 pl-10 pr-3 text-sm font-bold outline-none focus:border-[#c47e0f]"
+              placeholder="地域名・ポケモン名で検索"
+            />
+          </label>
+          {(isLoggedIn || userLocation) && (
+            <div className="mt-2 flex items-center gap-2">
+              {/* 未訪問は一覧の絞り込み。押すたびに切り替わり、押されているかは色と aria-pressed で示す */}
+              {isLoggedIn && (
                 <button
                   type="button"
                   onClick={() => setUnvisitedOnly((v) => !v)}
                   aria-pressed={unvisitedOnly}
-                  className={`ml-auto inline-flex min-h-[44px] items-center gap-1.5 rounded-[9px] border px-3 text-sm font-bold transition sm:px-4 ${
+                  className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-[9px] border px-3 text-sm font-bold transition sm:px-4 ${
                     unvisitedOnly
                       ? 'border-[#bf5640] bg-[#bf5640] text-white'
                       : 'border-[#e9dfc7] bg-white text-[#bf5640] hover:bg-[#fdeae2]'
@@ -781,53 +591,46 @@ export default function NearbyPage() {
                   未訪問だけ
                 </button>
               )}
+              {/* 現地で歩きながら使うので、開き直さずに現在地を取り直せるようにしておく */}
+              {userLocation && (
+                <button
+                  type="button"
+                  onClick={locateUser}
+                  disabled={loading}
+                  className="ml-auto inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-[9px] border border-[#e9dfc7] bg-white px-3 text-xs font-bold text-[#6f6657] shadow-sm transition hover:bg-[#f4ecda] disabled:opacity-60"
+                  title="現在地を更新"
+                  aria-label="現在地を更新"
+                >
+                  <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+                  <span className="hidden sm:inline">現在地を更新</span>
+                </button>
+              )}
             </div>
-          </div>
+          )}
         </section>
 
-        {activeTab === 'all' && (
-          <section className="mt-3 rounded-[14px] border border-[#e9dfc7] bg-[#fffdf7] p-3 shadow-sm sm:mt-5 sm:p-4">
-            <div className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-center">
-              <label className="relative block">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-[#9b917e]" />
-                <input
-                  value={query}
-                  onChange={(event) => setQuery(event.target.value)}
-                  aria-label="地域名・ポケモン名で検索"
-                  className="min-h-[44px] w-full rounded-[10px] border border-[#e9dfc7] bg-white py-2 pl-10 pr-3 text-sm font-bold outline-none focus:border-[#c47e0f]"
-                  placeholder="地域名・ポケモン名で検索"
-                />
-              </label>
-              <div className="grid grid-cols-2 gap-px overflow-hidden rounded-[10px] border border-[#e9dfc7] sm:min-w-[15rem]">
-                {([
-                  ['総数', allManholes.length, '#6f6657'],
-                  ['表示中', filteredAllManholes.length, '#2c2a26'],
-                ] as [string, number, string][]).map(([label, value, color]) => (
-                  <div key={label} className="bg-[#fffdf7] px-2 py-2.5 text-center">
-                    <p style={{ fontFamily: ROUND, fontSize: 10, color: '#9b917e', fontWeight: 700 }}>{label}</p>
-                    <p style={{ fontFamily: NUM, fontWeight: 800, fontSize: 18, color }}>{value}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </section>
-        )}
-
-        {((activeTab === 'nearby' && (loading || recentLoading)) || (activeTab === 'all' && allLoading)) && (
+        {listLoading && (
           <div className="flex items-center justify-center py-7 sm:py-10">
             <div className="text-center">
               <div className="font-bold text-[#6f6657]">
-                {activeTab === 'all' ? '全ポケふたを読み込み中' : '検索中'}<span className="rpg-loading"></span>
+                {allLoading ? 'ポケふたを読み込み中' : '現在地を確認中'}<span className="rpg-loading"></span>
               </div>
             </div>
           </div>
         )}
 
-        {!((activeTab === 'nearby' && (loading || recentLoading)) || (activeTab === 'all' && allLoading)) && (
+        {!listLoading && (
           <section className="mt-3 sm:mt-5">
-            {showingRecent && displayManholes.length > 0 && (
+            {displayManholes.length > 0 && (
               <h2 className="mb-2 text-sm font-extrabold text-[#2c2a26]">
-                最近写真が投稿されたポケふた<span className="ml-1 text-xs font-bold text-[#9b917e]">新しい順</span>
+                {showingRecent
+                  ? '最近写真が投稿されたポケふた'
+                  : trimmedQuery
+                  ? `「${trimmedQuery}」のポケふた ${displayManholes.length}件`
+                  : '近くのポケふた'}
+                <span className="ml-1 text-xs font-bold text-[#9b917e]">
+                  {showingRecent ? '新しい順' : userLocation ? '近い順' : ''}
+                </span>
               </h2>
             )}
             {(() => {
@@ -839,14 +642,13 @@ export default function NearbyPage() {
                       ? unvisitedOnly && recentManholes.length > 0
                         ? '最近写真が投稿されたポケふたは、すべて訪問済みです'
                         : '最近写真が投稿されたポケふたを読み込めませんでした'
-                      : activeTab === 'nearby' && unvisitedOnly
-                      ? '近くに未訪問のポケふたが見つかりませんでした'
-                      : activeTab === 'all'
-                      ? 'ポケふたが見つかりませんでした'
-                      : '近くにポケふたが見つかりませんでした'}
-                  </p>
-                  <p className="mt-1 text-xs font-bold text-[#9b917e]">
-                    {activeTab === 'nearby' && !showingRecent && '検索範囲を広げてみてください'}
+                      : trimmedQuery
+                      ? unvisitedOnly
+                        ? `「${trimmedQuery}」に未訪問のポケふたはありません`
+                        : `「${trimmedQuery}」に当てはまるポケふたが見つかりませんでした`
+                      : unvisitedOnly
+                      ? 'すべてのポケふたを訪問済みです'
+                      : 'ポケふたを読み込めませんでした'}
                   </p>
                 </div>
               ) : (
@@ -871,11 +673,7 @@ export default function NearbyPage() {
                         tags={(manhole.pokemons || []).slice(0, 2)}
                         // ログイン時は行ったかどうかを全カードに出す（未ログインは自分の訪問が無いので出さない）
                         visitStatus={isLoggedIn ? (isUnvisited(manhole) ? 'unvisited' : 'visited') : undefined}
-                        cornerLabel={
-                          activeTab !== 'all' && manhole.distance !== undefined
-                            ? formatDistance(manhole.distance)
-                            : undefined
-                        }
+                        cornerLabel={manhole.distance !== undefined ? formatDistance(manhole.distance) : undefined}
                       />
                     );
                   })}
