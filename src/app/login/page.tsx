@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useMemo, useCallback, Suspense } from 'react';
+import { MANHOLE_TOTAL_FALLBACK } from '@/lib/manhole-total';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { AlertCircle, Camera, Lock, Mail, MapPin, Search, Sparkles, Stamp } from 'lucide-react';
@@ -197,6 +198,22 @@ function LoginForm() {
 
   useEffect(() => {
     document.title = pageTitle('ログイン / 新規登録');
+  }, []);
+
+  // 見出しの「N か所のポケふた」は DB の枚数を使う（書き込みの数字は古くなる）
+  const [manholeTotal, setManholeTotal] = useState(MANHOLE_TOTAL_FALLBACK);
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/site-stats', { credentials: 'omit' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        const n = data?.manholes;
+        if (!cancelled && typeof n === 'number' && n > 0) setManholeTotal(n);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   useEffect(() => {
@@ -623,7 +640,7 @@ function LoginForm() {
             ポケふたスタンプ帳
           </span>
           <h1 className="font-extrabold text-xl leading-snug text-[#2A2A2A]">
-            470か所のポケふたを、
+            {manholeTotal}か所のポケふたを、
             <br />
             あなただけのスタンプ帳に。
           </h1>
@@ -677,7 +694,7 @@ function LoginForm() {
               30px なら 380px で収まる。
             */}
             <h1 className="font-extrabold text-[30px] leading-tight tracking-tight text-[#2A2A2A]">
-              470か所のポケふたを、
+              {manholeTotal}か所のポケふたを、
               <br />
               あなただけのスタンプ帳に。
             </h1>
@@ -687,7 +704,7 @@ function LoginForm() {
             <div className="flex flex-col gap-4 mt-1">
               <ValueRow icon={MapPin} title="行った場所を記録" desc="訪問したポケふたが地図とリストに残る" />
               <ValueRow icon={Camera} title="写真で思い出を保存" desc="撮った一枚がそのまま図鑑のスタンプに" />
-              <ValueRow icon={Stamp} title="都道府県の達成率" desc="47都道府県・470種の収集状況がひと目で" />
+              <ValueRow icon={Stamp} title="都道府県の達成率" desc={`47都道府県・${manholeTotal}枚の収集状況がひと目で`} />
             </div>
             <div className="mt-auto pt-4">
               <RareFomoBox items={rarePreviewItems} />

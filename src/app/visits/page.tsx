@@ -30,6 +30,7 @@ import { pokemonDexUrl } from '@/lib/pokemonSlug';
 import { buildDesignManholeSticker, buildPlushSticker, buildSnowSticker, buildThemeBadges, byCollected, pokemonBadgeManholeIds } from '@/lib/badge-catalog';
 import { fetchPokemonRepresentatives } from '@/lib/pokemon-representatives';
 import { fetchAllManholes } from '@/lib/manhole-list-client';
+import { MANHOLE_TOTAL_FALLBACK } from '@/lib/manhole-total';
 import { createBrowserClient } from '@/lib/supabase/client';
 import { useAnalytics } from '@/lib/hooks/useAnalytics';
 import { pageTitle } from '@/lib/constants';
@@ -89,7 +90,6 @@ type HashtagProgress = {
   rate: number;
 };
 
-const TOTAL_MANHOLES = 482;
 
 const getManholeName = (manhole: Manhole) => manhole.name || manhole.title || 'ポケふた';
 const getMunicipality = (manhole: Manhole) => manhole.city || manhole.municipality || '場所未設定';
@@ -323,7 +323,9 @@ export default function VisitsPage() {
     };
   }, []);
   const privateVisitCount = useMemo(() => visits.filter((v) => !v.is_public).length, [visits]);
-  const completionRate = (visitedManholesCount / TOTAL_MANHOLES) * 100;
+  // 全国の枚数は読み込んだ一覧の件数（読み込み前・失敗時だけ控えの値）
+  const nationalTotal = totalManholes ?? MANHOLE_TOTAL_FALLBACK;
+  const completionRate = (visitedManholesCount / nationalTotal) * 100;
 
   const passportManholes = useMemo(() => {
     const byId = new Map<number, Manhole>();
@@ -615,7 +617,7 @@ export default function VisitsPage() {
                 {/* Stats row */}
                 <div className="mt-3 flex flex-wrap gap-4 sm:mt-4">
                   <div>
-                    <span className="font-pixel text-2xl font-extrabold text-[#7B63A8]">{totalManholes ?? '482'}</span>
+                    <span className="font-pixel text-2xl font-extrabold text-[#7B63A8]">{totalManholes ?? MANHOLE_TOTAL_FALLBACK}</span>
                     <span className="ml-1 text-xs font-bold text-[#9B9B9B]">全国のポケふた</span>
                   </div>
                   <div>
@@ -658,7 +660,7 @@ export default function VisitsPage() {
               <div className="rounded-lg bg-[#F5F0FF] px-3 py-3 text-center">
                 <p className="text-[10px] font-bold text-[#9B9B9B]">全国</p>
                 <p className="font-pixel text-xl font-extrabold text-[#7B63A8]">
-                  80<span className="text-[11px] font-bold text-[#C0B8D0]">/{totalManholes ?? '482'}</span>
+                  80<span className="text-[11px] font-bold text-[#C0B8D0]">/{totalManholes ?? MANHOLE_TOTAL_FALLBACK}</span>
                 </p>
               </div>
               <div className="rounded-lg bg-[#EDFAF5] px-3 py-3 text-center">
@@ -775,9 +777,9 @@ export default function VisitsPage() {
           {/* PhotoDex サマリーヘッダー（v3 A案: 二極ヘッダー） */}
           <DexSummaryCard
             got={visitedManholesCount}
-            total={TOTAL_MANHOLES}
+            total={nationalTotal}
             completionRate={completionRate}
-            remain={TOTAL_MANHOLES - visitedManholesCount}
+            remain={nationalTotal - visitedManholesCount}
             pref={{ cur: visitedPrefectureCount, total: 47 }}
             poke={{ cur: visitedPokemonSpecies, total: totalPokemonSpecies }}
             feat={{ cur: visitedFeaturesCount, total: totalAllHashtags }}
