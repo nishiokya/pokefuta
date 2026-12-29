@@ -110,37 +110,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
   ];
 
-  let dynamicPages: MetadataRoute.Sitemap = [];
-
-  try {
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-
-    if (supabaseUrl && supabaseKey && !supabaseUrl.includes('dummy')) {
-      const supabase = createClient<Database>(supabaseUrl, supabaseKey);
-
-      const { data: manholes, error } = await supabase
-        .from('manhole')
-        .select('id, created_at')
-        .eq('is_active', true)
-        .order('id', { ascending: true });
-
-      if (error) {
-        throw error;
-      }
-
-      if (manholes && manholes.length > 0) {
-        dynamicPages = manholes.map((manhole: { id: number; created_at: string }) => ({
-          url: `${baseUrl}/manhole/${manhole.id}`,
-          lastModified: new Date(manhole.created_at),
-          changeFrequency: 'weekly' as const,
-          priority: 0.8,
-        }));
-      }
-    }
-  } catch (error) {
-    console.error('Error fetching manholes for sitemap:', error);
-  }
+  // 蓋の詳細（/manhole/[id]）は載せない。2026-12 に noindex にした（検索は図鑑の同じ蓋のページに任せる。
+  // buildDetailMetadata 参照）。サイトマップに noindex のページを載せると Search Console が警告する。
 
   let designManholePages: MetadataRoute.Sitemap = [];
   let designManholeTagPages: MetadataRoute.Sitemap = [];
@@ -187,5 +158,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     console.error('Error fetching design manholes for sitemap:', error);
   }
 
-  return [...staticPages, ...dynamicPages, ...designManholeTagPages, ...designManholePages];
+  return [...staticPages, ...designManholeTagPages, ...designManholePages];
 }
