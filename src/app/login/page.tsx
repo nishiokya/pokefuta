@@ -33,7 +33,10 @@ type RarePreviewItem = {
 
 function getAuthErrorMessage(value: string | null) {
   if (value === 'missing_auth_code') return '確認リンクが無効です。メールのリンクをもう一度開いてください。';
-  if (value === 'email_confirm_failed') return 'メール確認に失敗しました。確認リンクの有効期限が切れている可能性があります。';
+  if (value === 'email_confirm_failed')
+    return 'このブラウザではログインまで進めませんでしたが、メールアドレスの確認は済んでいます。登録したメールアドレスとパスワードでログインしてください。';
+  if (value === 'email_link_invalid')
+    return '確認リンクが使用済みか、有効期限が切れています。確認済みならそのままログインできます。ログインできないときは、新規登録タブから同じメールアドレスでもう一度登録すると確認メールが届き直します。';
   if (value === 'exchange_failed') return 'Google認証に失敗しました。もう一度お試しください。';
   if (value === 'oauth_access_denied') return 'Googleアカウントへのアクセスが拒否されました。';
   if (value === 'oauth_server_error') return 'Google認証でエラーが発生しました。しばらくしてから再度お試しください。';
@@ -53,6 +56,9 @@ function getLoginErrorMessage(message: string): string {
 function getSignupErrorMessage(message: string): string {
   if (message.includes('already registered') || message.includes('User already registered'))
     return 'このメールアドレスはすでに登録済みです。ログインタブからお試しください。';
+  // 確認メールの送信上限（Supabase 標準の送信元はサイト全体で1時間に数通）に当たったとき
+  if (message.toLowerCase().includes('rate limit'))
+    return '確認メールの送信が混み合っています。時間をおいて（1時間ほど）もう一度お試しいただくか、Googleで登録してください。';
   return message || '登録に失敗しました';
 }
 
@@ -383,7 +389,8 @@ function LoginForm() {
         router.push(`/login?from=register&redirect=${encodeURIComponent(returnPath)}`);
       }
     } catch (err: any) {
-      trackAuthError(err.name || 'signup_error', err.message);
+      // name は AuthApiError で区別がつかないので code（over_email_send_rate_limit など）を先に送る
+      trackAuthError(err.code || err.name || 'signup_error', err.message);
       setError(getSignupErrorMessage(err.message ?? ''));
     } finally {
       setLoading(false);

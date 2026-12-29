@@ -19,6 +19,16 @@ export async function GET(request: Request) {
   const appOrigin = process.env.NEXT_PUBLIC_SITE_URL ?? SITE_URL;
   const loginUrl = new URL('/login', appOrigin);
 
+  // 確認メールのリンクが期限切れ・使用済みのときも Supabase は ?error=access_denied で戻す。
+  // emailRedirectTo に conversion を付けているので、Google の拒否と取り違えずに分けられる。
+  // 確認済みの人も多い（リンクの2回目など）ので、ログインタブで開く
+  if (providerError && conversion === 'signup_email_confirmed') {
+    loginUrl.searchParams.set('auth_error', 'email_link_invalid');
+    loginUrl.searchParams.set('mode', 'login');
+    loginUrl.searchParams.set('redirect', next);
+    return NextResponse.redirect(loginUrl);
+  }
+
   if (providerError) {
     loginUrl.searchParams.set(
       'auth_error',
@@ -38,7 +48,12 @@ export async function GET(request: Request) {
     const supabase = createRouteHandlerClient({ cookies });
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (error) {
+      // 確認そのものは Supabase の /verify で済んでから code 付きでここへ来る。
+      // 交換に失敗するのは、登録したのと別のブラウザ（メールアプリ内のブラウザなど）でリンクを開き、
+      // PKCE の verifier が無いときが多い。確認は済んでいるのでログインタブで開く
       loginUrl.searchParams.set('auth_error', 'email_confirm_failed');
+      loginUrl.searchParams.set('mode', 'login');
+      loginUrl.searchParams.set('redirect', next);
       return NextResponse.redirect(loginUrl);
     }
     loginUrl.searchParams.set('from', 'email_confirmed');
