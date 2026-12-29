@@ -20,6 +20,7 @@ import { createBrowserClient } from '@/lib/supabase/client';
 import { useAnalytics } from '@/lib/hooks/useAnalytics';
 import { pageTitle } from '@/lib/constants';
 import { PhraseText } from '@/components/PhraseText';
+import { AI_TAG_HELP } from '@/lib/photo-ai-tags';
 
 const journeySteps = [
   {
@@ -61,7 +62,7 @@ const privacyItems = [
   '訪問記録と写真はアカウントに紐づけて保存されます。',
   '位置情報の利用は任意で、撮影場所の記録や近くの候補表示に使います。',
   'ログインしなくても、ポケふた一覧や投稿写真の閲覧はできます。',
-  '写真に付くタグのうち、ぬいぐるみ・風景は AI で、夜は撮影時刻と場所から自動で判定しています。間違っていたらごめんなさい。',
+  `写真に付くタグについて: ${AI_TAG_HELP}`,
 ];
 
 const disclaimerItems = [
@@ -250,15 +251,57 @@ export default function AboutPage() {
             <dd>ポケふた（ポケふた写真館・ポケふた図鑑）</dd>
             <dt className="font-extrabold text-[#4F3828]">運営者</dt>
             <dd>nishiokya（個人運営）</dd>
+            <dt className="font-extrabold text-[#4F3828]">開発ブログ</dt>
+            <dd className="flex flex-wrap gap-x-4 gap-y-1">
+              <a
+                href="https://mookie.hatenablog.com/"
+                target="_blank"
+                rel="noopener"
+                className="font-bold text-[#7B63A8] underline underline-offset-2"
+              >
+                ポケふた巡りと pokefuta.com 開発記（はてなブログ）
+              </a>
+              <a
+                href="https://dev.to/nishiokya"
+                target="_blank"
+                rel="noopener"
+                className="font-bold text-[#7B63A8] underline underline-offset-2"
+              >
+                DEV Community（英語）
+              </a>
+            </dd>
+            <dt className="font-extrabold text-[#4F3828]">地図</dt>
+            <dd>
+              <a
+                href="https://www.google.com/maps/d/viewer?mid=1YBy3d_d8H9GG66DQXv5aKLLDM6Ni76E"
+                target="_blank"
+                rel="noopener"
+                className="font-bold text-[#7B63A8] underline underline-offset-2"
+              >
+                全国のポケふたの Google マイマップ版
+              </a>
+            </dd>
           </dl>
           <p className="mt-3 text-xs font-medium leading-relaxed text-[#6A4D36]">
             本サービスは株式会社ポケモン、任天堂株式会社、各自治体その他の権利者とは関係ありません。ポケットモンスター・ポケモン・Pokémonは各権利者に帰属します。
           </p>
+          <p className="mt-4 border-t border-[#8C6A4A]/15 pt-3 text-xs font-medium leading-relaxed text-[#6A4D36]">
+            <span className="mr-1.5 rounded border border-[#8C6A4A]/30 px-1 py-px text-[10px] font-bold text-[#8C6A4A]">PR</span>
+            運営者が作った無料のパズルゲーム
+            <a
+              href="https://takodori.tanishi.de/?utm_source=pokefuta&utm_medium=referral&utm_campaign=about"
+              target="_blank"
+              rel="noopener"
+              className="mx-1 font-bold text-[#7B63A8] underline underline-offset-2"
+            >
+              二タコ採り
+            </a>
+            もどうぞ。広告なし・登録不要の二角どり（四川省）で、スマホでも遊べます。
+          </p>
         </section>
 
         <section className="mt-6 rounded-[8px] border border-[#8C6A4A]/10 bg-white/55 px-4 py-3 text-center">
-          <p className="text-xs font-medium text-[#6A4D36]">Version 1.0.0</p>
-          <div className="mt-2 flex flex-wrap justify-center gap-x-4 gap-y-1">
+          <div className="flex flex-wrap justify-center gap-x-4 gap-y-1">
             <Link href="/terms" className="text-xs font-bold text-[#7B63A8] underline underline-offset-2">
               利用規約
             </Link>
