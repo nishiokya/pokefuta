@@ -11,7 +11,6 @@ import {
   Heart,
   Award,
   MapPin,
-  MessageCircle,
   Snowflake,
   Sparkles,
   Stamp,
@@ -22,10 +21,7 @@ import type { Database, Manhole } from '@/types/database';
 import PCShell from '@/components/PCShell';
 import LandscapePhotoBadge from '@/components/LandscapePhotoBadge';
 import RegularBadge from '@/components/RegularBadge';
-import AiPhotoTags from '@/components/AiPhotoTags';
-import AiTagNote from '@/components/AiTagNote';
-import { photoAiTags, photoObjectPosition } from '@/lib/photo-ai-tags';
-import RecentComments from '@/components/comments/RecentComments';
+import { photoObjectPosition } from '@/lib/photo-ai-tags';
 import { loadHomePublicPosts } from '@/lib/home-feed';
 import { fetchHomeSnapshot, pickManholesWithoutPhotos } from '@/lib/manhole-list-client';
 import { coverPhotosFromSnapshot, type CoverPhoto } from '@/lib/manhole-cover-photos';
@@ -34,11 +30,9 @@ import { formatDateJa, formatDateJaJst } from '@/lib/date';
 import { useAnalytics } from '@/lib/hooks/useAnalytics';
 import { SITE_NAME } from '@/lib/constants';
 import type { CompletionRollup } from '@/lib/prefecture-completion';
-import type { LatestManholeComment } from '@/lib/latest-manhole-comment';
 import { manholeDisplayName } from '@/lib/manhole-label';
 import { manholePhotoHref } from '@/lib/manhole-photo-link';
-import { collapseByPoster, feedCardTags, sameDayVisitorCounts } from '@/lib/feed-card-tags';
-import { FEED_CHIP_CLASS } from '@/lib/feed-chip-class';
+import { collapseByPoster } from '@/lib/feed-card-tags';
 import { isGiftActive } from '@/lib/visit-gift';
 import NearViewportImg from '@/components/NearViewportImg';
 import PhotoLikeButton from '@/components/PhotoLikeButton';
@@ -71,15 +65,9 @@ type FeedVisit = {
     ai_tags?: unknown;
   }>;
   likes_count: number;
-  manhole_comments_count?: number;
-  latest_manhole_comment?: LatestManholeComment | null;
   manhole_gift_available_until?: string | null;
   display_name?: string | null;
 };
-
-// 写真の上に直接載るので、どの写真の上でも読めるよう明るい不透明の地にする
-// タグの色は特集ページと共有する（src/lib/feed-chip-class.ts）
-const CHIP_CLASS = FEED_CHIP_CLASS;
 
 // PC のヒーローに敷く6枚。最新の投稿の1行目（4枚）はすぐ下に同じ写真が出るので飛ばし、
 // 風景写真（蓋が写っていない）と同じ蓋の重複を除く。蓋の写真が並ぶことで、何のサイトかが一目で分かる
@@ -144,8 +132,6 @@ export default function HomePage() {
   const [designFeatureLoaded, setDesignFeatureLoaded] = useState(false);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [regularBadges, setRegularBadges] = useState(EMPTY_REGULAR_BADGES);
-  // スマホ（Tailwind の sm 未満）か。幅が分かるまでは null（口コミの置き場所を決めない）
-  const [isSp, setIsSp] = useState<boolean | null>(null);
   const feedPerPage = 24;
   const { trackView } = useAnalytics();
 
@@ -192,18 +178,10 @@ export default function HomePage() {
     loadFeed();
   }, [currentPage]);
 
-  useEffect(() => {
-    const mq = window.matchMedia('(max-width: 639px)');
-    const update = () => setIsSp(mq.matches);
-    update();
-    mq.addEventListener('change', update);
-    return () => mq.removeEventListener('change', update);
-  }, []);
-
   // 1回だけの失敗で空にしない。CDN のキャッシュが切れた直後の1回は DB が温まっておらず
   // statement timeout で 500 になることがあり、もう一度叩けばたいてい返る（2026-11-24）
   const fetchFeedPage = async (offset: number) => {
-    const url = `/api/visits?view=home&with_photos=true&with_location=true&limit=${feedPerPage + 1}&offset=${offset}&order_by=created_at&with_latest_comment=true&with_gift_availability=true`;
+    const url = `/api/visits?view=home&with_photos=true&with_location=true&limit=${feedPerPage + 1}&offset=${offset}&order_by=created_at&with_gift_availability=true`;
     let lastError: unknown = null;
     for (let attempt = 0; attempt < 2; attempt++) {
       if (attempt > 0) await new Promise((resolve) => setTimeout(resolve, 800));
@@ -309,7 +287,6 @@ export default function HomePage() {
   const sortedFeed = [...feed].sort(
     (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
   );
-  const sameDayCounts = sameDayVisitorCounts(sortedFeed);
   const feedById = new Map(sortedFeed.map((visit) => [visit.id, visit]));
   const canGoNext = feedHasNext;
   const showPagination = currentPage > 1 || feedHasNext;
@@ -556,15 +533,6 @@ export default function HomePage() {
           </div>
         )}
 
-        {/* 口コミが少ないうちは最新の投稿に口コミ付きの蓋が来ないので、別枠で拾う */}
-        {/*
-          口コミの位置は画面幅で変える。PC はここ（最新の投稿の上）、スマホは最新の投稿の後ろ
-          （ファーストビューを投稿の写真に使う）。CSS の order だと読み上げ・Tab の順が見た目と
-          食い違うので、置く場所そのものを変える。幅が分かるまでは出さない（RecentComments は
-          データが来るまで何も描かないので、出すのが少し遅れてもずれない）。一度だけ描くので取得も1回
-        */}
-        {currentPage === 1 && isSp === false && <RecentComments />}
-
         {/* Photo Gallery */}
         {!loading && (
           <>
@@ -626,7 +594,7 @@ export default function HomePage() {
                             </div>
                             <div className="flex min-w-0 max-w-full items-center justify-center gap-1 text-xs font-semibold text-white/85 sm:text-sm">
                               <span className="truncate">{who}の投稿</span>
-                              {collapsedTier && <RegularBadge tier={collapsedTier} />}
+                              {collapsedTier && <RegularBadge size="icon" tier={collapsedTier} />}
                             </div>
                             <div className="mt-1 inline-flex items-center gap-0.5 text-xs font-extrabold text-[#FFB347]">
                               すべて見る
@@ -637,15 +605,12 @@ export default function HomePage() {
                       );
                     }
                     const visit = item.visit;
-                    const chips = feedCardTags(visit, sameDayCounts.get(visit.id));
                     const photo = visit.photos?.[0];
                     const locationLabel = feedLocation(visit);
                     const manholeId = visit.manhole?.id ?? visit.manhole_id;
                     const hasGift = Boolean(manholeId) && isGiftActive(visit.manhole_gift_available_until);
                     const canNavigate = Boolean(manholeId);
                     const to = manholeId ? manholePhotoHref(manholeId, photo?.id) : '';
-                    const commentCount = visit.manhole_comments_count ?? 0;
-                    const latestComment = commentCount > 0 ? visit.latest_manhole_comment ?? null : null;
 
                     const posterLabel = visit.display_name ? `投稿者 ${visit.display_name}` : null;
                     const regularTier = posterLabel && visit.public_user_id
@@ -656,13 +621,10 @@ export default function HomePage() {
                     // バッジを足したら、ここにも同じことを書かないと目で見える情報と食い違う。
                     const commonAriaLabel = [
                       photo?.is_landscape ? '周辺の風景' : null,
-                      ...chips.map((chip) => chip.label),
                       locationLabel,
                       `撮影 ${formatDateJa(visit.shot_at)}`,
                       posterLabel,
                       regularLabel,
-                      commentCount > 0 ? `口コミ ${commentCount}件` : null,
-                      latestComment ? `最新の口コミ「${latestComment.content}」` : null,
                     ].filter(Boolean).join('、');
                     const cardContent = (
                       <>
@@ -691,8 +653,7 @@ export default function HomePage() {
                           </div>
                         )}
 
-                        {/* タグは口コミ件数と同じく写真の上に置く。右上のいいねと重ならないよう右を空ける */}
-                        {(hasGift || chips.length > 0 || photo?.is_landscape || (photo && photoAiTags(photo).length > 0)) && (
+                        {(hasGift || photo?.is_landscape) && (
                           <div className="absolute left-2 right-16 top-2 flex flex-wrap gap-1">
                             {hasGift && (
                               <Link
@@ -704,12 +665,6 @@ export default function HomePage() {
                               </Link>
                             )}
                             <LandscapePhotoBadge isLandscape={photo?.is_landscape} />
-                            {photo && <AiPhotoTags photo={photo} />}
-                            {chips.map((chip) => (
-                              <span key={chip.tag} className={`rounded-full px-2 py-1 text-xs font-extrabold leading-none shadow-sm ${CHIP_CLASS[chip.tag]}`}>
-                                {chip.label}
-                              </span>
-                            ))}
                           </div>
                         )}
                         {photo && (
@@ -717,13 +672,6 @@ export default function HomePage() {
                             <PhotoLikeButton visitId={visit.id} isLoggedIn={isLoggedIn} initialCount={visit.likes_count}
                               loginHref={`/login?redirect=${encodeURIComponent(to || '/')}`} variant="feed" />
                           </div>
-                        )}
-                        {/* 口コミの有無は写真の上で一目でわかるようにする（下の帯に置くと文字に埋もれる） */}
-                        {commentCount > 0 && (
-                          <span className="absolute right-2 top-12 inline-flex items-center gap-1 rounded-full bg-white/95 px-2 py-1 text-xs font-extrabold text-[#7B63A8] shadow-sm">
-                            <MessageCircle className="h-3.5 w-3.5" />
-                            {commentCount}
-                          </span>
                         )}
                         <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/55 to-transparent p-3 pt-14 text-white sm:p-4 sm:pt-20">
                           <div className="line-clamp-1 text-sm font-extrabold sm:text-base">
@@ -741,54 +689,24 @@ export default function HomePage() {
                               className="mt-1 flex min-w-0 max-w-full items-center gap-1 rounded-full py-0.5 pr-1 text-xs font-semibold text-white/90 hover:text-white hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[#FFB347]"
                             >
                               <PosterAvatar publicUserId={visit.public_user_id} size={14} fallback={<UserRound className="h-3.5 w-3.5 shrink-0" />} />
-                              <span className="truncate">{posterLabel}</span>
-                              {regularTier && <RegularBadge tier={regularTier} />}
+                              <span className="truncate">{visit.display_name}</span>
+                              {regularTier && <RegularBadge size="icon" tier={regularTier} />}
                               <ChevronRight className="h-3 w-3 shrink-0 opacity-80" />
                             </PosterLink>
                           ) : (
                             <div className="mt-1 flex min-w-0 items-center gap-1 text-xs font-semibold text-white/85">
                               <PosterAvatar publicUserId={visit.public_user_id} size={14} fallback={<UserRound className="h-3.5 w-3.5 shrink-0" />} />
-                              <span className="truncate">{posterLabel}</span>
-                              {regularTier && <RegularBadge tier={regularTier} />}
+                              <span className="truncate">{visit.display_name}</span>
+                              {regularTier && <RegularBadge size="icon" tier={regularTier} />}
                             </div>
                           ))}
                         </div>
-
-                        {/*
-                          マウスを乗せると最新の口コミを写真の上に出す。タッチ端末ではタップが
-                          そのまま遷移になるので出さない（hover: hover の端末に限る）。
-                          読み上げはカードの aria-label に同じ内容を入れてある。
-                        */}
-                        {latestComment && (
-                          <div
-                            aria-hidden="true"
-                            className="pointer-events-none absolute inset-0 flex flex-col justify-center bg-[#2E2346]/90 p-4 text-white opacity-0 transition-opacity duration-200 [@media(hover:hover)]:group-hover:opacity-100 group-[:has(a:focus-visible)]:opacity-100 sm:p-5"
-                          >
-                            <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#FFB347]">
-                              <MessageCircle className="h-4 w-4" />
-                              最新の口コミ（全{commentCount}件）
-                            </div>
-                            <p className="mt-2 line-clamp-5 text-sm font-semibold leading-relaxed">
-                              「{latestComment.content}」
-                            </p>
-                            <div className="mt-2 text-xs font-semibold text-white/70">
-                              {formatDateJaJst(latestComment.created_at)}
-                            </div>
-                            {canNavigate && (
-                              <div className="mt-3 inline-flex items-center gap-0.5 text-xs font-extrabold text-[#FFB347]">
-                                蓋のページで読む
-                                <ChevronRight className="h-3.5 w-3.5" />
-                              </div>
-                            )}
-                          </div>
-                        )}
                       </>
                     );
 
                     if (!canNavigate) {
                       return (
                         // 素の div の aria-label は読み上げられない（generic 要素は名前を持てない）。
-                        // 口コミ件数はバッジの数字だけなので、group にしてラベルを効かせる。
                         <div
                           key={visit.id}
                           role="group"
@@ -818,10 +736,6 @@ export default function HomePage() {
                   })}
                 </div>
               )}
-              <AiTagNote
-                className="mt-3"
-                show={sortedFeed.some((visit) => visit.photos?.[0] && photoAiTags(visit.photos[0]).length > 0)}
-              />
             </section>
 
             {/* Pagination */}
@@ -890,12 +804,11 @@ export default function HomePage() {
         )}
 
         {/*
-          最新の投稿より下の節（スマホの口コミ・特集・写真がまだないポケふた）は、最初の投稿が出るまで描かない。
+          最新の投稿より下の節（特集・写真がまだないポケふた）は、最初の投稿が出るまで描かない。
           どれも投稿より先にデータが届くことがあり、背の低い「読み込み中」の直下に一度描かれてから、
           投稿の一覧が入った分だけまとめて押し下げられていた。モバイルの CLS が 0.18（Search Console）、
           Lighthouse で 0.57 になっていた原因（2026-10-18）。ページ送りでは消さない（feedSettled）
         */}
-        {feedSettled && currentPage === 1 && isSp === true && <RecentComments />}
 
         {/*
           全部そろった後も投稿は集め続けているので、お礼で終わらせず「別の季節・2枚目」へつなぐ
