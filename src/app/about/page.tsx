@@ -251,6 +251,25 @@ export default function AboutPage() {
             <dd>ポケふた（ポケふた写真館・ポケふた図鑑）</dd>
             <dt className="font-extrabold text-[#4F3828]">運営者</dt>
             <dd>nishiokya（個人運営）</dd>
+            <dt className="font-extrabold text-[#4F3828]">開発ブログ</dt>
+            <dd className="flex flex-wrap gap-x-4 gap-y-1">
+              <a
+                href="https://mookie.hatenablog.com/"
+                target="_blank"
+                rel="noopener"
+                className="font-bold text-[#7B63A8] underline underline-offset-2"
+              >
+                ポケふた巡りと pokefuta.com 開発記（はてなブログ）
+              </a>
+              <a
+                href="https://dev.to/nishiokya"
+                target="_blank"
+                rel="noopener"
+                className="font-bold text-[#7B63A8] underline underline-offset-2"
+              >
+                DEV Community（英語）
+              </a>
+            </dd>
           </dl>
           <p className="mt-3 text-xs font-medium leading-relaxed text-[#6A4D36]">
             本サービスは株式会社ポケモン、任天堂株式会社、各自治体その他の権利者とは関係ありません。ポケットモンスター・ポケモン・Pokémonは各権利者に帰属します。
