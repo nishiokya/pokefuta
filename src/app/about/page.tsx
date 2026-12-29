@@ -271,7 +271,7 @@ export default function AboutPage() {
               </a>
             </dd>
             <dt className="font-extrabold text-[#4F3828]">地図</dt>
-            <dd>
+            <dd className="flex flex-wrap gap-x-4 gap-y-1">
               <a
                 href="https://www.google.com/maps/d/viewer?mid=1YBy3d_d8H9GG66DQXv5aKLLDM6Ni76E"
                 target="_blank"
@@ -279,6 +279,12 @@ export default function AboutPage() {
                 className="font-bold text-[#7B63A8] underline underline-offset-2"
               >
                 全国のポケふたの Google マイマップ版
+              </a>
+              <a
+                href="https://data.pokefuta.com/pokefuta.kml"
+                className="font-bold text-[#7B63A8] underline underline-offset-2"
+              >
+                KML ファイル（Google Earth・地図アプリ用、毎日更新）
               </a>
             </dd>
           </dl>
