@@ -466,33 +466,37 @@ function LoginForm() {
         </button>
       </div>
 
-      {/* Google OAuth */}
-      <button
-        type="button"
-        onClick={() => handleOAuth('google')}
-        disabled={loading}
-        className="flex items-center justify-center gap-2.5 w-full rounded-xl border border-[#8C6A4A]/20 bg-white px-4 py-3 text-sm font-bold text-[#2A2A2A] shadow-sm hover:bg-gray-50 transition disabled:opacity-60"
-        aria-label={mode === 'signup' ? 'Googleではじめる' : 'Googleでログイン'}
-      >
-        <span className="w-5 h-5 rounded-full border-2 border-[#8C6A4A]/30 flex items-center justify-center text-[10px] font-extrabold leading-none select-none">
-          G
-        </span>
-        {mode === 'signup' ? 'Googleではじめる' : 'Googleでログイン'}
-      </button>
+      {/* Google と Apple は横に2つ並べる。幅 320px の画面でも収まるよう、見える文字はサービス名だけにし、
+          「Googleでログイン」「Appleでサインイン」などの全文は aria-label に残す */}
+      <div className="grid grid-cols-2 gap-2">
+        {/* Google OAuth */}
+        <button
+          type="button"
+          onClick={() => handleOAuth('google')}
+          disabled={loading}
+          className="flex items-center justify-center gap-2 w-full whitespace-nowrap rounded-xl border border-[#8C6A4A]/20 bg-white px-2 py-3 text-sm font-bold text-[#2A2A2A] shadow-sm hover:bg-gray-50 transition disabled:opacity-60"
+          aria-label={mode === 'signup' ? 'Googleではじめる' : 'Googleでログイン'}
+        >
+          <span className="w-5 h-5 rounded-full border-2 border-[#8C6A4A]/30 flex items-center justify-center text-[10px] font-extrabold leading-none select-none">
+            G
+          </span>
+          Google
+        </button>
 
-      {/* Apple OAuth。見た目と文言は Apple のガイドライン（黒地・白ロゴ・「Appleでサインイン」「Appleで登録」）に合わせる */}
-      <button
-        type="button"
-        onClick={() => handleOAuth('apple')}
-        disabled={loading}
-        className="flex items-center justify-center gap-2.5 w-full rounded-xl bg-black px-4 py-3 text-sm font-bold text-white shadow-sm hover:bg-[#1f1f1f] transition disabled:opacity-60"
-        aria-label={mode === 'signup' ? 'Appleで登録' : 'Appleでサインイン'}
-      >
-        <svg viewBox="0 0 17 20" className="w-4 h-5 fill-current" aria-hidden="true">
-          <path d="M14.06 10.63c-.02-2.2 1.8-3.26 1.88-3.31-1.02-1.5-2.62-1.7-3.19-1.72-1.36-.14-2.65.8-3.34.8-.69 0-1.75-.78-2.88-.76-1.48.02-2.85.86-3.61 2.19-1.54 2.67-.39 6.62 1.11 8.79.73 1.06 1.6 2.25 2.75 2.2 1.1-.04 1.52-.71 2.85-.71 1.33 0 1.71.71 2.88.69 1.19-.02 1.94-1.08 2.67-2.14.84-1.23 1.19-2.42 1.21-2.48-.03-.01-2.31-.89-2.33-3.55zM11.88 4.16c.61-.74 1.02-1.76.91-2.78-.88.04-1.94.59-2.57 1.32-.56.65-1.06 1.69-.93 2.69.98.08 1.98-.5 2.59-1.23z" />
-        </svg>
-        {mode === 'signup' ? 'Appleで登録' : 'Appleでサインイン'}
-      </button>
+        {/* Apple OAuth。見た目と文言は Apple のガイドライン（黒地・白ロゴ・「Appleでサインイン」「Appleで登録」）に合わせる */}
+        <button
+          type="button"
+          onClick={() => handleOAuth('apple')}
+          disabled={loading}
+          className="flex items-center justify-center gap-2 w-full whitespace-nowrap rounded-xl bg-black px-2 py-3 text-sm font-bold text-white shadow-sm hover:bg-[#1f1f1f] transition disabled:opacity-60"
+          aria-label={mode === 'signup' ? 'Appleで登録' : 'Appleでサインイン'}
+        >
+          <svg viewBox="0 0 17 20" className="w-4 h-5 fill-current" aria-hidden="true">
+            <path d="M14.06 10.63c-.02-2.2 1.8-3.26 1.88-3.31-1.02-1.5-2.62-1.7-3.19-1.72-1.36-.14-2.65.8-3.34.8-.69 0-1.75-.78-2.88-.76-1.48.02-2.85.86-3.61 2.19-1.54 2.67-.39 6.62 1.11 8.79.73 1.06 1.6 2.25 2.75 2.2 1.1-.04 1.52-.71 2.85-.71 1.33 0 1.71.71 2.88.69 1.19-.02 1.94-1.08 2.67-2.14.84-1.23 1.19-2.42 1.21-2.48-.03-.01-2.31-.89-2.33-3.55zM11.88 4.16c.61-.74 1.02-1.76.91-2.78-.88.04-1.94.59-2.57 1.32-.56.65-1.06 1.69-.93 2.69.98.08 1.98-.5 2.59-1.23z" />
+          </svg>
+          Apple
+        </button>
+      </div>
 
       {/* OR divider */}
       <div className="flex items-center gap-3 text-[#8C6A4A]/70 text-xs" role="separator">
