@@ -757,9 +757,9 @@ export default function ManholeDetailPage({ initial = null }: { initial?: Manhol
         ? representativePhoto
         : null;
   const heroPhotos = [ownHeroPhoto, secondHeroPhoto].filter((photo): photo is Photo => photo !== null);
-  // 上の枠に実際に出ている自分の投稿。蓋の写真が1枚も無い蓋（「蓋の写真を募集中」）では上の枠を
-  // 出さないので、自分の風景写真の操作は一覧のマスに残す
-  const heroOwnPhotoId = representativePhoto ? ownHeroPhoto?.id : undefined;
+  // 上の枠に実際に出ている写真。自分の写真ならそちらで操作するので、一覧のマスでは操作を出さない。
+  // 蓋の写真が1枚も無い蓋（「蓋の写真を募集中」）では上の枠を出さないので、一覧のマスに残す
+  const heroPhotoIds = new Set(representativePhoto ? heroPhotos.map((photo) => photo.id) : []);
   // 「すべての写真」は撮影日の新しい順。見に来た人が知りたいのは今の姿なので、
   // 最近の1枚を左上に置く（以前は古い順で、最新の写真が一番下に埋もれていた）。
   // ヒーロー側の代表写真（allDisplayPhotos[0]）はひとこと付きを優先するので並びは触らない。
@@ -973,7 +973,10 @@ export default function ManholeDetailPage({ initial = null }: { initial?: Manhol
   );
 
   // 上の枠の1枚。自分の投稿は下にひとことの操作を付ける（入力欄はページでここだけ）
-  const renderHeroPhoto = (photo: Photo, isOwn: boolean) => {
+  // 自分の写真かは1枚ごとに visit.is_own で決める。押して来た写真が、ひとことを頼む方とは別の
+  // 自分の訪問のこともある（#558 の Codex レビュー）
+  const renderHeroPhoto = (photo: Photo) => {
+    const isOwn = photo.visit?.is_own === true;
     const index = allDisplayPhotos.findIndex((p) => p.id === photo.id);
     const ownVisitId = isOwn ? photo.visit?.id ?? null : null;
     const caption = getPhotoCaption(photo);
@@ -1040,7 +1043,12 @@ export default function ManholeDetailPage({ initial = null }: { initial?: Manhol
 
     // ひとこと無しの自分の訪問には、書く欄を開いた形で出す（書き先は訪問のひとこと visit.comment）。
     // 以前はこの呼びかけと掲示板の入力欄が別々に並んでいた。
-    const askTip = ownVisitForTip?.visitId === ownVisitId && editingCommentVisitId === null;
+    // 保存してひとことが入ったら、普段の「ひとこと＋編集・削除」に戻す。お礼の表示のまま残すと、
+    // 書いたばかりのひとことを直せなかった（#558 の Codex レビュー）
+    const askTip =
+      ownVisitForTip?.visitId === ownVisitId &&
+      editingCommentVisitId === null &&
+      !normalizeVisitComment(photo.visit?.comment);
     const ownComment = normalizeVisitComment(photo.visit?.comment);
     return (
       <div key={photo.id} className="overflow-hidden rounded-[18px] border border-[#e9dfc7] bg-[#fbf6ea] lg:max-w-[560px]">
@@ -1190,7 +1198,7 @@ export default function ManholeDetailPage({ initial = null }: { initial?: Manhol
               ? `/users/${encodeURIComponent(photo.visit.public_user_id)}`
               : null;
           const ownVisitId = photo.visit?.is_own ? photo.visit.id ?? null : null;
-          const editing = ownVisitId !== null && editingCommentVisitId === ownVisitId && photo.id !== heroOwnPhotoId;
+          const editing = ownVisitId !== null && editingCommentVisitId === ownVisitId && !heroPhotoIds.has(photo.id);
           return (
             <div
               key={photo.id}
@@ -1297,7 +1305,7 @@ export default function ManholeDetailPage({ initial = null }: { initial?: Manhol
                 </div>
               </div>
               {/* 自分の写真の操作。上の枠に出している自分の投稿は、そちらで操作する */}
-              {ownVisitId && photo.id !== heroOwnPhotoId && renderOwnPhotoControls(photo, ownVisitId)}
+              {ownVisitId && !heroPhotoIds.has(photo.id) && renderOwnPhotoControls(photo, ownVisitId)}
             </div>
           );
   };
@@ -1484,7 +1492,7 @@ export default function ManholeDetailPage({ initial = null }: { initial?: Manhol
             </div>
           ) : (
             <div className="flex flex-col gap-2">
-              {heroPhotos.map((photo) => renderHeroPhoto(photo, photo.id === ownHeroPhoto?.id))}
+              {heroPhotos.map((photo) => renderHeroPhoto(photo))}
             </div>
           )}
 
