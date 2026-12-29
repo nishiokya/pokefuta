@@ -7141,7 +7141,7 @@ VALUES (
   '宮崎県諸塚村大字家代2640',
   NULL,
   '',
-  extensions.ST_GeogFromText('SRID=4326;POINT(131.331498 32.509811)'),
+  extensions.ST_GeogFromText('SRID=4326;POINT(131.331161 32.509872)'),
   ARRAY['ナッシー', 'レジロック'],
   'https://local.pokemon.jp/manhole/desc/182/?is_modal=1',
   'https://local.pokemon.jp/municipality/miyazaki/',
