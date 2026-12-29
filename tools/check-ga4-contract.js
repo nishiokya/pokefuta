@@ -176,22 +176,15 @@ expect(
 
 // 半径スライダーを標準イベント `search` に載せていたため、GA4 の検索レポートが
 // `radius:30km` だけで埋まっていた。`search` は本物の検索のために空けておく。
+// 2026-12 にスライダーは外した。探すページの `search` は検索欄の語だけを送る。
 const nearbyPage = stripComments(read('src/app/nearby/page.tsx'));
 expect(
-  !/trackSearch\s*\(/.test(nearbyPage),
-  'nearby page must not send the standard search event for the radius slider'
+  !/type="range"/.test(nearbyPage) && !/radius/i.test(nearbyPage),
+  'nearby page no longer has a radius slider; do not bring radius back into search events'
 );
 expect(
-  nearbyPage.includes('trackNearbyRadiusChange('),
-  'radius changes must be sent as p_nearby_radius_change'
-);
-expect(
-  /radius_km:\s*radius/.test(nearbyPage),
-  'radius must be sent as a number (radius_km), not as a string like radius:30km'
-);
-expect(
-  nearbyPage.includes('loadedRadiusRef'),
-  'radius change must not fire on the first load (default 30km)'
+  /trackSearch\(trimmedQuery,/.test(nearbyPage),
+  'nearby page must send the standard search event with the text typed in the search box'
 );
 expect(
   analytics.includes("trackEvent('p_nearby_radius_change'"),
