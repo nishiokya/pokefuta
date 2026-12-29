@@ -38,9 +38,10 @@ function getAuthErrorMessage(value: string | null) {
     return 'このブラウザではログインまで進めませんでしたが、メールアドレスの確認は済んでいます。登録したメールアドレスとパスワードでログインしてください。';
   if (value === 'email_link_invalid')
     return '確認リンクが使用済みか、有効期限が切れています。確認済みならそのままログインできます。ログインできないときは、新規登録タブから同じメールアドレスでもう一度登録すると確認メールが届き直します。';
-  if (value === 'exchange_failed') return 'Google認証に失敗しました。もう一度お試しください。';
-  if (value === 'oauth_access_denied') return 'Googleアカウントへのアクセスが拒否されました。';
-  if (value === 'oauth_server_error') return 'Google認証でエラーが発生しました。しばらくしてから再度お試しください。';
+  // Google・Apple 共通（コールバックからはどちらのログインか分からない）
+  if (value === 'exchange_failed') return 'ログインに失敗しました。もう一度お試しください。';
+  if (value === 'oauth_access_denied') return 'ログインがキャンセルされました。もう一度お試しください。';
+  if (value === 'oauth_server_error') return 'ログインでエラーが発生しました。しばらくしてから再度お試しください。';
   return null;
 }
 
@@ -59,7 +60,7 @@ function getSignupErrorMessage(message: string): string {
     return 'このメールアドレスはすでに登録済みです。ログインタブからお試しください。';
   // 確認メールの送信上限（Supabase 標準の送信元はサイト全体で1時間に数通）に当たったとき
   if (message.toLowerCase().includes('rate limit'))
-    return '確認メールの送信が混み合っています。時間をおいて（1時間ほど）もう一度お試しいただくか、Googleで登録してください。';
+    return '確認メールの送信が混み合っています。時間をおいて（1時間ほど）もう一度お試しいただくか、GoogleかAppleで登録してください。';
   return message || '登録に失敗しました';
 }
 
@@ -162,7 +163,8 @@ function LoginForm() {
   const hasRedirect = redirectTo !== '/';
   const fromRegister = searchParams.get('from') === 'register';
   const fromEmailConfirmed = searchParams.get('from') === 'email_confirmed';
-  const fromGoogleOAuth = searchParams.get('from') === 'google_oauth';
+  // Google・Apple とも from=google_oauth で戻る（値はデプロイ中の人のために据え置き）
+  const fromOAuth = searchParams.get('from') === 'google_oauth';
   const fromDataSite = searchParams.get('from') === 'data' || redirectTo.startsWith(DATA_SITE_PREFIX);
   const conversion = searchParams.get('conversion');
   const authError = searchParams.get('auth_error');
@@ -264,7 +266,7 @@ function LoginForm() {
   }, [conversion, fromEmailConfirmed, navigateAfterAuth, redirectTo, setUser, supabase, trackSignupEmailConfirmed, updateUserProperties]);
 
   useEffect(() => {
-    if (!fromGoogleOAuth) return;
+    if (!fromOAuth) return;
     let isMounted = true;
     const complete = async () => {
       let session = null;
@@ -281,7 +283,7 @@ function LoginForm() {
           if (existing.session?.user?.id) {
             session = existing.session;
           } else {
-            if (isMounted) setError('Google認証に失敗しました。もう一度お試しください。');
+            if (isMounted) setError('ログインに失敗しました。もう一度お試しください。');
             return;
           }
         } else {
@@ -324,11 +326,11 @@ function LoginForm() {
       // Always redirect to destination regardless of whether analytics fired
       navigateAfterAuth(oauthNext);
     };
-    complete().catch((err) => console.error('Google OAuth後のログイン状態確認に失敗:', err));
+    complete().catch((err) => console.error('OAuth後のログイン状態確認に失敗:', err));
     return () => {
       isMounted = false;
     };
-  }, [fromGoogleOAuth, navigateAfterAuth, searchParams, setError, setUser, supabase, trackLoginSuccess, trackSignupComplete, updateUserProperties]);
+  }, [fromOAuth, navigateAfterAuth, searchParams, setError, setUser, supabase, trackLoginSuccess, trackSignupComplete, updateUserProperties]);
 
   useEffect(() => {
     let isMounted = true;
@@ -414,7 +416,7 @@ function LoginForm() {
     }
   };
 
-  const handleGoogleAuth = async () => {
+  const handleOAuth = async (provider: 'google' | 'apple') => {
     setLoading(true);
     setError(null);
     if (mode === 'signup') trackSignupStart();
@@ -424,13 +426,13 @@ function LoginForm() {
       // Store intent in sessionStorage so the login page can read it after callback.
       sessionStorage.setItem('pokefuta:oauth_intent', JSON.stringify({ next: redirectTo, mode }));
       const { error: oauthError } = await supabase.auth.signInWithOAuth({
-        provider: 'google',
+        provider,
         options: { redirectTo: `${origin}/auth/callback` },
       });
       if (oauthError) throw oauthError;
     } catch (err: any) {
-      trackAuthError(err.name || 'google_oauth_error', err.message);
-      setError(err.message || 'Google認証に失敗しました');
+      trackAuthError(err.name || `${provider}_oauth_error`, err.message);
+      setError(err.message || 'ログインに失敗しました');
       setLoading(false);
     }
   };
@@ -467,7 +469,7 @@ function LoginForm() {
       {/* Google OAuth */}
       <button
         type="button"
-        onClick={handleGoogleAuth}
+        onClick={() => handleOAuth('google')}
         disabled={loading}
         className="flex items-center justify-center gap-2.5 w-full rounded-xl border border-[#8C6A4A]/20 bg-white px-4 py-3 text-sm font-bold text-[#2A2A2A] shadow-sm hover:bg-gray-50 transition disabled:opacity-60"
         aria-label={mode === 'signup' ? 'Googleではじめる' : 'Googleでログイン'}
@@ -476,6 +478,20 @@ function LoginForm() {
           G
         </span>
         {mode === 'signup' ? 'Googleではじめる' : 'Googleでログイン'}
+      </button>
+
+      {/* Apple OAuth。見た目と文言は Apple のガイドライン（黒地・白ロゴ・「Appleでサインイン」「Appleで登録」）に合わせる */}
+      <button
+        type="button"
+        onClick={() => handleOAuth('apple')}
+        disabled={loading}
+        className="flex items-center justify-center gap-2.5 w-full rounded-xl bg-black px-4 py-3 text-sm font-bold text-white shadow-sm hover:bg-[#1f1f1f] transition disabled:opacity-60"
+        aria-label={mode === 'signup' ? 'Appleで登録' : 'Appleでサインイン'}
+      >
+        <svg viewBox="0 0 17 20" className="w-4 h-5 fill-current" aria-hidden="true">
+          <path d="M14.06 10.63c-.02-2.2 1.8-3.26 1.88-3.31-1.02-1.5-2.62-1.7-3.19-1.72-1.36-.14-2.65.8-3.34.8-.69 0-1.75-.78-2.88-.76-1.48.02-2.85.86-3.61 2.19-1.54 2.67-.39 6.62 1.11 8.79.73 1.06 1.6 2.25 2.75 2.2 1.1-.04 1.52-.71 2.85-.71 1.33 0 1.71.71 2.88.69 1.19-.02 1.94-1.08 2.67-2.14.84-1.23 1.19-2.42 1.21-2.48-.03-.01-2.31-.89-2.33-3.55zM11.88 4.16c.61-.74 1.02-1.76.91-2.78-.88.04-1.94.59-2.57 1.32-.56.65-1.06 1.69-.93 2.69.98.08 1.98-.5 2.59-1.23z" />
+        </svg>
+        {mode === 'signup' ? 'Appleで登録' : 'Appleでサインイン'}
       </button>
 
       {/* OR divider */}

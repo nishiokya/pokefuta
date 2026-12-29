@@ -20,7 +20,7 @@ export async function GET(request: Request) {
   const loginUrl = new URL('/login', appOrigin);
 
   // 確認メールのリンクが期限切れ・使用済みのときも Supabase は ?error=access_denied で戻す。
-  // emailRedirectTo に conversion を付けているので、Google の拒否と取り違えずに分けられる。
+  // emailRedirectTo に conversion を付けているので、Google・Apple の拒否と取り違えずに分けられる。
   // 確認済みの人も多い（リンクの2回目など）ので、ログインタブで開く
   if (providerError && conversion === 'signup_email_confirmed') {
     loginUrl.searchParams.set('auth_error', 'email_link_invalid');
@@ -62,7 +62,7 @@ export async function GET(request: Request) {
     return NextResponse.redirect(loginUrl);
   }
 
-  // Google OAuth — pass the code to the client for client-side exchange.
+  // Google / Apple OAuth — pass the code to the client for client-side exchange.
   // NextResponse.redirect() does not reliably carry Set-Cookie headers from
   // createRouteHandlerClient's cookie adapter in Next.js 14 App Router,
   // so the session never reaches the browser when exchanged here on the server.
