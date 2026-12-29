@@ -2,12 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Camera, MessageCircle, Sparkles } from 'lucide-react';
+import { Camera, MessageCircle } from 'lucide-react';
 import { commentThreadState, pokefutaEvents } from '@/lib/analytics/gtag';
-import CommentComposer from './CommentComposer';
 import CommentItem, { type PublicComment } from './CommentItem';
 import PosterRegularBadge from '@/components/PosterRegularBadge';
-import { MISSING_PARKING_MESSAGE, PARKING_SUGGESTION } from '@/lib/review-tips';
 
 const PAGE_SIZE = 50;
 
@@ -54,24 +52,20 @@ interface Props {
   /** 写真のひとこと。掲示板コメントと混ぜて新しい順に並べる */
   photoComments?: PhotoCommentEntry[];
   /**
-   * 閲覧者がこの蓋に行った記録を持っているか。コメントが0件のときのカードの
-   * 呼びかけを「行ったあなたへ」に変える。入力欄そのものは誰でも同じ1つ。
-   */
-  viewerHasVisited?: boolean;
-  /**
-   * 写真（＝写真のひとこと・行った記録）をまだ読み込み中か。写真は掲示板より遅れて届くので、
-   * この間に「0件」と判定すると、ひとことがある蓋でも最初のコメントのカードが一瞬出る。
+   * 写真（＝写真のひとこと）をまだ読み込み中か。写真は掲示板より遅れて届くので、
+   * この間に「0件」と判定すると、ひとことがある蓋でも「まだありません」が一瞬出る。
    */
   photosLoading?: boolean;
-  /**
-   * 図鑑の口コミの集計で、この蓋にまだ駐車場の情報が無い（`review_tips.missing`）。
-   * 最初の1件を頼むカードで名指しし、候補の「駐車場あり」を先頭に出す
-   */
-  missingParking?: boolean;
 }
 
 /**
- * 蓋のコメントスレッド。
+ * 蓋の「訪れた人のひとこと」の欄（表示だけ）。
+ *
+ * 2026-12 に掲示板の入力欄を外した。詳細ページには「自分の訪問にひとことを足す」
+ * （NextVisitorTipForm、visit.comment に書く）と掲示板の入力欄が2つ並び、どちらに書けば
+ * よいか分からなかった。図鑑の「訪れた人のひとこと」と「口コミから」の元になるのは
+ * 訪問のひとことだけなので、入力はそちらに揃えた。それまでに書かれた掲示板のコメントは
+ * ここに並べ続け、本人の削除と通報もできるままにする。
  *
  * **未ログインにも常に描画する。** 以前は `(comments.length > 0 || currentUserId)` で
  * 囲われており、コメント6件・蓋482枚という比率のため、ほぼ全ての蓋で
@@ -83,8 +77,6 @@ export default function ManholeCommentThread({
   isLoggedIn,
   surface = 'manhole_detail',
   photoComments = [],
-  viewerHasVisited = false,
-  missingParking = false,
   photosLoading = false,
 }: Props) {
   const [comments, setComments] = useState<PublicComment[]>([]);
@@ -94,16 +86,11 @@ export default function ManholeCommentThread({
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [submitting, setSubmitting] = useState(false);
-  const [draft, setDraft] = useState('');
   const [busyCommentId, setBusyCommentId] = useState<string | null>(null);
   const [reportedIds, setReportedIds] = useState<Set<string>>(new Set());
 
   // 1スレッドにつき1回だけ送るもの。件数の水増しを防ぐ。
   const threadViewSentRef = useRef(false);
-  const composeStartSentRef = useRef(false);
-  // 今の下書きで候補ボタンを使ったか。投稿で戻す
-  const usedSuggestionRef = useRef(false);
 
   // 取得の世代。古い世代の応答は state に反映しない。
   //
@@ -135,12 +122,7 @@ export default function ManholeCommentThread({
     setLoading(true);
     setError(null);
 
-    // 進行中フラグも戻す。世代照合は `finally` にも掛かっているので、
-    // これが無いと「応答が返るころに世代が変わっていた」ケースで
-    // `setSubmitting(false)` ごと捨てられ、ボタンが無効のまま固定される。
-    // 解除を無条件にするのでは駄目で（新しい世代の操作中に古い応答が来て
-    // 再有効化し、二重送信の窓を開ける）、開始時に戻すのが正しい形。
-    setSubmitting(false);
+    // 進行中フラグも戻す（新しい世代の操作中に古い応答で解除されないよう、開始時に戻す）。
     setLoadingMore(false);
     setBusyCommentId(null);
     try {
@@ -183,11 +165,7 @@ export default function ManholeCommentThread({
 
   useEffect(() => {
     threadViewSentRef.current = false;
-    // 別の蓋で押した候補の印を持ち越さない（used_suggestion が汚れる）
-    usedSuggestionRef.current = false;
-    composeStartSentRef.current = false;
     setReportedIds(new Set());
-    setDraft('');
     loadComments();
   }, [loadComments]);
 
@@ -232,73 +210,6 @@ export default function ManholeCommentThread({
       setError('コメントの読み込み中にエラーが発生しました');
     } finally {
       if (generation === requestGenerationRef.current) setLoadingMore(false);
-    }
-  };
-
-  const handleSubmit = async () => {
-    const content = draft.trim();
-    if (!content || content.length > 1000) return;
-
-    // GET と同じ世代照合を書き込み側にも入れる。捨てるのは
-    // 「もう表示していないスレッドへの反映」だけで、投稿そのものは
-    // サーバで完了していてよい。
-    const generation = requestGenerationRef.current;
-    setSubmitting(true);
-    setError(null);
-    pokefutaEvents.commentSubmit({ surface, thread_state: threadState });
-
-    try {
-      const response = await fetch(`/api/manholes/${manholeId}/comments`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ content }),
-      });
-      const data = await response.json();
-      if (generation !== requestGenerationRef.current) return;
-
-      if (response.ok && data.success) {
-        setComments((prev) => [...prev, data.comment]);
-        setTotal((prev) => prev + 1);
-        setDraft('');
-        composeStartSentRef.current = false;
-        pokefutaEvents.commentPosted({
-          surface,
-          thread_state: threadState,
-          is_reply: false,
-          used_suggestion: usedSuggestionRef.current,
-        });
-        usedSuggestionRef.current = false;
-        return;
-      }
-
-      // 失敗の理由を機械可読に残す。ここが丸まると
-      // 「レート制限で弾かれている」と「壊れている」が GA4 上で区別できない。
-      const errorCode =
-        response.status === 401 ? 'unauthorized'
-          : response.status === 400 ? 'invalid_content'
-          : 'unexpected';
-
-      pokefutaEvents.commentFailed({
-        surface,
-        thread_state: threadState,
-        error_code: errorCode,
-        status_code: response.status,
-      });
-
-      setError(
-        data.message
-        || (response.status === 401 ? 'ログインが必要です' : 'コメントの投稿に失敗しました')
-      );
-    } catch {
-      if (generation !== requestGenerationRef.current) return;
-      pokefutaEvents.commentFailed({
-        surface,
-        thread_state: threadState,
-        error_code: 'network',
-      });
-      setError('コメントの投稿中にエラーが発生しました');
-    } finally {
-      if (generation === requestGenerationRef.current) setSubmitting(false);
     }
   };
 
@@ -363,43 +274,14 @@ export default function ManholeCommentThread({
   ].sort((a, b) => b.time - a.time || (a.kind === b.kind ? 0 : a.kind === 'thread' ? -1 : 1));
   const headingCount = total + photoComments.length;
 
-  const threadComposer = (
-    <CommentComposer
-      value={draft}
-      onChange={(next) => {
-        // 候補を入れたあと全部消して書き直した場合は、候補を使ったことにしない
-        if (!next.trim()) usedSuggestionRef.current = false;
-        setDraft(next);
-      }}
-      onSubmit={handleSubmit}
-      submitting={submitting}
-      isLoggedIn={isLoggedIn}
-      loginRedirectPath={`/manhole/${manholeId}`}
-      onComposeStart={() => {
-        if (composeStartSentRef.current) return;
-        composeStartSentRef.current = true;
-        pokefutaEvents.commentComposeStart({ surface, thread_state: threadState });
-      }}
-      onLoginPromptClick={() => {
-        pokefutaEvents.commentLoginPrompt({ surface, thread_state: threadState });
-      }}
-      onSuggestionPick={() => {
-        usedSuggestionRef.current = true;
-      }}
-      highlightSuggestion={missingParking ? PARKING_SUGGESTION : undefined}
-    />
-  );
-
-  // コメントが1件も無い蓋（掲示板も写真のひとことも0件）では、入力欄を目立つカードに
-  // 入れて最初の1件を頼む。以前は「まだコメントはありません…」の1行だけで、
-  // 482枚のほとんどがこの状態だった。
+  // 掲示板も写真のひとことも0件
   const isEmpty = !loading && !photosLoading && timeline.length === 0;
 
   return (
     <div>
       <h3 className="mb-3 flex items-center gap-1.5 font-pixelJp text-[13.5px] font-bold text-[#2c2a26]">
         <MessageCircle className="h-3.5 w-3.5 text-[#6f6657]" strokeWidth={2.2} />
-        コメント
+        訪れた人のひとこと
         {/* 件数がゼロのときは件数を出さない。「0件」を482枚に並べるのが最悪の選択肢。 */}
         {headingCount > 0 && (
           <span className="font-pixelJp text-[11px] font-normal text-[#9b917e]">
@@ -409,36 +291,9 @@ export default function ManholeCommentThread({
       </h3>
 
       <div className="flex flex-col gap-3">
-        {/*
-          入力欄は一覧の上。新しい順に並べるので、書いたものが入力欄のすぐ下に出る。
-        */}
-        {/*
-          カードの有無で入力欄の置き場所（親要素）を変えない。変えると React が
-          textarea を作り直し、書いている途中の人のフォーカスが外れる。
-          外枠の div は常に置き、見た目と見出しだけを切り替える。
-        */}
-        <div
-          className={
-            isEmpty
-              ? 'rounded-[18px] border-[1.5px] border-[#efd9a3] bg-gradient-to-br from-[#fdf1e6] to-[#fffaf0] p-4 shadow-sm'
-              : ''
-          }
-        >
-          {isEmpty && (
-            <>
-              <p className="flex items-center gap-1.5 font-pixelJp text-[15px] font-black text-[#7d4536]">
-                <Sparkles className="h-4 w-4 shrink-0 text-[#b87d0a]" strokeWidth={2.4} />
-                {viewerHasVisited ? '行ったあなたへ: 次の人へのアドバイスを' : 'この蓋の最初のコメントを書こう'}
-              </p>
-              <p className="mb-3 mt-1 font-pixelJp text-[11.5px] leading-relaxed text-[#8b816f]">
-                {missingParking
-                  ? `${MISSING_PARKING_MESSAGE}。見つけた場所・行き方とあわせて、次に来る人の役に立ちます。`
-                  : '見つけた場所・駐車場・行き方など。次に来る人の役に立ちます。'}
-              </p>
-            </>
-          )}
-          {threadComposer}
-        </div>
+        {isEmpty && (
+          <p className="font-pixelJp text-xs text-[#9b917e]">まだひとことはありません。</p>
+        )}
 
         {error && <p className="font-pixelJp text-xs text-[#bf5640]">{error}</p>}
 
@@ -471,13 +326,6 @@ export default function ManholeCommentThread({
           </button>
         )}
 
-        <p className="font-pixelJp text-[10px] leading-relaxed text-[#9b917e]">
-          投稿すると
-          <Link href="/terms" className="underline decoration-[#e9dfc7] underline-offset-2">
-            利用規約
-          </Link>
-          に同意したことになります。
-        </p>
       </div>
     </div>
   );

@@ -488,13 +488,11 @@ for (const eventName of readLedger('COMMENT_EVENTS')) {
     `${eventName} は COMMENT_EVENTS にあるが、送信するヘルパーが gtag.ts に無い`
   );
 }
+// 2026-12 に蓋の詳細の掲示板の入力欄を外し、入力は訪問のひとこと（VISIT_TIP_EVENTS）に揃えた。
+// 投稿系（login_prompt / compose_start / submit / posted / failed）は送る所が無くなったので外す。
+// 一覧の表示（分母）と、それまでの掲示板コメントの削除・通報は残る。
 for (const helper of [
   'commentThreadView',
-  'commentLoginPrompt',
-  'commentComposeStart',
-  'commentSubmit',
-  'commentPosted',
-  'commentFailed',
   'commentDelete',
   'commentReport',
 ]) {
@@ -519,7 +517,6 @@ for (const helper of ['visitTipPromptView', 'visitTipSaved']) {
   );
 }
 // 投稿画面・投稿完了画面・蓋の詳細の「ひとこと無しの自分の訪問」の3か所から saved が出ていること
-// （蓋の詳細の掲示板の入力欄は p_comment_posted で数える）
 for (const surface of ['upload_form', 'upload_complete', 'manhole_own_visit']) {
   // JSX 属性（surface="upload_complete"）とオブジェクト（surface: 'upload_form'）の両方を拾う
   expect(
