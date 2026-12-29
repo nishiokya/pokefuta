@@ -25,6 +25,8 @@ import { AI_TAG_HELP, photoAiTags, photoObjectPosition, type AiTag, type PhotoAi
 import TitleReport from '@/components/TitleReport';
 import ManholeCommentThread, { type PhotoCommentEntry } from '@/components/comments/ManholeCommentThread';
 import ReviewTipChips from '@/components/visit-tip/ReviewTipChips';
+import PokemonParkNote from '@/components/pokemon-park/PokemonParkNote';
+import { parsePokemonPark } from '@/lib/pokemon-park';
 import NextVisitorTipForm from '@/components/visit-tip/NextVisitorTipForm';
 import { MISSING_PARKING_MESSAGE, PARKING_SUGGESTION, ownVisitNeedingTip, parseReviewTips } from '@/lib/review-tips';
 import ManholeGiftSection from '@/components/manhole/ManholeGiftSection';
@@ -729,6 +731,8 @@ export default function ManholeDetailPage({ initial = null }: { initial?: Manhol
   const hasMyLidPhoto = myPhotos.some(photo => !photo.is_landscape);
   // 図鑑が口コミから集計した旅情報（manholes.json の review_tips）。無い日は何も出さない
   const reviewTips = parseReviewTips(manhole);
+  // 図鑑の公園データ（manholes.json の pokemon_park）。園内の13枚だけにある
+  const pokemonPark = parsePokemonPark(manhole);
   const missingParking = reviewTips?.missing === 'parking';
   // ひとこと無しで投稿した自分の訪問。蓋の詳細で一度だけ頼む（書き先は訪問のひとこと）
   const ownVisitForTip = savedTipVisit ?? (isLoggedIn && !photosLoading ? ownVisitNeedingTip(photos) : null);
@@ -1564,7 +1568,7 @@ export default function ManholeDetailPage({ initial = null }: { initial?: Manhol
                 抑制規則（称号と内容が重なるものは出さない）はサーバ側の `buildStatBadges()`。
               */}
               <div className="border-t border-[#e9dfc7] bg-[#fffdf7] px-4 py-3 empty:hidden">
-              {(titleBadges.length > 0 || statBadges.length > 0) && (
+              {(titleBadges.length > 0 || statBadges.length > 0 || pokemonPark) && (
                 // 指摘・提案の入口はタグの並びの末尾（TitleReport が children の後ろに置く）。
                 // 指摘できるのは称号タグだけ。統計バッジ（同じポケモンN枚 等）は集計値なので対象外
                 <TitleReport
@@ -1572,6 +1576,22 @@ export default function ManholeDetailPage({ initial = null }: { initial?: Manhol
                   titles={titleBadges}
                   isLoggedIn={authChecked ? currentUserId !== null : null}
                 >
+                  {pokemonPark && (
+                    <a
+                      href="#pokemon-park"
+                      className="rounded-full border border-[#f3c6d2] bg-[#fff5f8] px-2.5 py-1 font-pixelJp text-xs font-bold text-[#a8455e]"
+                    >
+                      🛝 ポケモン公園の中
+                    </a>
+                  )}
+                  {pokemonPark?.viewingHours && (
+                    <a
+                      href="#viewing-hours"
+                      className="rounded-full border border-[#efd9a3] bg-[#fffaf0] px-2.5 py-1 font-pixelJp text-xs font-bold text-[#7d4536]"
+                    >
+                      ⚠ 見学時間に制限あり
+                    </a>
+                  )}
                   {titleBadges.map((title, idx) => (
                     <span
                       key={`${title.key}-${idx}`}
@@ -1618,6 +1638,8 @@ export default function ManholeDetailPage({ initial = null }: { initial?: Manhol
             </div>
           )}
 
+
+          <PokemonParkNote park={pokemonPark} />
 
           {manhole && (
             <ManholeGiftSection
