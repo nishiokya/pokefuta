@@ -1407,7 +1407,10 @@ export default function ManholeDetailPage({ initial = null }: { initial?: Manhol
 
   // Rail wrapper: hidden on mobile so PCShell doesn't render it above the gallery.
   // PCShell's own hidden lg:block wrapper makes it appear only in the sticky right column.
-  const promptCard = !photosLoading && !photoLoadError && photoState === 'none'
+  // まだ自分が投稿していない蓋に出す（写真0枚の蓋だけだったのを、ほかの人の写真がある蓋にも広げた。2026-12）。
+  // 写真の上の「＋追加」を外したので、ナビの「投稿」だと蓋を選び直すことになる。ここが蓋を選んだ状態の入口
+  const showPromptCard = !photosLoading && !photoLoadError && photoState !== 'mine';
+  const promptCard = showPromptCard
     ? <div className="hidden lg:block">{promptCardContent}</div>
     : null;
 
@@ -1701,7 +1704,7 @@ export default function ManholeDetailPage({ initial = null }: { initial?: Manhol
           })()}
 
           {/* ── PromptCard (SP only — lg:hidden) ── */}
-          {!photosLoading && !photoLoadError && photoState === 'none' && <div className="lg:hidden">{promptCardContent}</div>}
+          {showPromptCard && <div className="lg:hidden">{promptCardContent}</div>}
 
           <hr className="border-[#e9dfc7]" />
 
@@ -1756,17 +1759,18 @@ export default function ManholeDetailPage({ initial = null }: { initial?: Manhol
             `officialLinks()` が実際のURLで重複を落とす。
           */}
           {(officialDetailHref || officialPrefectureHref) && (
-            <div className="flex flex-col gap-2">
+            // 図鑑への案内より目立たせない。カードの大きさで並べると、図鑑の2本と同じ重さに見えていた（2026-12）
+            <p className="flex flex-wrap items-center gap-x-3 gap-y-1 px-1 font-pixelJp text-[11px] font-bold text-[#9b917e]">
+              <span>ポケモン公式:</span>
               {officialDetailHref && (
                 <a
                   href={officialDetailHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex min-h-[48px] items-center gap-2.5 rounded-[14px] border border-[#e9dfc7] bg-[#fffdf7] px-4 py-3 font-pixelJp text-xs font-bold text-[#6f6657] shadow-sm transition-colors hover:border-[#d7c8a7] hover:bg-[#fbf6ea] hover:text-[#bf5640]"
+                  className="inline-flex items-center gap-1 underline decoration-[#e9dfc7] underline-offset-2 hover:text-[#bf5640]"
                 >
-                  <ExternalLink className="h-4 w-4 shrink-0" strokeWidth={2.2} />
-                  <span>ポケモン公式のポケふた紹介ページ</span>
-                  <span className="ml-auto text-base" aria-hidden="true">›</span>
+                  ポケふた紹介ページ
+                  <ExternalLink className="h-3 w-3" strokeWidth={2.2} />
                 </a>
               )}
               {officialPrefectureHref && (
@@ -1774,14 +1778,13 @@ export default function ManholeDetailPage({ initial = null }: { initial?: Manhol
                   href={officialPrefectureHref}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex min-h-[48px] items-center gap-2.5 rounded-[14px] border border-[#e9dfc7] bg-[#fffdf7] px-4 py-3 font-pixelJp text-xs font-bold text-[#6f6657] shadow-sm transition-colors hover:border-[#d7c8a7] hover:bg-[#fbf6ea] hover:text-[#bf5640]"
+                  className="inline-flex items-center gap-1 underline decoration-[#e9dfc7] underline-offset-2 hover:text-[#bf5640]"
                 >
-                  <ExternalLink className="h-4 w-4 shrink-0" strokeWidth={2.2} />
-                  <span>ポケモン公式の{manhole.prefecture}のページ</span>
-                  <span className="ml-auto text-base" aria-hidden="true">›</span>
+                  {manhole.prefecture}のページ
+                  <ExternalLink className="h-3 w-3" strokeWidth={2.2} />
                 </a>
               )}
-            </div>
+            </p>
           )}
 
         </div>
