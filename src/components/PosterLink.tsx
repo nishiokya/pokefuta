@@ -19,7 +19,7 @@ export default function PosterLink({
   children: ReactNode;
 }) {
   return (
-    <Link href={href} aria-label={ariaLabel} className={`relative z-[2] ${className}`}>
+    <Link href={href} prefetch={false} aria-label={ariaLabel} className={`relative z-[2] ${className}`}>
       {children}
     </Link>
   );

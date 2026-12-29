@@ -78,6 +78,21 @@ async function tryFetch(
   }
 }
 
+let pendingHomeSnapshot: Promise<ManholeListPayload | null> | null = null;
+
+/**
+ * トップの募集欄とギフト写真は補助表示。遅い回線でも全件 API に切り替えず、
+ * 静的ファイルだけを低優先度で待つ。地図・投稿などの必須データとは分ける。
+ */
+export function fetchHomeSnapshot(fetchImpl: FetchLike = fetch) {
+  // 再マウントで重なった取得だけ共有し、完了後はブラウザのキャッシュに任せる。
+  pendingHomeSnapshot ??= tryFetch(
+    (url, init) => fetchImpl(url, { ...init, priority: 'low' }),
+    STATIC_MANHOLES_URL, 'static', 15000
+  ).finally(() => { pendingHomeSnapshot = null; });
+  return pendingHomeSnapshot;
+}
+
 /**
  * 蓋の全件（id 降順）。両方とも取れなければ null。
  */

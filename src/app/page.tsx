@@ -26,9 +26,8 @@ import AiPhotoTags from '@/components/AiPhotoTags';
 import AiTagNote from '@/components/AiTagNote';
 import { photoAiTags, photoObjectPosition } from '@/lib/photo-ai-tags';
 import RecentComments from '@/components/comments/RecentComments';
-import { fetchAllManholes, pickManholesWithoutPhotos } from '@/lib/manhole-list-client';
-import { fetchCoverPhotos } from '@/lib/manhole-cover-photos-client';
-import type { CoverPhoto } from '@/lib/manhole-cover-photos';
+import { fetchHomeSnapshot, pickManholesWithoutPhotos } from '@/lib/manhole-list-client';
+import { coverPhotosFromSnapshot, type CoverPhoto } from '@/lib/manhole-cover-photos';
 import { createBrowserClient } from '@/lib/supabase/client';
 import { formatDateJa, formatDateJaJst } from '@/lib/date';
 import { useAnalytics } from '@/lib/hooks/useAnalytics';
@@ -173,16 +172,11 @@ export default function HomePage() {
       .then((response) => response.ok ? response.json() : null)
       .then((data) => {
         if (!Array.isArray(data?.manholes)) return;
-        const manholes = data.manholes as GiftManhole[];
-        setGiftManholes(manholes);
-        if (manholes.length === 0) return;
-        fetchCoverPhotos(manholes.map((manhole) => manhole.id))
-          .then(({ photos }) => setGiftCoverPhotos(photos))
-          .catch(() => {});
+        setGiftManholes(data.manholes as GiftManhole[]);
       })
       .catch(() => {});
     loadSiteStats();
-    loadRareManholes();
+    loadHomeSnapshot();
     loadCompletion();
     loadDesignFeature();
     pickRotatingFeatureCard();
@@ -301,11 +295,13 @@ export default function HomePage() {
     }
   };
 
-  const loadRareManholes = async () => {
+  const loadHomeSnapshot = async () => {
     try {
-      const data = await fetchAllManholes();
+      const data = await fetchHomeSnapshot();
       if (data) {
+        // 同じ一覧から募集対象と代表写真を取る。失敗時はギフト API の写真かアイコンを使う。
         setRareManholes(pickManholesWithoutPhotos(data.manholes, 12));
+        setGiftCoverPhotos(coverPhotosFromSnapshot(data.manholes) ?? {});
       }
     } catch {
       // ignore
@@ -421,7 +417,7 @@ export default function HomePage() {
           {/* スマホでも月間新規訪問と月間いいねを横に並べる。補助リンクは次の行へ。 */}
           <div className="relative mt-3 grid grid-cols-2 gap-2 sm:mt-4 sm:gap-3">
             <Link
-              href="/ranking"
+              href="/ranking" prefetch={false}
               className="group flex min-w-0 flex-col items-center justify-center gap-1 rounded-lg border-2 border-[#B98A2E]/50 bg-gradient-to-br from-[#FFFDF5] via-[#FFF3CC] to-[#FFE6A3] px-1 py-2 text-center shadow-sm hover:shadow-md sm:py-3"
             >
               <span className="whitespace-nowrap text-[clamp(10px,3.3vw,16px)] font-extrabold text-[#4A4A4A]">🏆 月間ランキング</span>
@@ -506,7 +502,7 @@ export default function HomePage() {
                 return (
                   <li key={visit?.id ?? `hero-slot-${index}`} className="h-[104px] w-[104px] overflow-hidden rounded-[8px] bg-[#EFE4CC] shadow-sm ring-1 ring-[#7B63A8]/10">
                     {visit && photo?.thumbnail_url && manholeId && (
-                      <Link href={manholePhotoHref(manholeId, photo.id)} title={label} className="group block h-full w-full">
+                      <Link prefetch={false} href={manholePhotoHref(manholeId, photo.id)} title={label} className="group block h-full w-full">
                         <img
                           src={photo.thumbnail_url}
                           alt={label}
@@ -538,7 +534,7 @@ export default function HomePage() {
               {activeGiftManholes.map((manhole) => (
                 <li key={manhole.id}>
                   <Link
-                    href={`/manhole/${manhole.id}#gift-heading`}
+                    href={`/manhole/${manhole.id}#gift-heading`} prefetch={false}
                     className="group flex h-full items-center gap-2 rounded-lg border border-[#e9dfc7] bg-[#fffdf7] p-2.5 text-[#4F3828] shadow-sm transition hover:border-[#B5483C]/45 sm:gap-3"
                   >
                     {giftCoverPhotos[String(manhole.id)] || manhole.photo_id ? (
@@ -617,7 +613,7 @@ export default function HomePage() {
                       return (
                         <Link
                           key={`collapsed-${item.public_user_id}`}
-                          href={`/users/${encodeURIComponent(item.public_user_id)}`}
+                          href={`/users/${encodeURIComponent(item.public_user_id)}`} prefetch={false}
                           className="group relative aspect-square overflow-hidden rounded-[8px] bg-[#2E2346] shadow-sm ring-1 ring-[#7B63A8]/15 transition hover:-translate-y-0.5 hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-[#FFB347]"
                           aria-label={[summary, collapsedTier ? REGULAR_BADGE_LABEL[collapsedTier] : null, item.busiestDay >= 3 ? `1日で${item.busiestDay}枚ハシゴ` : null, '投稿をすべて見る'].filter(Boolean).join('、')}
                         >
@@ -708,7 +704,7 @@ export default function HomePage() {
                           <div className="absolute left-2 right-16 top-2 flex flex-wrap gap-1">
                             {hasGift && (
                               <Link
-                                href={`/manhole/${manholeId}#gift-heading`}
+                                href={`/manhole/${manholeId}#gift-heading`} prefetch={false}
                                 aria-label={`${locationLabel || 'ポケふた'}のギフト配布を見る`}
                                 className="relative z-[2] inline-flex items-center gap-1 rounded-full bg-[#fffdf7] px-2 py-1 text-xs font-bold leading-none text-[#723928] shadow-sm"
                               >
@@ -821,7 +817,7 @@ export default function HomePage() {
                       >
                         {cardContent}
                         <Link
-                          href={to}
+                          href={to} prefetch={false}
                           className="absolute inset-0 z-[1] focus:outline-none"
                           aria-label={commonAriaLabel}
                         />
