@@ -134,3 +134,16 @@ test('詳細の見出しは正本の名前＋「のポケふた」。<title> 用
     '東大阪市 花園中央公園（松原南1）のポケふた'
   );
 });
+
+test('1文字の自治体名は title から接尾辞つきに戻す（「沖縄県東」にしない）', () => {
+  const higashi = { prefecture: '沖縄県', city: '東', municipality: '東', title: '沖縄県/東村' };
+  assert.equal(manholeLocationLabel(higashi), '沖縄県東村');
+  assert.equal(manholePlaceLabel(higashi), '沖縄県東村のポケふた');
+  // title が無い・合わないときは今まで通り
+  assert.equal(manholeLocationLabel({ prefecture: '沖縄県', city: '東' }), '沖縄県東');
+  // 2文字以上は接尾辞を付けない
+  assert.equal(
+    manholeLocationLabel({ prefecture: '沖縄県', city: '北大東', title: '沖縄県/北大東村' }),
+    '沖縄県北大東'
+  );
+});

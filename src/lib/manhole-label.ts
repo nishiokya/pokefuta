@@ -44,9 +44,18 @@ export function pokemonMetaLabel(pokemons?: string[] | null): string {
   return `${list.slice(0, 3).join('・')} ほか`;
 }
 
-/** 「宮城県大河原」。city を優先し、無ければ municipality。 */
+/**
+ * 「宮城県大河原」。city を優先し、無ければ municipality。
+ * city は接尾辞が落ちた形で、1文字（東村・森町・綾町・関市）だと「沖縄県東」のように意味が
+ * 通らないので、そのときだけ title（「沖縄県/東村」）から接尾辞つきの名前に戻す
+ * （図鑑の称号も同じ規則。pokefuta-tracker の manhole_titles.py）。
+ */
 export function manholeLocationLabel(manhole: ManholeLabelSource): string {
-  const muni = manhole.city || manhole.municipality || '';
+  let muni = manhole.city || manhole.municipality || '';
+  if (muni.length === 1 && manhole.title) {
+    const m = manhole.title.match(new RegExp(`/(${escapeRegExp(muni)}[市区町村])`));
+    if (m) muni = m[1];
+  }
   return `${manhole.prefecture ?? ''}${muni}`;
 }
 
