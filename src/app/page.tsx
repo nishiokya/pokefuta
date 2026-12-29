@@ -26,6 +26,7 @@ import AiPhotoTags from '@/components/AiPhotoTags';
 import AiTagNote from '@/components/AiTagNote';
 import { photoAiTags, photoObjectPosition } from '@/lib/photo-ai-tags';
 import RecentComments from '@/components/comments/RecentComments';
+import { loadHomePublicPosts } from '@/lib/home-feed';
 import { fetchHomeSnapshot, pickManholesWithoutPhotos } from '@/lib/manhole-list-client';
 import { coverPhotosFromSnapshot, type CoverPhoto } from '@/lib/manhole-cover-photos';
 import { createBrowserClient } from '@/lib/supabase/client';
@@ -62,7 +63,6 @@ type FeedVisit = {
   manhole?: Pick<Manhole, 'id' | 'prefecture' | 'municipality' | 'building' | 'title' | 'pokemons'> | null;
   shot_at: string;
   created_at: string;
-  shot_location?: string | null;
   public_user_id?: string | null;
   photos: Array<{
     id: string;
@@ -71,7 +71,6 @@ type FeedVisit = {
     ai_tags?: unknown;
   }>;
   likes_count: number;
-  comments_count: number;
   manhole_comments_count?: number;
   latest_manhole_comment?: LatestManholeComment | null;
   manhole_gift_available_until?: string | null;
@@ -112,6 +111,7 @@ export default function HomePage() {
   const [feedSettled, setFeedSettled] = useState(false);
   const [feed, setFeed] = useState<FeedVisit[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
+  const [homeNames, setHomeNames] = useState(new Map<number, string>());
   const [totalPosts, setTotalPosts] = useState<number | null>(null);
   const [giftManholes, setGiftManholes] = useState<GiftManhole[]>([]);
   // ギフト一覧のサムネは蓋の代表写真（詳細ページ・近くの蓋と同じ選び方）。
@@ -135,7 +135,7 @@ export default function HomePage() {
   const [newWanted, setNewWanted] = useState(EMPTY_NEW_POKEFUTA_WANTED);
   // ヒーローの「月間ランキング」カードに出す上位3人。null は取得中・取れなかった（席だけ出す）
   const [monthlyTop, setMonthlyTop] = useState<MonthlyTopResponse | null>(null);
-  // 特集（デザインふた）の入口に出す新着の写真。枚数は designManholes（サイト統計）を使う
+  // 特集（デザインふた）の入口に出す新着の写真。公開枚数も一覧と一緒に取得する
   const [designFeature, setDesignFeature] = useState<Array<{ id: string; title: string | null; photo_url: string }> | null>(null);
   // 図鑑の雪景色・ぬいぐるみ特集へのカード（1回ごとに交互）。写真も枚数も出さないリンクだけ。
   // 以前は写真館の API で DB から最大300枚を読んでいたが、RLS が写真の全行で走って時間切れが続いた（2026-11-28）
@@ -175,7 +175,7 @@ export default function HomePage() {
         setGiftManholes(data.manholes as GiftManhole[]);
       })
       .catch(() => {});
-    loadSiteStats();
+    void loadHomePublicPosts().then(setTotalPosts);
     loadHomeSnapshot();
     loadCompletion();
     loadDesignFeature();
@@ -203,7 +203,7 @@ export default function HomePage() {
   // 1回だけの失敗で空にしない。CDN のキャッシュが切れた直後の1回は DB が温まっておらず
   // statement timeout で 500 になることがあり、もう一度叩けばたいてい返る（2026-11-24）
   const fetchFeedPage = async (offset: number) => {
-    const url = `/api/visits?with_photos=true&with_location=true&limit=${feedPerPage + 1}&offset=${offset}&order_by=created_at&with_latest_comment=true&with_gift_availability=true`;
+    const url = `/api/visits?view=home&with_photos=true&with_location=true&limit=${feedPerPage + 1}&offset=${offset}&order_by=created_at&with_latest_comment=true&with_gift_availability=true`;
     let lastError: unknown = null;
     for (let attempt = 0; attempt < 2; attempt++) {
       if (attempt > 0) await new Promise((resolve) => setTimeout(resolve, 800));
@@ -243,21 +243,6 @@ export default function HomePage() {
     }
   };
 
-  const loadSiteStats = async () => {
-    try {
-      const response = await fetch('/api/site-stats?view=home', { credentials: 'omit' });
-      if (!response.ok) return;
-      const data = await response.json();
-      if (!data?.success) return;
-      // 写真館で見えるのは公開訪問の写真だけ。全写真数 posts を出すと、
-      // 非公開にした写真まで「集まっています」に含まれて表示と食い違う。
-      setTotalPosts(typeof data.public_posts === 'number' ? data.public_posts : null);
-      setDesignManholes(typeof data.design_manholes === 'number' ? data.design_manholes : null);
-    } catch {
-      // ignore
-    }
-  };
-
   // 雪景色とぬいぐるみは1回ごとに交互にどちらか1枚だけ出す（前回の分は localStorage に覚える）
   const pickRotatingFeatureCard = () => {
     let storage: Storage | null = null;
@@ -271,11 +256,12 @@ export default function HomePage() {
 
   const loadDesignFeature = async () => {
     try {
-      const response = await fetch('/api/design-manholes?limit=3');
+      const response = await fetch('/api/design-manholes?limit=3&with_total=true', { credentials: 'omit' });
       if (!response.ok) return;
       const data = await response.json();
       if (!data?.success || !Array.isArray(data.design_manholes)) return;
       setDesignFeature(data.design_manholes);
+      setDesignManholes(typeof data.total === 'number' ? data.total : null);
     } catch {
       // ignore
     } finally {
@@ -300,6 +286,7 @@ export default function HomePage() {
       const data = await fetchHomeSnapshot();
       if (data) {
         // 同じ一覧から募集対象と代表写真を取る。失敗時はギフト API の写真かアイコンを使う。
+        setHomeNames(new Map(data.manholes.map(m => [m.id, m.name])));
         setRareManholes(pickManholesWithoutPhotos(data.manholes, 12));
         setGiftCoverPhotos(coverPhotosFromSnapshot(data.manholes) ?? {});
       }
@@ -313,6 +300,11 @@ export default function HomePage() {
   // 全部の蓋に写真が届いたら、ページ下（写真がまだないポケふたの場所）にお礼を出す。新しい蓋が設置されれば incomplete に戻り、ヒーローに募集カードが出る
   const activeGiftManholes = giftManholes.filter((manhole) => isGiftActive(manhole.available_until));
   const allCollected = completion != null && completion.completeCount > 0 && completion.incompleteCount === 0;
+
+  // 図鑑が届く前や取得失敗時は DB の title を使う。
+  const feedLocation = (visit: FeedVisit) => visit.manhole
+    ? manholeDisplayName({ ...visit.manhole, name: homeNames.get(visit.manhole.id) })
+    : '';
 
   const sortedFeed = [...feed].sort(
     (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
@@ -385,7 +377,7 @@ export default function HomePage() {
                   日本全国からポケふたの写真が <span className="whitespace-nowrap"><b>{formatPostCount(totalPosts)}</b> 枚{totalPosts >= 10000 ? '以上' : ''}</span>集まっています！旅の思い出の投稿をお願いします。
                 </>
               ) : (
-                <>全国のポケふたを旅して写真を記録しよう。まだ写真がない場所がたくさんあります。</>
+                <>全国のポケふたを旅して写真を記録しよう。旅の思い出の投稿をお願いします。</>
               )}
             </p>
 
@@ -498,7 +490,7 @@ export default function HomePage() {
                 const visit = heroPhotos?.[index];
                 const photo = visit?.photos?.[0];
                 const manholeId = visit?.manhole?.id ?? visit?.manhole_id;
-                const label = visit?.manhole ? manholeDisplayName(visit.manhole) : visit?.shot_location || '';
+                const label = visit ? feedLocation(visit) : '';
                 return (
                   <li key={visit?.id ?? `hero-slot-${index}`} className="h-[104px] w-[104px] overflow-hidden rounded-[8px] bg-[#EFE4CC] shadow-sm ring-1 ring-[#7B63A8]/10">
                     {visit && photo?.thumbnail_url && manholeId && (
@@ -647,12 +639,12 @@ export default function HomePage() {
                     const visit = item.visit;
                     const chips = feedCardTags(visit, sameDayCounts.get(visit.id));
                     const photo = visit.photos?.[0];
-                    const locationLabel = visit.manhole ? manholeDisplayName(visit.manhole) : visit.shot_location || '';
+                    const locationLabel = feedLocation(visit);
                     const manholeId = visit.manhole?.id ?? visit.manhole_id;
                     const hasGift = Boolean(manholeId) && isGiftActive(visit.manhole_gift_available_until);
                     const canNavigate = Boolean(manholeId);
                     const to = manholeId ? manholePhotoHref(manholeId, photo?.id) : '';
-                    const commentCount = visit.manhole_comments_count ?? visit.comments_count;
+                    const commentCount = visit.manhole_comments_count ?? 0;
                     const latestComment = commentCount > 0 ? visit.latest_manhole_comment ?? null : null;
 
                     const posterLabel = visit.display_name ? `投稿者 ${visit.display_name}` : null;

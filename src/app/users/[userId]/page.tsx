@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import NearViewportImg from '@/components/NearViewportImg';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import {
@@ -481,12 +482,11 @@ function VisitCard({ visit }: { visit: PublicVisit }) {
     <div className="group relative flex h-full flex-col overflow-hidden rounded-[8px] border border-[#8C6A4A]/20 bg-[#FFF7E5] shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
       <div className="relative aspect-square overflow-hidden bg-[#E9DEC9] sm:aspect-[4/3]">
         {photoUrl ? (
-          <img
+          <NearViewportImg
             src={photoUrl}
             alt=""
             className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
             style={{ objectPosition: photoObjectPosition(visit.aiTags) }}
-            loading="lazy"
           />
         ) : (
           <div className="flex h-full w-full items-center justify-center text-[#8C6A4A]">
@@ -527,7 +527,7 @@ function VisitCard({ visit }: { visit: PublicVisit }) {
   }
 
   return (
-    <Link href={`/manhole/${visit.manholeId}`} className="block h-full">
+    <Link prefetch={false} href={`/manhole/${visit.manholeId}`} className="block h-full">
       {card}
     </Link>
   );

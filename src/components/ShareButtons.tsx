@@ -17,6 +17,7 @@ interface ShareButtonsProps {
   className?: string;
   // 小さな丸いアイコンだけで横に並べる（ページの主役が別にあり、共有は脇に置きたいとき）
   compact?: boolean;
+  onShareStart?: () => void;
 }
 
 function showCopyToast(success: boolean) {
@@ -36,6 +37,7 @@ export default function ShareButtons({
   campaign,
   className,
   compact = false,
+  onShareStart,
 }: ShareButtonsProps) {
   const { trackShareClick, trackShareX, trackShareLine, trackCopyLink } = useAnalytics();
 
@@ -45,16 +47,19 @@ export default function ShareButtons({
   });
 
   const handleShareX = () => {
+    onShareStart?.();
     trackShareX(paramsFor('x'));
     window.open(buildXShareUrl(shareText, urlFor('x'), hashtags), '_blank', 'noopener,noreferrer');
   };
 
   const handleShareLine = () => {
+    onShareStart?.();
     trackShareLine(paramsFor('line'));
     window.open(buildLineShareUrl(urlFor('line')), '_blank', 'noopener,noreferrer');
   };
 
   const handleShare = async () => {
+    onShareStart?.();
     const channel = typeof navigator.share === 'function' ? 'native' : 'copy';
     trackShareClick(paramsFor(channel));
     try {

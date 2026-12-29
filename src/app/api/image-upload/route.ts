@@ -383,6 +383,7 @@ export async function POST(request: NextRequest) {
     // 失敗しても読み側がオリジナルへフォールバックするため、アップロード自体は成功させる。
     // JPEG / PNG / WebP 以外（中身で判定）は sharp に渡さない（src/lib/image-sniff.ts）。投稿は受ける
     const smallKey = deriveSmallKey(storageKey);
+    let uploadedThumbnail: string | null = null;
     if (smallKey && !sniffImageFormat(arrayBuffer)) {
       console.warn(`Thumbnail skipped for ${storageKey}: not JPEG/PNG/WebP by content (declared ${file.type})`);
     } else if (smallKey) {
@@ -396,6 +397,7 @@ export async function POST(request: NextRequest) {
           contentType: 'image/webp',
           cacheControl: 'public, max-age=31536000, immutable',
         });
+        uploadedThumbnail = smallKey;
       } catch (thumbError) {
         console.error(`Thumbnail generation failed for ${storageKey}:`, thumbError);
       }
@@ -480,6 +482,7 @@ export async function POST(request: NextRequest) {
       };
 
       // Add optional fields if they exist in schema
+      if (uploadedThumbnail) photoInsert.thumbnail_320 = uploadedThumbnail;
       if (fileSize) photoInsert.file_size = fileSize;
       if (file.type) photoInsert.content_type = file.type;
       if (file.name) photoInsert.original_name = file.name;

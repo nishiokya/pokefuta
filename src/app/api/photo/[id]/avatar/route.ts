@@ -1,3 +1,4 @@
+import { hasThumbnail } from '@/lib/thumbnail-presence';
 import { NextRequest, NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import sharp from 'sharp';
@@ -36,6 +37,7 @@ export async function GET(_request: NextRequest, { params }: { params: { id: str
       .select(`
         id,
         storage_key,
+        thumbnail_320,
         ai_tags,
         visit:visit_id!inner (
           user_id,
@@ -60,6 +62,7 @@ export async function GET(_request: NextRequest, { params }: { params: { id: str
     // 生成済みの型（src/types/database.ts）に ai_tags 列がまだ無いので、使う列だけの形に直す
     const row = photo as unknown as {
       storage_key: string;
+      thumbnail_320: string | null;
       ai_tags: unknown;
       visit: { user_id: string; is_public: boolean | null } | { user_id: string; is_public: boolean | null }[] | null;
     };
@@ -68,7 +71,7 @@ export async function GET(_request: NextRequest, { params }: { params: { id: str
     if (!isPublic && !(viewerUserId && visit?.user_id === viewerUserId)) return notFound();
 
     const smallKey = deriveSmallKey(row.storage_key);
-    if (!smallKey || !(await storage.exists?.(smallKey))) return notFound();
+    if (!smallKey || !(await hasThumbnail(smallKey, row.thumbnail_320, k => storage.exists?.(k) ?? Promise.resolve(false)))) return notFound();
 
     const signed = await storage.getSignedUrl(smallKey, 60);
     const res = await fetch(signed.url, { cache: 'no-store' });

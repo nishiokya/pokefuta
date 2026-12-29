@@ -3,6 +3,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
+import NearViewportImg from '@/components/NearViewportImg';
 import Link from 'next/link';
 import {
   MapPin, ArrowLeft, Navigation, UserRound,
@@ -1035,12 +1036,11 @@ export default function ManholeDetailPage({ initial = null }: { initial?: Manhol
                   }
                   className="block h-full w-full p-0"
                 >
-                  <img
+                  <NearViewportImg
                     src={`/api/photo/${photo.id}?size=small`}
                     alt=""
                     className="h-full w-full object-cover"
                     style={{ objectPosition: photoObjectPosition(photo.ai_tags) }}
-                    loading="lazy"
                   />
                 </button>
                 {/*

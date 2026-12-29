@@ -24,18 +24,14 @@ type Profile = {
   publicUserId: string | null;
 };
 
-// 公開スタンプ帳の OGP 画像を先に温める（ベストエフォート）。
-// 画像の生成は CDN が冷えていると 9〜12 秒かかり、X のクローラーは待ちきれずカードを出さない。
-// OGP 画像の URL は訪問が増えるたびに変わるので、投稿した直後の共有はいつも冷えている。
-// そこで持ち主本人がスタンプ帳を開いたとき、公開ページから現在の og:image を読んで一度取りに行き、
-// 共有される前に CDN へ載せておく。失敗は黙って捨てる（共有そのものには影響しない）。
-// 温め済みの画像URL。訪問を足すと ?v= が変わるので、ユーザー単位ではなく URL 単位で覚える
+// 共有操作を始めたときだけ、現在の公開版の OGP を準備する。
+// スタンプ帳を開くだけでは公開ページや画像を取りに行かない。
 const warmedOgpImageUrls = new Set<string>();
 
-async function warmPublicOgpImage(userId: string, signal: AbortSignal): Promise<void> {
+async function warmPublicOgpImage(userId: string): Promise<void> {
   let imageUrl: string | null = null;
   try {
-    const pageRes = await fetch(`/users/${encodeURIComponent(userId)}`, { credentials: 'omit', signal });
+    const pageRes = await fetch(`/users/${encodeURIComponent(userId)}`, { credentials: 'omit' });
     if (!pageRes.ok) return;
     const html = await pageRes.text();
     const tag = html.match(/<meta[^>]+property=["']og:image["'][^>]*>/i)?.[0];
@@ -43,11 +39,11 @@ async function warmPublicOgpImage(userId: string, signal: AbortSignal): Promise<
     if (!content) return;
     const url = new URL(content.replace(/&amp;/g, '&'), window.location.origin);
     // 同一オリジンの OGP 画像だけを取りに行く
-    if (url.origin !== window.location.origin && url.pathname !== `/users/${encodeURIComponent(userId)}/opengraph-image`) return;
+    if (url.origin !== new URL(SITE_URL).origin || url.pathname !== `/users/${encodeURIComponent(userId)}/opengraph-image`) return;
     imageUrl = `${window.location.origin}${url.pathname}${url.search}`;
     if (warmedOgpImageUrls.has(imageUrl)) return;
     warmedOgpImageUrls.add(imageUrl);
-    const imgRes = await fetch(imageUrl, { credentials: 'omit', signal });
+    const imgRes = await fetch(imageUrl, { credentials: 'omit' });
     await imgRes.arrayBuffer();
     if (!imgRes.ok) warmedOgpImageUrls.delete(imageUrl);
   } catch {
@@ -100,23 +96,6 @@ export default function ProfileCard({
         // 数字が取れなければ共有ボタンを出さない（ずれた数字で共有させない）
       });
     return () => { cancelled = true; };
-  }, [showShare, publicUserId]);
-
-  // 共有される前に OGP 画像を温める（理由は warmPublicOgpImage のコメント）
-  useEffect(() => {
-    if (!showShare || !publicUserId) return;
-    const controller = new AbortController();
-    const run = () => { void warmPublicOgpImage(publicUserId, controller.signal); };
-    const w = window as Window & {
-      requestIdleCallback?: (cb: () => void) => number;
-      cancelIdleCallback?: (id: number) => void;
-    };
-    if (w.requestIdleCallback) {
-      const id = w.requestIdleCallback(run);
-      return () => { controller.abort(); w.cancelIdleCallback?.(id); };
-    }
-    const timer = window.setTimeout(run, 1500);
-    return () => { controller.abort(); window.clearTimeout(timer); };
   }, [showShare, publicUserId]);
 
   if (!profile) return null;
@@ -177,6 +156,7 @@ export default function ProfileCard({
           )}
           {profile.publicUserId && (
             <Link
+              prefetch={false}
               href={`/users/${encodeURIComponent(profile.publicUserId)}`}
               className="inline-flex items-center gap-1.5 rounded-full border border-[#bf5640]/30 bg-[#fdf1ec] px-3 py-1 font-pixelJp text-[11px] font-bold text-[#bf5640]"
             >
@@ -187,6 +167,7 @@ export default function ProfileCard({
           {profile.publicUserId && showShare && shareStats && (
             <ShareButtons campaign="stamp_book"
               compact
+              onShareStart={() => { if (publicUserId) void warmPublicOgpImage(publicUserId); }}
               className="ml-auto"
               label="自慢する"
               shareText={userVisitsShareText(profile.displayName, shareStats.totalVisits, shareStats.prefectureCount)}

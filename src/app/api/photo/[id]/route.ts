@@ -1,3 +1,4 @@
+import { hasThumbnail } from '@/lib/thumbnail-presence';
 import { NextRequest, NextResponse } from 'next/server';
 import { createRouteHandlerClient } from '@/lib/supabase/route-handler';
 import { cookies } from 'next/headers';
@@ -99,6 +100,7 @@ export async function GET(
       .select(`
         id,
         storage_key,
+        thumbnail_320,
         content_type,
         visit:visit_id!inner (
           user_id,
@@ -156,7 +158,7 @@ export async function GET(
       const smallKey = deriveSmallKey(photo.storage_key);
       // Small variant may not exist for photos uploaded before the thumbnail
       // pipeline (or if generation failed) — fall back to the original.
-      if (smallKey && (await storage.exists?.(smallKey))) {
+      if (smallKey && (await hasThumbnail(smallKey, photo.thumbnail_320, k => storage.exists?.(k) ?? Promise.resolve(false)))) {
         storageKey = smallKey;
       } else if (strictSmall) {
         return NextResponse.json({
