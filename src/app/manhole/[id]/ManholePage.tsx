@@ -1170,23 +1170,8 @@ export default function ManholeDetailPage({ initial = null }: { initial?: Manhol
                 );
   };
 
-  // Every photo on this manhole, always visible — no "+N" gate, nobody's shot stays hidden.
-  // 上の枠（heroPhotos）に全部出ている枚数なら重ねて出さない。
-  const allPhotosGrid =
-    allDisplayPhotos.length > heroPhotos.length ||
-    (!representativePhoto && allDisplayPhotos.length > 0) ? (
-    <div className="rounded-[14px] border border-[#e9dfc7] bg-[#fffdf7] p-3">
-      <div className="mb-2 flex items-center justify-between gap-2">
-        <span className="font-pixelJp text-xs font-bold text-[#2c2a26]">
-          すべての写真
-          <span className="ml-1.5 font-normal text-[10.5px] text-[#9b917e]">新しい順</span>
-        </span>
-        <span className="font-['Outfit'] text-xs font-bold text-[#8b816f]">{allDisplayPhotos.length}枚</span>
-      </div>
-      {/* 列数はスマホ 2・sm 4・lg 5。写真の上にアイコン・名前・称号・日付・タグ・いいねを
-          重ねているので、スマホの3列では名前がほぼ切れて誰の1枚か読めなかった。 */}
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-5">
-        {newestFirstPhotos.map(({ photo, index }) => {
+  // 「すべての写真」の1マス
+  const renderGridTile = ({ photo, index }: { photo: Photo; index: number }) => {
           const userLabel = getPhotoUserLabel(photo);
           // 日付は並べ替えと同じ判定から取る。shot_at が無い写真は created_at で
           // 並んでいるので、表示だけ shot_at を見ると日付欄が空になり、
@@ -1315,8 +1300,42 @@ export default function ManholeDetailPage({ initial = null }: { initial?: Manhol
               {ownVisitId && photo.id !== heroOwnPhotoId && renderOwnPhotoControls(photo, ownVisitId)}
             </div>
           );
-        })}
+  };
+
+  // Every photo on this manhole, always visible — no "+N" gate, nobody's shot stays hidden.
+  // 上の枠（heroPhotos）に全部出ている枚数なら重ねて出さない。
+  const allPhotosGrid =
+    allDisplayPhotos.length > heroPhotos.length ||
+    (!representativePhoto && allDisplayPhotos.length > 0) ? (
+    <div className="rounded-[14px] border border-[#e9dfc7] bg-[#fffdf7] p-3">
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <span className="font-pixelJp text-xs font-bold text-[#2c2a26]">
+          すべての写真
+          <span className="ml-1.5 font-normal text-[10.5px] text-[#9b917e]">新しい順</span>
+        </span>
+        <span className="font-['Outfit'] text-xs font-bold text-[#8b816f]">{allDisplayPhotos.length}枚</span>
       </div>
+      {/*
+        蓋の写真と周辺の風景を分けて並べる（2026-12）。混ぜると、蓋を見に来た人が風景の間から
+        蓋の写真を探すことになっていた。列数はスマホ 2・sm 4・lg 5。写真の上にアイコン・名前・
+        称号・日付・タグ・いいねを重ねているので、スマホの3列では名前がほぼ切れて誰の1枚か読めなかった。
+      */}
+      {([
+        ['蓋の写真', newestFirstPhotos.filter(({ photo }) => !photo.is_landscape)],
+        ['周辺の風景', newestFirstPhotos.filter(({ photo }) => photo.is_landscape)],
+      ] as const)
+        .filter(([, group]) => group.length > 0)
+        .map(([label, group], groupIndex) => (
+          <div key={label} className={groupIndex > 0 ? 'mt-3' : ''}>
+            <p className="mb-1.5 font-pixelJp text-[11px] font-bold text-[#6f6657]">
+              {label}
+              <span className="ml-1 font-['Outfit'] text-[#9b917e]">{group.length}</span>
+            </p>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-5">
+              {group.map((item) => renderGridTile(item))}
+            </div>
+          </div>
+        ))}
       <AiTagNote className="mt-2" show={allDisplayPhotos.some((p) => photoAiTags(p).length > 0)} />
     </div>
   ) : null;
@@ -1408,6 +1427,19 @@ export default function ManholeDetailPage({ initial = null }: { initial?: Manhol
                 </span>
               )}
             </h1>
+            {/*
+              以前は写真の上に「写真N枚」「＋追加」の行があった。枚数は「すべての写真」の見出しに、
+              投稿はナビの「投稿」にあるので外し、ギフトの印だけ見出しの下に残した（2026-12）。
+            */}
+            {giftAvailableManholeId === manhole.id && (
+              <a
+                href="#gift-heading"
+                className="mt-1.5 inline-flex items-center gap-1 rounded-full border border-[#e9dfc7] bg-[#fffdf7] px-2.5 py-1 font-pixelJp text-[11px] font-bold text-[#723928]"
+              >
+                <Gift aria-hidden="true" className="h-3 w-3" />
+                ギフト配布中
+              </a>
+            )}
           </div>
 
           {/* ── Gallery ── */}
@@ -1451,31 +1483,6 @@ export default function ManholeDetailPage({ initial = null }: { initial?: Manhol
             </div>
           ) : (
             <div className="flex flex-col gap-2">
-              {/*
-                枚数・「写真を追加」・ギフトは写真の上の行に出す。以前は写真の左上に重ねていて、
-                蓋の絵柄に被っていた。
-              */}
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="inline-flex items-center gap-1 rounded-full border border-[#e9dfc7] bg-white px-2.5 py-1 font-pixelJp text-[11px] font-bold text-[#6f6657]">
-                  <ImageIcon className="h-3 w-3" strokeWidth={2.2} />写真 {allDisplayPhotos.length}枚
-                </span>
-                <button
-                  type="button"
-                  onClick={() => router.push(isLoggedIn ? `/upload?manhole_id=${params.id}` : `/login?redirect=${encodeURIComponent(`/upload?manhole_id=${params.id}`)}`)}
-                  className="inline-flex items-center gap-0.5 rounded-full bg-[#bf5640] px-2.5 py-1 font-pixelJp text-[11px] font-bold text-white transition-colors hover:bg-[#a8483a]"
-                >
-                  <Plus className="h-3 w-3" strokeWidth={2.6} />追加
-                </button>
-                {giftAvailableManholeId === manhole.id && (
-                  <a
-                    href="#gift-heading"
-                    className="inline-flex items-center gap-1 rounded-full border border-[#e9dfc7] bg-[#fffdf7] px-2.5 py-1 font-pixelJp text-[11px] font-bold text-[#723928]"
-                  >
-                    <Gift aria-hidden="true" className="h-3 w-3" />
-                    ギフト配布中
-                  </a>
-                )}
-              </div>
               {heroPhotos.map((photo) => renderHeroPhoto(photo, photo.id === ownHeroPhoto?.id))}
             </div>
           )}
