@@ -144,7 +144,7 @@ export default function MonthlyRanking() {
         </p>
       )}
       <p className="text-xs leading-relaxed text-[#6A4D36]">
-        写真から撮影日時が取れなかった記録（撮影日時が投稿した時刻とほぼ同じもの）は、ランキングに含まれません。
+        写真から撮影日時が取れなかった記録は、ランキングに含まれません。撮ってすぐ投稿した写真は、撮影日時があれば含まれます。
         累計枚数と称号には含みます。先月の順位も投稿や公開設定の変更で変わります。掲載を希望されない方は
         <Link href="/about#contact" className="underline">お問い合わせ</Link>へ。
       </p>
