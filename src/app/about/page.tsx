@@ -270,6 +270,17 @@ export default function AboutPage() {
                 DEV Community（英語）
               </a>
             </dd>
+            <dt className="font-extrabold text-[#4F3828]">地図</dt>
+            <dd>
+              <a
+                href="https://www.google.com/maps/d/viewer?mid=1YBy3d_d8H9GG66DQXv5aKLLDM6Ni76E"
+                target="_blank"
+                rel="noopener"
+                className="font-bold text-[#7B63A8] underline underline-offset-2"
+              >
+                全国のポケふたの Google マイマップ版
+              </a>
+            </dd>
           </dl>
           <p className="mt-3 text-xs font-medium leading-relaxed text-[#6A4D36]">
             本サービスは株式会社ポケモン、任天堂株式会社、各自治体その他の権利者とは関係ありません。ポケットモンスター・ポケモン・Pokémonは各権利者に帰属します。
