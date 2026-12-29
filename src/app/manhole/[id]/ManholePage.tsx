@@ -977,8 +977,10 @@ export default function ManholeDetailPage({ initial = null }: { initial?: Manhol
     const index = allDisplayPhotos.findIndex((p) => p.id === photo.id);
     const ownVisitId = isOwn ? photo.visit?.id ?? null : null;
     const caption = getPhotoCaption(photo);
+    // PC は 4:3 のまま幅 560px（高さ 420px、前の3枚並びの代表と同じ高さ）に抑える。
+    // 全幅の 4:3 は画面より大きく、高さだけ抑えると横長に切り抜かれて絵柄が欠ける
     const card = (
-      <div className="relative">
+      <div className="relative lg:max-w-[560px]">
         <button
           type="button"
           onClick={() => openPhotoAt(Math.max(0, index))}
@@ -1041,7 +1043,7 @@ export default function ManholeDetailPage({ initial = null }: { initial?: Manhol
     const askTip = ownVisitForTip?.visitId === ownVisitId && editingCommentVisitId === null;
     const ownComment = normalizeVisitComment(photo.visit?.comment);
     return (
-      <div key={photo.id} className="overflow-hidden rounded-[18px] border border-[#e9dfc7] bg-[#fbf6ea]">
+      <div key={photo.id} className="overflow-hidden rounded-[18px] border border-[#e9dfc7] bg-[#fbf6ea] lg:max-w-[560px]">
         {card}
         {askTip ? (
           <div className="p-3">
