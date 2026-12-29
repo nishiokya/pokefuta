@@ -1481,146 +1481,10 @@ export default function ManholeDetailPage({ initial = null }: { initial?: Manhol
           )}
 
           {/*
-            住所・経路案内・登場ポケモンを代表写真のすぐ下にも出す（スマホのみ）。
-            スマホの見出しには住所が無く、コメント欄の下の「場所」まで下りないと
-            住所も経路案内も出てこなかったので、現地で探せなかった。
-            「すべての写真」の後ろに置くと、写真の多い蓋（13枚で約1,650px下）では
-            やはり遠いので、一覧より前に置く（#422 の後追い）。
-            PC は見出しに同じものが出ているので重ねない。
+            場所（地図・住所・経路案内・目印・タグ・バッジ）と登場ポケモンは写真のすぐ下。
+            以前はスマホだけ写真の下に住所の欄を別に出し、地図つきの「場所」はコメント欄の下にあった
+            ので、PC では住所も経路案内もかなり下まで下りないと出てこなかった（2026-12、PC とスマホで揃えた）。
           */}
-          <dl className="rounded-[14px] border border-[#e9dfc7] bg-[#fffdf7] px-4 py-3 font-pixelJp text-xs lg:hidden">
-            <div className="flex items-center gap-3 py-1">
-              <dt className="shrink-0 font-bold text-[#9b917e]">住所</dt>
-              <dd className="min-w-0 flex-1 font-bold leading-snug text-[#2c2a26]">
-                {manhole.address || `${manhole.prefecture}${manhole.city || manhole.municipality || ''}`}
-              </dd>
-              <dd className="shrink-0">
-                <button
-                  type="button"
-                  onClick={openInMaps}
-                  className="inline-flex items-center gap-1 rounded-full bg-[#1f9d63] px-3 py-1.5 font-pixelJp text-[11px] font-bold text-white transition-colors hover:bg-[#1a8a56]"
-                >
-                  <Navigation className="h-3 w-3" strokeWidth={2.6} />
-                  経路案内
-                </button>
-              </dd>
-            </div>
-            {landmarkLabel(manhole) && (
-              <div className="flex gap-3 py-1">
-                <dt className="shrink-0 font-bold text-[#9b917e]">目印</dt>
-                <dd className="font-bold leading-snug text-[#2c2a26]">{landmarkLabel(manhole)}</dd>
-              </div>
-            )}
-            <GalleryPhotoTagsRow photos={heroPhotos} />
-            {manhole.pokemons && manhole.pokemons.length > 0 && (
-              <div className="flex items-start gap-3 py-1">
-                <dt className="shrink-0 pt-1 font-bold text-[#9b917e]">登場ポケモン</dt>
-                <dd className="flex min-w-0 flex-1 flex-wrap gap-1.5">
-                  {manhole.pokemons.map((pokemon) => (
-                    <a
-                      key={pokemon}
-                      href={pokemonDexUrl(pokemon)}
-                      aria-label={`ポケふた図鑑で${pokemon}を見る`}
-                      className="inline-flex items-center gap-1 rounded-full border border-[#e9dfc7] bg-white px-2.5 py-1 font-pixelJp text-[11px] font-bold text-[#6f6657] hover:text-[#bf5640]"
-                    >
-                      <span className="text-[10px]">◓</span>
-                      {pokemon}
-                    </a>
-                  ))}
-                </dd>
-              </div>
-            )}
-          </dl>
-
-          {manhole && (
-            <ManholeGiftSection
-              key={manhole.id}
-              manholeId={manhole.id}
-              isLoggedIn={authChecked && currentUserId !== null}
-              onAvailabilityChange={updateGiftAvailability}
-            />
-          )}
-
-          {/*
-            ── Comments ──
-            写真のひとことと掲示板を1本にした欄。写真一覧より前に置き、
-            現地の案内を写真を見る前に確認できるようにする。
-          */}
-          <ReviewTipChips reviewTips={reviewTips} />
-
-          {manhole && (
-            <ManholeCommentThread
-              manholeId={manhole.id}
-              isLoggedIn={authChecked ? currentUserId !== null : null}
-              surface="manhole_detail"
-              photoComments={photoCommentEntries}
-              photosLoading={photosLoading}
-            />
-          )}
-
-          {/*
-            一覧は代表写真（スマホは住所の欄）のすぐ下。以前は地図の下にあり、上の3枚と同じ写真が
-            コメント欄と地図を挟んで2回出ていた。上の枠に全部収まる3枚以下なら出さない。
-          */}
-          {allPhotosGrid}
-          {/* 上の枠に全部収まる蓋は allPhotosGrid が無いので、タグの注釈をここで出す（タグは住所の欄に出る） */}
-          {!allPhotosGrid && (
-            <AiTagNote show={allDisplayPhotos.some((p) => photoAiTags(p).length > 0)} />
-          )}
-
-          {/*
-            自分の記録のメモと公開設定。以前はタイトル下で他人のひとことも出していたが、
-            「訪れた人のひとこと」の1位と同じ文が二重に並ぶので、他人の分はそちらと
-            写真上の吹き出しに任せ、ここは自分の記録の操作に絞った。
-          */}
-          {featuredPhoto && featuredPhoto.visit?.is_own && (() => {
-            const memo = featuredPhoto.visit?.note || featuredPhoto.visit?.comment;
-            const isPublic = featuredPhoto.visit?.is_public;
-            return (
-              <div className="flex items-start gap-2.5 rounded-[12px] border border-[#e9dfc7] bg-[#fbf6ea] px-[13px] py-[11px]">
-                <Sparkles className="mt-0.5 h-[15px] w-[15px] shrink-0 text-[#b87d0a]" strokeWidth={2.2} />
-                <div className="flex-1 min-w-0">
-                  {memo && (
-                    <p className="whitespace-pre-line break-words font-pixelJp text-[12.5px] font-semibold leading-relaxed text-[#6f6657]">{memo}</p>
-                  )}
-                  {featuredPhoto.visit?.id && (() => {
-                    const visitId = featuredPhoto.visit!.id;
-                    const isPrivate = isPublic === false;
-                    const saving = visibilitySavingVisitId === visitId;
-                    return (
-                      <div className="mt-1 flex flex-wrap items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => handleVisibilityToggle(visitId, !isPrivate)}
-                          disabled={saving}
-                          aria-pressed={!isPrivate}
-                          aria-label={isPrivate ? 'この記録を公開する' : 'この記録を非公開にする'}
-                          className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-pixelJp text-[10px] font-bold disabled:opacity-50"
-                          style={{ background: isPrivate ? '#f3e8dc' : '#e2f2e9', color: isPrivate ? '#9a5c2a' : '#1f9d63' }}
-                        >
-                          {isPrivate
-                            ? <EyeOff className="h-[11px] w-[11px]" strokeWidth={2.4} />
-                            : <Eye className="h-[11px] w-[11px]" strokeWidth={2.4} />}
-                          {saving ? '変更中…' : isPrivate ? '非公開' : '公開中'}
-                        </button>
-                        <span className="font-pixelJp text-[10px] text-[#9b917e]">
-                          {isPrivate
-                            ? 'タップで公開 — みんなに見てもらえます'
-                            : 'タップで公開設定を変更'}
-                        </span>
-                      </div>
-                    );
-                  })()}
-                </div>
-              </div>
-            );
-          })()}
-
-          {/* ── PromptCard (SP only — lg:hidden) ── */}
-          {!photosLoading && !photoLoadError && photoState === 'none' && <div className="lg:hidden">{promptCardContent}</div>}
-
-          <hr className="border-[#e9dfc7]" />
-
           {/* ── Map ── */}
           <div>
             <h3 className="mb-3 flex items-center gap-1.5 font-pixelJp text-[13.5px] font-bold text-[#2c2a26]">
@@ -1735,6 +1599,95 @@ export default function ManholeDetailPage({ initial = null }: { initial?: Manhol
             </div>
           )}
 
+
+          {manhole && (
+            <ManholeGiftSection
+              key={manhole.id}
+              manholeId={manhole.id}
+              isLoggedIn={authChecked && currentUserId !== null}
+              onAvailabilityChange={updateGiftAvailability}
+            />
+          )}
+
+          {/*
+            ── Comments ──
+            写真のひとことと掲示板を1本にした欄。写真一覧より前に置き、
+            現地の案内を写真を見る前に確認できるようにする。
+          */}
+          <ReviewTipChips reviewTips={reviewTips} />
+
+          {manhole && (
+            <ManholeCommentThread
+              manholeId={manhole.id}
+              isLoggedIn={authChecked ? currentUserId !== null : null}
+              surface="manhole_detail"
+              photoComments={photoCommentEntries}
+              photosLoading={photosLoading}
+            />
+          )}
+
+          {/*
+            一覧は代表写真（スマホは住所の欄）のすぐ下。以前は地図の下にあり、上の3枚と同じ写真が
+            コメント欄と地図を挟んで2回出ていた。上の枠に全部収まる3枚以下なら出さない。
+          */}
+          {allPhotosGrid}
+          {/* 上の枠に全部収まる蓋は allPhotosGrid が無いので、タグの注釈をここで出す（タグは住所の欄に出る） */}
+          {!allPhotosGrid && (
+            <AiTagNote show={allDisplayPhotos.some((p) => photoAiTags(p).length > 0)} />
+          )}
+
+          {/*
+            自分の記録のメモと公開設定。以前はタイトル下で他人のひとことも出していたが、
+            「訪れた人のひとこと」の1位と同じ文が二重に並ぶので、他人の分はそちらと
+            写真上の吹き出しに任せ、ここは自分の記録の操作に絞った。
+          */}
+          {featuredPhoto && featuredPhoto.visit?.is_own && (() => {
+            const memo = featuredPhoto.visit?.note || featuredPhoto.visit?.comment;
+            const isPublic = featuredPhoto.visit?.is_public;
+            return (
+              <div className="flex items-start gap-2.5 rounded-[12px] border border-[#e9dfc7] bg-[#fbf6ea] px-[13px] py-[11px]">
+                <Sparkles className="mt-0.5 h-[15px] w-[15px] shrink-0 text-[#b87d0a]" strokeWidth={2.2} />
+                <div className="flex-1 min-w-0">
+                  {memo && (
+                    <p className="whitespace-pre-line break-words font-pixelJp text-[12.5px] font-semibold leading-relaxed text-[#6f6657]">{memo}</p>
+                  )}
+                  {featuredPhoto.visit?.id && (() => {
+                    const visitId = featuredPhoto.visit!.id;
+                    const isPrivate = isPublic === false;
+                    const saving = visibilitySavingVisitId === visitId;
+                    return (
+                      <div className="mt-1 flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleVisibilityToggle(visitId, !isPrivate)}
+                          disabled={saving}
+                          aria-pressed={!isPrivate}
+                          aria-label={isPrivate ? 'この記録を公開する' : 'この記録を非公開にする'}
+                          className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-pixelJp text-[10px] font-bold disabled:opacity-50"
+                          style={{ background: isPrivate ? '#f3e8dc' : '#e2f2e9', color: isPrivate ? '#9a5c2a' : '#1f9d63' }}
+                        >
+                          {isPrivate
+                            ? <EyeOff className="h-[11px] w-[11px]" strokeWidth={2.4} />
+                            : <Eye className="h-[11px] w-[11px]" strokeWidth={2.4} />}
+                          {saving ? '変更中…' : isPrivate ? '非公開' : '公開中'}
+                        </button>
+                        <span className="font-pixelJp text-[10px] text-[#9b917e]">
+                          {isPrivate
+                            ? 'タップで公開 — みんなに見てもらえます'
+                            : 'タップで公開設定を変更'}
+                        </span>
+                      </div>
+                    );
+                  })()}
+                </div>
+              </div>
+            );
+          })()}
+
+          {/* ── PromptCard (SP only — lg:hidden) ── */}
+          {!photosLoading && !photoLoadError && photoState === 'none' && <div className="lg:hidden">{promptCardContent}</div>}
+
+          <hr className="border-[#e9dfc7]" />
 
           {/*
             「次に寄れるポケふた」「同じポケモンのポケふた」は外した（2026-12）。どちらも図鑑の
