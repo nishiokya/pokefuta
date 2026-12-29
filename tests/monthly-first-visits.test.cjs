@@ -25,6 +25,7 @@ test('月間初訪問の集計、同率10位、本人だけの順位、先月へ
   await db.exec(fs.readFileSync('supabase/migrations/20261227100000_monthly_first_visits_all_total.sql','utf8'));
   await db.exec(fs.readFileSync('supabase/migrations/20261227120000_monthly_first_visits_exclude_undated.sql','utf8'));
   await db.exec(fs.readFileSync('supabase/migrations/20261228100000_monthly_first_visits_icons.sql','utf8'));
+  await db.exec(fs.readFileSync('supabase/migrations/20261229120000_monthly_first_visits_keep_onsite.sql','utf8'));
   const get = async (previous = false) => (await db.query(`
     select * from public.get_monthly_first_visits()
     where month_start = (date_trunc('month', now() at time zone 'Asia/Tokyo') - interval '${previous ? 1 : 0} month')::date
@@ -65,7 +66,7 @@ test('月間初訪問の集計、同率10位、本人だけの順位、先月へ
   assert.equal((await get(true))[0].is_me, false);
 });
 
-test('撮影日時が取れなかった記録（撮影日時と投稿日時の差が2分以内）は新規に数えない', async (t) => {
+test('撮影日時が取れなかった記録は新規に数えず、撮ってすぐ投稿した記録は数える', async (t) => {
   const db = new PGlite();
   t.after(() => db.close());
   await db.exec(`
@@ -80,20 +81,23 @@ test('撮影日時が取れなかった記録（撮影日時と投稿日時の�
   create function public.get_public_profile(uuid) returns table(display_name text,x_url text,instagram_url text) language sql as $$select display_name,x_url,instagram_url from public.app_user where id=$1$$;
   insert into app_user values (md5('a')::uuid,null,'a'),(md5('b')::uuid,null,'b');
   `);
-  for (const f of ['20261226160000_monthly_first_visits', '20261227100000_monthly_first_visits_all_total', '20261227120000_monthly_first_visits_exclude_undated', '20261228100000_monthly_first_visits_icons']) {
+  for (const f of ['20261226160000_monthly_first_visits', '20261227100000_monthly_first_visits_all_total', '20261227120000_monthly_first_visits_exclude_undated', '20261228100000_monthly_first_visits_icons', '20261229120000_monthly_first_visits_keep_onsite']) {
     await db.exec(fs.readFileSync(`supabase/migrations/${f}.sql`, 'utf8'));
   }
   await db.exec(`
   set time zone 'Asia/Tokyo';
-  -- a: 今月の新規4枚のうち3枚は撮影日時なし（投稿の1秒前、119秒前、投稿の1秒後）。数えるのは1枚だけ。
+  -- a: ふた1〜3は撮影日時なし（送信時刻の代用でミリ秒付き。投稿の1秒前、119秒前、投稿の1秒後）。
   insert into visits values
-    (md5('a')::uuid,1,date_trunc('month',now()),true,date_trunc('month',now())+interval '1 second'),
-    (md5('a')::uuid,2,date_trunc('month',now()),true,date_trunc('month',now())+interval '119 seconds'),
-    (md5('a')::uuid,3,date_trunc('month',now())+interval '1 second',true,date_trunc('month',now())),
-    (md5('a')::uuid,4,date_trunc('month',now()),true,date_trunc('month',now())+interval '120 seconds'),
+    (md5('a')::uuid,1,date_trunc('month',now())+interval '0.123 second',true,date_trunc('month',now())+interval '1.123 seconds'),
+    (md5('a')::uuid,2,date_trunc('month',now())+interval '0.123 second',true,date_trunc('month',now())+interval '119.123 seconds'),
+    (md5('a')::uuid,3,date_trunc('month',now())+interval '1.123 seconds',true,date_trunc('month',now())+interval '0.123 second'),
+  -- a: ふた4は差が2分ちょうどなので数える。
+    (md5('a')::uuid,4,date_trunc('month',now())+interval '0.123 second',true,date_trunc('month',now())+interval '120.123 seconds'),
   -- a: ふた5は先月の初回が撮影日時なし。今月の撮影日時ありの再訪も新規に数えない。
-    (md5('a')::uuid,5,date_trunc('month',now())-interval '1 day',true,date_trunc('month',now())-interval '1 day'),
+    (md5('a')::uuid,5,date_trunc('month',now())-interval '1 day'+interval '0.123 second',true,date_trunc('month',now())-interval '1 day'+interval '1 second'),
     (md5('a')::uuid,5,date_trunc('month',now())+interval '1 day',true,'2000-01-01'),
+  -- a: ふた6は現地で撮って98秒後に投稿（写真の撮影日時は秒ちょうど）。数える。
+    (md5('a')::uuid,6,date_trunc('month',now())+interval '37 seconds',true,date_trunc('month',now())+interval '134.610787 seconds'),
   -- b: 撮影日時ありの2枚。
     (md5('b')::uuid,1,date_trunc('month',now()),true,'2000-01-01'),
     (md5('b')::uuid,2,date_trunc('month',now()),true,'2000-01-01');
@@ -101,12 +105,12 @@ test('撮影日時が取れなかった記録（撮影日時と投稿日時の�
   const rows = (await db.query(`
     select * from public.get_monthly_first_visits()
     where month_start = date_trunc('month', now() at time zone 'Asia/Tokyo')::date
-    order by place
+    order by place, display_name
   `)).rows;
   assert.deepEqual(rows.map((r) => [r.display_name, Number(r.place), Number(r.total), Number(r.all_total)]), [
-    ['b', 1, 2, 2],
     // 累計と称号は撮影日時の有無を問わない。
-    ['a', 2, 1, 5],
+    ['a', 1, 2, 6],
+    ['b', 1, 2, 2],
   ]);
   const last = (await db.query(`
     select * from public.get_monthly_first_visits()
@@ -131,7 +135,7 @@ test('アイコンの代わりの写真と SNS', async (t) => {
   create function public.get_public_profile(uuid) returns table(display_name text,x_url text,instagram_url text) language sql as $$select display_name,x_url,instagram_url from public.app_user where id=$1$$;
   insert into app_user values (md5('a')::uuid,null,'a','https://x.com/a',null),(md5('b')::uuid,null,'b',null,'https://instagram.com/b');
   `);
-  for (const f of ['20261226160000_monthly_first_visits', '20261227100000_monthly_first_visits_all_total', '20261227120000_monthly_first_visits_exclude_undated', '20261228100000_monthly_first_visits_icons']) {
+  for (const f of ['20261226160000_monthly_first_visits', '20261227100000_monthly_first_visits_all_total', '20261227120000_monthly_first_visits_exclude_undated', '20261228100000_monthly_first_visits_icons', '20261229120000_monthly_first_visits_keep_onsite']) {
     await db.exec(fs.readFileSync(`supabase/migrations/${f}.sql`, 'utf8'));
   }
   await db.exec(`
