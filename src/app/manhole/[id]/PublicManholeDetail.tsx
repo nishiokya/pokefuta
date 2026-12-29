@@ -79,6 +79,10 @@ export async function buildDetailMetadata(id: string, photoId?: string): Promise
   return {
     title,
     description,
+    // 検索には出さない（2026-12）。蓋ごとの検索は図鑑（data.pokefuta.com）の同じ蓋のページが受け、
+    // 写真館の詳細は投稿した人・写真を押して来た人のための画面にした（関連する蓋などの検索向けの節を外した）。
+    // リンクはたどらせる。robots.txt で止めると noindex が読まれないので、巡回は止めない。
+    robots: { index: false, follow: true },
     alternates: { canonical: canonicalUrl },
     openGraph: {
       type: 'website',
