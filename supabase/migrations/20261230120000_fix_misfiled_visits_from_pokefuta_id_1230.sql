@@ -63,13 +63,15 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM public.manhole WHERE id = t.to_id) THEN
       RAISE EXCEPTION 'manhole % が無い', t.to_id;
     END IF;
+    -- 先に visit をロックする。photo の追加は外部キーで visit に FOR KEY SHARE を取るので、
+    -- ここから終わりまで、この訪問に写真は足されない
+    PERFORM 1 FROM public.visit WHERE id = t.visit_id FOR UPDATE;
+
     -- 写真が1枚だけの訪問に限る（ほかの写真まで一緒に動かさない）
     SELECT count(*) INTO v_n FROM public.photo WHERE visit_id = t.visit_id;
     IF v_n <> 1 THEN
       RAISE EXCEPTION 'visit % の写真が % 枚（1枚のはず）', t.visit_id, v_n;
     END IF;
-
-    PERFORM 1 FROM public.visit WHERE id = t.visit_id FOR UPDATE;
 
     IF EXISTS (SELECT 1 FROM public.visit AS v JOIN public.photo AS p ON p.visit_id = v.id
                WHERE v.id = t.visit_id AND p.id = t.photo_id AND v.user_id = v_uid
