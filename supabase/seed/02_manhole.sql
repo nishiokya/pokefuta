@@ -7221,7 +7221,7 @@ VALUES (
   '宮崎県高千穂町大字三田井1099',
   NULL,
   '',
-  extensions.ST_GeogFromText('SRID=4326;POINT(131.305889 32.707748)'),
+  extensions.ST_GeogFromText('SRID=4326;POINT(131.300445 32.70837)'),
   ARRAY['ナッシー', 'レジギガス'],
   'https://local.pokemon.jp/manhole/desc/184/?is_modal=1',
   'https://local.pokemon.jp/municipality/miyazaki/',
