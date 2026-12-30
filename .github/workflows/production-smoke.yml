@@ -2,10 +2,9 @@ name: Production read-only smoke
 
 on:
   workflow_dispatch:
-  repository_dispatch:
-    types: [amplify-production-deployed]
   schedule:
-    - cron: '17 * * * *'
+    # UTC: 00:17, 08:17, 16:17 (JST: 09:17, 17:17, 01:17)
+    - cron: '17 0,8,16 * * *'
 
 permissions:
   contents: read
