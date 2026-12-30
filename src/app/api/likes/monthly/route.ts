@@ -13,7 +13,7 @@ export async function GET() {
     return NextResponse.json({
       this: rankPhotos(rows.filter(row => Date.parse(row.created_at) >= boundary)),
       last: rankPhotos(rows.filter(row => Date.parse(row.created_at) < boundary)),
-    }, { headers: { 'Cache-Control': 'public, max-age=60, s-maxage=300' } });
+    }, { headers: { 'Cache-Control': 'public, max-age=0, s-maxage=3600, stale-while-revalidate=3600' } });
   } catch (error) {
     console.error('Monthly likes unavailable', error);
     return NextResponse.json(null, { status: 503, headers: { 'Cache-Control': 'no-store' } });
