@@ -1,0 +1,29 @@
+name: Dependency Security Audit
+
+on:
+  pull_request:
+    paths:
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/dependency-audit.yml'
+  schedule:
+    - cron: '0 1 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  npm-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Audit production dependencies (High and Critical)
+        # Initially report findings without blocking existing PRs.
+        # Make this blocking after existing findings have been triaged.
+        continue-on-error: true
+        run: npm audit --omit=dev --audit-level=high
