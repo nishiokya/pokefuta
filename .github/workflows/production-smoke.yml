@@ -1,0 +1,27 @@
+name: Production read-only smoke
+
+on:
+  workflow_dispatch:
+  repository_dispatch:
+    types: [amplify-production-deployed]
+  schedule:
+    - cron: '17 * * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-smoke
+  cancel-in-progress: false
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Check production pages and cache headers (read only)
+        run: node tools/smoke-production.cjs
