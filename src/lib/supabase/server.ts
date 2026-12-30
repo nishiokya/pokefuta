@@ -7,8 +7,8 @@ import { authCookieOptions } from './cookies';
 // ==========================================
 // Server Component ではクッキーを書けないため setAll は無視する
 // （セッションのリフレッシュは middleware が担う）。
-export const createServerClient = () => {
-  const cookieStore = cookies();
+export const createServerClient = async () => {
+  const cookieStore = await cookies();
 
   return createSSRServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,

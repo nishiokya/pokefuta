@@ -9,10 +9,10 @@ import { authCookieOptions } from './cookies';
 // data.pokefuta.com とセッションを共有する。
 // 既存呼び出し側との互換のため createRouteHandlerClient({ cookies }) の
 // シグネチャを維持している（引数は未使用）。
-export function createRouteHandlerClient(
+export async function createRouteHandlerClient(
   _context?: { cookies: typeof cookies }
-): SupabaseClient<Database> {
-  const cookieStore = cookies();
+): Promise<SupabaseClient<Database>> {
+  const cookieStore = await cookies();
 
   return createServerClient<Database>(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -54,8 +54,8 @@ export function createRouteHandlerClient(
  * viewer が null のまま「クッキーを消す」Set-Cookie が書かれ、それが共有されると
  * 同じURLを開いた人が全員ログアウトされる。
  */
-export function hasSupabaseAuthCookie(): boolean {
-  return cookies()
+export async function hasSupabaseAuthCookie(): Promise<boolean> {
+  return (await cookies())
     .getAll()
     .some(({ name }) => name.startsWith('sb-') && name.includes('-auth-token'));
 }

@@ -168,7 +168,7 @@ import { getVerifiedUser, verifyUser, authUnavailableResponse } from '@/lib/supa
  */
 export async function POST(request: NextRequest) {
   try {
-    const supabase = createRouteHandlerClient({ cookies });
+    const supabase = await createRouteHandlerClient({ cookies });
 
     // ✅ 認証チェック
     const { user: authUser, unavailable: authUnavailable } = await verifyUser(supabase);
@@ -628,7 +628,7 @@ export async function POST(request: NextRequest) {
  */
 export async function GET(request: NextRequest) {
   try {
-    const supabase = createRouteHandlerClient({ cookies });
+    const supabase = await createRouteHandlerClient({ cookies });
     const authUser = await getVerifiedUser(supabase);
     const viewerUserId = authUser?.id ?? null;
     const { searchParams } = new URL(request.url);

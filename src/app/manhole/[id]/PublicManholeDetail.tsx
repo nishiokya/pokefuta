@@ -101,8 +101,8 @@ export async function buildDetailMetadata(id: string, photoId?: string): Promise
   };
 }
 
-export default async function PublicManholeDetail({ params }: { params: { id: string } }) {
-  const manholeId = parseManholeIdParam(params.id);
+export default async function PublicManholeDetail({ params }: { params: Promise<{ id: string }> }) {
+  const manholeId = parseManholeIdParam((await params).id);
   // 詳細の素材をサーバで組み立てて `ManholePage` に渡す。
   //
   // 以前は蓋そのものだけを引いて JSON-LD に使い、本文は `ManholePage` が

@@ -45,10 +45,11 @@ import { verifyUser, authUnavailableResponse } from '@/lib/supabase/verified-use
 
 export async function POST(
   request: NextRequest,
-  { params }: { params: { manholeId: string; commentId: string } }
+  props: { params: Promise<{ manholeId: string; commentId: string }> }
 ) {
+  const params = await props.params;
   try {
-    const supabase = createRouteHandlerClient({ cookies });
+    const supabase = await createRouteHandlerClient({ cookies });
 
     const { user: authUser, unavailable: authUnavailable } = await verifyUser(supabase);
 

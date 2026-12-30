@@ -54,7 +54,7 @@ async function signedUrlFor(storageKey: string): Promise<string | null> {
  */
 export async function GET() {
   try {
-    const supabase = createRouteHandlerClient({ cookies });
+    const supabase = await createRouteHandlerClient({ cookies });
     const { user: authUser, unavailable: authUnavailable } = await verifyUser(supabase);
     if (authUnavailable) return authUnavailableResponse();
     if (!authUser) {

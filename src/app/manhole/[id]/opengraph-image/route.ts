@@ -37,10 +37,8 @@ function buildNoPhotoCard(manhole: {
   });
 }
 
-export async function GET(
-  request: NextRequest,
-  { params }: { params: { id: string } }
-) {
+export async function GET(request: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   // ページ・単体GET と同じ判定を使う。ここだけ Number() のままだと、
   // `82.0` に対してページは 404 なのに OGP 画像だけ 82 のものが返る。
   const manholeId = parseManholeIdParam(params.id);

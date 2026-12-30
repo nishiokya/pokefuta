@@ -28,7 +28,8 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 const notFound = () =>
   NextResponse.json({ success: false, error: 'Photo not found' }, { status: 404, headers: { 'Cache-Control': 'no-store' } });
 
-export async function GET(_request: NextRequest, { params }: { params: { id: string } }) {
+export async function GET(_request: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const photoId = params.id;
   if (!UUID_RE.test(photoId)) return notFound();
   try {
@@ -52,7 +53,7 @@ export async function GET(_request: NextRequest, { params }: { params: { id: str
     let readCookies = false;
     if (!error && !photo) {
       readCookies = true;
-      const supabase = createRouteHandlerClient({ cookies });
+      const supabase = await createRouteHandlerClient({ cookies });
       const authUser = await getVerifiedUser(supabase);
       viewerUserId = authUser?.id ?? null;
       if (viewerUserId) ({ data: photo, error } = await selectPhoto(supabase));

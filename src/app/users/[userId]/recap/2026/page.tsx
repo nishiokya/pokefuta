@@ -9,11 +9,12 @@ import { RECAP_YEAR } from '@/lib/year-recap';
 
 export const dynamic = 'force-dynamic';
 
-type Props = { params: { userId: string } };
+type Props = { params: Promise<{ userId: string }> };
 
 const recapPath = (userId: string) => `/users/${encodeURIComponent(userId)}/recap/${RECAP_YEAR}`;
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const params = await props.params;
   const recap = await loadPublicYearRecap(params.userId);
   if (!recap) return { title: SITE_NAME, robots: { index: false } };
   const url = SITE_URL + recapPath(recap.userId);
@@ -29,7 +30,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function YearRecapPage({ params }: Props) {
+export default async function YearRecapPage(props: Props) {
+  const params = await props.params;
   const recap = await loadPublicYearRecap(params.userId);
   if (!recap) notFound();
   const path = recapPath(recap.userId);

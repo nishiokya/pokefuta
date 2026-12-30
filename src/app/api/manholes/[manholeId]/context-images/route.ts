@@ -234,10 +234,8 @@ async function getImageDimensions(buffer: Buffer) {
  *                 type: integer
  *                 minimum: 0
  */
-export async function POST(
-  request: NextRequest,
-  { params }: { params: { manholeId: string } }
-) {
+export async function POST(request: NextRequest, props: { params: Promise<{ manholeId: string }> }) {
+  const params = await props.params;
   let uploadedStorageKey: string | null = null;
 
   try {

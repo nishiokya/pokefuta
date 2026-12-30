@@ -16,10 +16,10 @@ import {
 import PosterRegularBadge from '@/components/PosterRegularBadge';
 
 type PageProps = {
-  params: {
+  params: Promise<{
     userId: string;
     prefecture: string;
-  };
+  }>;
 };
 
 export const dynamic = 'force-dynamic';
@@ -45,7 +45,8 @@ async function loadBadge(userId: string, prefectureParam: string) {
   return { progress: { userId: badge.userId, displayName: badge.displayName }, prefecture: badge.prefecture };
 }
 
-export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+export async function generateMetadata(props: PageProps): Promise<Metadata> {
+  const params = await props.params;
   const found = await loadBadge(params.userId, params.prefecture);
 
   if (!found) {
@@ -91,7 +92,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   };
 }
 
-export default async function UserPrefectureBadgePage({ params }: PageProps) {
+export default async function UserPrefectureBadgePage(props: PageProps) {
+  const params = await props.params;
   const found = await loadBadge(params.userId, params.prefecture);
   if (!found) notFound();
 

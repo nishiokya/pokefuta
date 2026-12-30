@@ -43,12 +43,10 @@ import { getVerifiedUser } from '@/lib/supabase/verified-user';
  *       500:
  *         description: サーバーエラー
  */
-export async function GET(
-  request: NextRequest,
-  { params }: { params: { id: string } }
-) {
+export async function GET(request: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
-    const supabase = createRouteHandlerClient({ cookies });
+    const supabase = await createRouteHandlerClient({ cookies });
     const visitId = params.id;
 
     const { data: visit, error: visitError } = await supabase

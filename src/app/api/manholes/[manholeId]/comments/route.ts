@@ -86,12 +86,10 @@ import { verifyUser, authUnavailableResponse } from '@/lib/supabase/verified-use
 // ==========================================
 // GET /api/manholes/[id]/comments - コメント一覧取得
 // ==========================================
-export async function GET(
-  request: NextRequest,
-  { params }: { params: { manholeId: string } }
-) {
+export async function GET(request: NextRequest, props: { params: Promise<{ manholeId: string }> }) {
+  const params = await props.params;
   try {
-    const supabase = createRouteHandlerClient({ cookies });
+    const supabase = await createRouteHandlerClient({ cookies });
 
     const { searchParams } = new URL(request.url);
     const limit = parseInt(searchParams.get('limit') || '20');
@@ -176,12 +174,10 @@ export async function GET(
 // ==========================================
 // POST /api/manholes/[id]/comments - コメント追加
 // ==========================================
-export async function POST(
-  request: NextRequest,
-  { params }: { params: { manholeId: string } }
-) {
+export async function POST(request: NextRequest, props: { params: Promise<{ manholeId: string }> }) {
+  const params = await props.params;
   try {
-    const supabase = createRouteHandlerClient({ cookies });
+    const supabase = await createRouteHandlerClient({ cookies });
 
     const { user: authUser, unavailable: authUnavailable } = await verifyUser(supabase);
 

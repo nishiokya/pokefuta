@@ -4,7 +4,8 @@ import { renderTripCard } from './render';
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
-export async function GET(request: Request, { params }: { params: { id: string } }) {
+export async function GET(request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   let trip;
   try {
     trip = await loadTrip(params.id);

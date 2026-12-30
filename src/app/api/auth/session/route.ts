@@ -6,7 +6,7 @@ import { verifyUser, authUnavailableResponse } from '@/lib/supabase/verified-use
 
 export async function GET(request: NextRequest) {
   try {
-    const supabase = createRouteHandlerClient({ cookies });
+    const supabase = await createRouteHandlerClient({ cookies });
     const { user: authUser, unavailable: authUnavailable } = await verifyUser(supabase);
     if (authUnavailable) return authUnavailableResponse();
 

@@ -57,17 +57,15 @@ type GiverRow = {
   is_own: boolean;
 };
 
-export async function GET(
-  _request: NextRequest,
-  { params }: { params: { manholeId: string } }
-) {
+export async function GET(_request: NextRequest, props: { params: Promise<{ manholeId: string }> }) {
+  const params = await props.params;
   const manholeId = Number(params.manholeId);
   if (!Number.isInteger(manholeId)) {
     return NextResponse.json({ success: false, error: 'Invalid manhole id' }, { status: 400, headers: NO_STORE });
   }
 
   try {
-    const supabase = createRouteHandlerClient({ cookies });
+    const supabase = await createRouteHandlerClient({ cookies });
 
     const { data: giverData, error: giverError } = await supabase.rpc(
       'get_manhole_gift_givers' as never,
@@ -152,16 +150,14 @@ export async function GET(
 }
 
 // このポケふたでの自分の配布を終了する。古い訪問に付いた印もまとめて解除する。
-export async function DELETE(
-  _request: NextRequest,
-  { params }: { params: { manholeId: string } }
-) {
+export async function DELETE(_request: NextRequest, props: { params: Promise<{ manholeId: string }> }) {
+  const params = await props.params;
   const manholeId = Number(params.manholeId);
   if (!Number.isInteger(manholeId) || manholeId <= 0) {
     return NextResponse.json({ success: false }, { status: 400, headers: NO_STORE });
   }
 
-  const supabase = createRouteHandlerClient({ cookies });
+  const supabase = await createRouteHandlerClient({ cookies });
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) {
     return NextResponse.json({ success: false }, { status: 401, headers: NO_STORE });

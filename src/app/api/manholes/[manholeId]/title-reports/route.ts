@@ -58,12 +58,10 @@ const SUGGESTED_LABEL_MAX = 100;
  *       404:
  *         description: 蓋が見つからない
  */
-export async function POST(
-  request: NextRequest,
-  { params }: { params: { manholeId: string } }
-) {
+export async function POST(request: NextRequest, props: { params: Promise<{ manholeId: string }> }) {
+  const params = await props.params;
   try {
-    const supabase = createRouteHandlerClient({ cookies });
+    const supabase = await createRouteHandlerClient({ cookies });
 
     const { user: authUser, unavailable: authUnavailable } = await verifyUser(supabase);
 

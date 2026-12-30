@@ -11,6 +11,7 @@ export function generateStaticParams() {
   return [];
 }
 
-export function generateMetadata({ params }: { params: { id: string } }) {
+export async function generateMetadata(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   return buildDetailMetadata(params.id);
 }

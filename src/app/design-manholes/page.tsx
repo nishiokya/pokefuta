@@ -29,9 +29,9 @@ const PAGE_DESCRIPTION =
 // 1ページに並べる枚数。投稿者の公開IDをカードごとに引くので、全件ではなくページ分だけにする
 const PAGE_SIZE = 48;
 
-type PageProps = { searchParams?: { page?: string | string[] } };
+type PageProps = { searchParams?: Promise<{ page?: string | string[] }> };
 
-function parsePage(searchParams: PageProps['searchParams']): number | null {
+function parsePage(searchParams: Awaited<PageProps['searchParams']>): number | null {
   return parseListPage(searchParams?.page);
 }
 
@@ -39,7 +39,8 @@ function pageHref(page: number): string {
   return page <= 1 ? '/design-manholes' : `/design-manholes?page=${page}`;
 }
 
-export function generateMetadata({ searchParams }: PageProps): Metadata {
+export async function generateMetadata(props: PageProps): Promise<Metadata> {
+  const searchParams = await props.searchParams;
   const page = parsePage(searchParams) ?? 1;
   // 2ページ目以降はそれぞれを正規URLにする（1ページ目に寄せると2ページ目以降の蓋が辿られなくなる）
   const canonical = page > 1 ? `${PAGE_URL}?page=${page}` : PAGE_URL;
@@ -105,7 +106,8 @@ function WantedSection() {
   );
 }
 
-export default async function DesignManholesPage({ searchParams }: PageProps) {
+export default async function DesignManholesPage(props: PageProps) {
+  const searchParams = await props.searchParams;
   const page = parsePage(searchParams);
   if (page === null) notFound();
 

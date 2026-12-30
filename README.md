@@ -32,7 +32,7 @@
 ## 🏗️ 技術スタック
 
 ### フロントエンド
-- **Framework**: Next.js 14 (App Router) + TypeScript
+- **Framework**: Next.js 16 (App Router) + TypeScript
 - **Styling**: Tailwind CSS (RPG Pixel風デザイン)
 - **Maps**: Leaflet + React Leaflet
 - **PWA**: next-pwa (オフライン対応)

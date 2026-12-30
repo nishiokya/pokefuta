@@ -12,10 +12,8 @@ function buildFallback(): Promise<Buffer> {
   });
 }
 
-export async function GET(
-  _request: Request,
-  { params }: { params: { id: string } }
-) {
+export async function GET(_request: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   const designManhole = await loadDesignManholeForOgp(params.id, { includeSignedUrl: true });
 
   if (!designManhole?.signed_url) {

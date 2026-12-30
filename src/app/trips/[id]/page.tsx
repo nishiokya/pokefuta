@@ -8,9 +8,10 @@ import TripDownloads from '@/components/TripDownloads';
 import ShareButtons from '@/components/ShareButtons';
 
 export const dynamic = 'force-dynamic';
-type Props = { params: { id: string } };
+type Props = { params: Promise<{ id: string }> };
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const params = await props.params;
   const trip = await loadTrip(params.id);
   const robots = { index: false, follow: false };
   if (!trip) return { title: '旅の記録が見つかりません', robots };
@@ -23,7 +24,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     twitter: { card: 'summary_large_image', title, description, images } };
 }
 
-export default async function TripPage({ params }: Props) {
+export default async function TripPage(props: Props) {
+  const params = await props.params;
   const trip = await loadTrip(params.id);
   if (!trip) notFound();
   const path = '/trips/' + params.id;

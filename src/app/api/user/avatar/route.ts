@@ -17,7 +17,7 @@ function json(body: unknown, status = 200) {
 }
 
 export async function GET() {
-  const supabase = createRouteHandlerClient();
+  const supabase = await createRouteHandlerClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) {
     return json({ error: 'ログインが必要です。' }, 401);
@@ -33,7 +33,7 @@ export async function GET() {
 }
 
 export async function PUT(request: Request) {
-  const supabase = createRouteHandlerClient();
+  const supabase = await createRouteHandlerClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
   if (authError || !user) {
     return json({ error: 'ログインが必要です。' }, 401);

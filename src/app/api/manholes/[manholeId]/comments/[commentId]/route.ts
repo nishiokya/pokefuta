@@ -41,10 +41,11 @@ import { verifyUser, authUnavailableResponse } from '@/lib/supabase/verified-use
 // visit_comment 側（api/visits/[id]/comments/[commentId]）と同じ形にしてある。
 export async function DELETE(
   _request: Request,
-  { params }: { params: { manholeId: string; commentId: string } }
+  props: { params: Promise<{ manholeId: string; commentId: string }> }
 ) {
+  const params = await props.params;
   try {
-    const supabase = createRouteHandlerClient({ cookies });
+    const supabase = await createRouteHandlerClient({ cookies });
 
     const { user: authUser, unavailable: authUnavailable } = await verifyUser(supabase);
 

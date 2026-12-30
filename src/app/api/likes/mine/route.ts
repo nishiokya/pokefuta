@@ -7,7 +7,7 @@ export const dynamic = 'force-dynamic';
 const headers = { 'Cache-Control': 'private, no-store' };
 
 export async function GET(request: Request) {
-  const client = createRouteHandlerClient();
+  const client = await createRouteHandlerClient();
   const { user, unavailable } = await verifyUser(client);
   if (unavailable) return authUnavailableResponse();
   if (!user) return NextResponse.json(null, { status: 401, headers });

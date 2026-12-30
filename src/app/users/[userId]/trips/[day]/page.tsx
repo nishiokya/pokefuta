@@ -7,7 +7,7 @@ import { loadPublicYearRecap, type PublicYearRecap } from '@/lib/public-year-rec
 import TripActions from './TripActions';
 
 export const dynamic = 'force-dynamic';
-type Props = { params: { userId: string; day: string } };
+type Props = { params: Promise<{ userId: string; day: string }> };
 
 function details(recap: PublicYearRecap) {
   const path = `/users/${recap.userId}/trips/${recap.day}`;
@@ -16,7 +16,8 @@ function details(recap: PublicYearRecap) {
   return { path, description, image: `${path}/opengraph-image?v=${recap.version}` };
 }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const params = await props.params;
   const recap = await loadPublicYearRecap(params.userId, params.day);
   if (!recap) return { robots: { index: false } };
   const { path, description, image } = details(recap);
@@ -26,7 +27,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     twitter: { card: 'summary_large_image', title, description, images } };
 }
 
-export default async function TripPage({ params }: Props) {
+export default async function TripPage(props: Props) {
+  const params = await props.params;
   const recap = await loadPublicYearRecap(params.userId, params.day);
   if (!recap) notFound();
   const { path, description, image } = details(recap);

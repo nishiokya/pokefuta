@@ -45,7 +45,7 @@ export async function GET(request: Request) {
   // Email confirmation flow: exchange server-side so the session is available
   // immediately when the login page loads (email link → same browser → cookies set).
   if (conversion === 'signup_email_confirmed') {
-    const supabase = createRouteHandlerClient({ cookies });
+    const supabase = await createRouteHandlerClient({ cookies });
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (error) {
       // 確認そのものは Supabase の /verify で済んでから code 付きでここへ来る。

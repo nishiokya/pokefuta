@@ -15,10 +15,8 @@ async function fallbackImage() {
   });
 }
 
-export async function GET(
-  _request: NextRequest,
-  { params }: { params: { photoId: string } }
-) {
+export async function GET(_request: NextRequest, props: { params: Promise<{ photoId: string }> }) {
+  const params = await props.params;
   const photo = await loadPublicSharedPhoto(params.photoId, { includeSignedUrl: true });
 
   if (!photo) {
