@@ -330,9 +330,9 @@ export async function POST(request: NextRequest) {
 
     // ✅ マンホール位置との距離チェック（50m以内）。位置情報なしの投稿は確かめる位置が無い。
     // 50m 以内に蓋が無く、投稿者が近くの候補から自分で選んだ投稿（nearby_pick）だけ 300m まで許す
-    // 移設された蓋は移設前の位置とも測る（RELOCATED_MANHOLE_PREVIOUS_LOCATIONS）
+    // 移設された蓋は、移設より前に撮った写真だけ移設前の位置とも測る（RELOCATED_MANHOLE_PREVIOUS_LOCATIONS）
     const distance = hasCoordinates
-      ? distanceToManholeKm(lat!, lng!, { id: manholeIdInt, latitude: manholeLatitude, longitude: manholeLongitude })
+      ? distanceToManholeKm(lat!, lng!, { id: manholeIdInt, latitude: manholeLatitude, longitude: manholeLongitude }, typeof shotAt === 'string' ? shotAt : null)
       : 0;
     const distanceThreshold = allowedUploadDistanceKm(nearbyPick);
     if (distance > distanceThreshold) {

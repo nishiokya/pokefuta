@@ -121,23 +121,30 @@ export function formatDistanceAsMeters(distanceKm: number): string {
 export const MAX_DISTANCE_KM = 0.05;
 
 /**
- * 移設された蓋の、移設前の位置。移設前に旧い場所で撮った位置情報つきの写真も投稿できるように、
- * 距離の判定ではこちらとも測る（近いほうを使う）。蓋はもう旧い場所に無いので、撮影日は見ない。
+ * 移設された蓋の、移設前の位置と移設の日時。移設前に旧い場所で撮った位置情報つきの写真も投稿できるように、
+ * 撮影日時が movedAt より前の写真だけ、距離の判定で移設前の位置とも測る（近いほうを使う）。
  * - 184 高千穂: 2026-12-25 に 三田井1099-1 から 三田井1296-5 へ移設（約510m 西）
  */
-export const RELOCATED_MANHOLE_PREVIOUS_LOCATIONS: Readonly<Record<number, { lat: number; lng: number }>> = {
-  184: { lat: 32.707748, lng: 131.305889 },
+export const RELOCATED_MANHOLE_PREVIOUS_LOCATIONS: Readonly<Record<number, { lat: number; lng: number; movedAt: string }>> = {
+  184: { lat: 32.707748, lng: 131.305889, movedAt: '2026-12-25T00:00:00+09:00' },
 };
 
-/** 写真の位置から蓋までの距離（km）。移設された蓋は今の位置と移設前の位置の近いほう */
+/**
+ * 写真の位置から蓋までの距離（km）。移設された蓋は、撮影日時が移設より前なら今の位置と移設前の位置の近いほう。
+ * 撮影日時が無い・読めない写真は今の位置だけで測る。
+ */
 export function distanceToManholeKm(
   lat: number,
   lng: number,
-  manhole: { id: number; latitude: number; longitude: number }
+  manhole: { id: number; latitude: number; longitude: number },
+  shotAt?: Date | string | null
 ): number {
   const current = calculateDistance(lat, lng, manhole.latitude, manhole.longitude);
   const previous = RELOCATED_MANHOLE_PREVIOUS_LOCATIONS[manhole.id];
-  return previous ? Math.min(current, calculateDistance(lat, lng, previous.lat, previous.lng)) : current;
+  if (!previous || shotAt == null || shotAt === '') return current;
+  const shotMs = new Date(shotAt).getTime();
+  if (Number.isNaN(shotMs) || shotMs >= new Date(previous.movedAt).getTime()) return current;
+  return Math.min(current, calculateDistance(lat, lng, previous.lat, previous.lng));
 }
 
 export function isWithinThreshold(
