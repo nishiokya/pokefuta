@@ -1,0 +1,26 @@
+name: Production read-only smoke
+
+on:
+  workflow_dispatch:
+  schedule:
+    # UTC: 00:17, 08:17, 16:17 (JST: 09:17, 17:17, 01:17)
+    - cron: '17 0,8,16 * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-smoke
+  cancel-in-progress: false
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Check production pages and cache headers (read only)
+        run: node tools/smoke-production.cjs
