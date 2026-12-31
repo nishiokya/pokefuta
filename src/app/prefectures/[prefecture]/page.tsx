@@ -2,7 +2,7 @@ import { notFound, permanentRedirect } from 'next/navigation';
 import { prefectureDexUrl, resolvePrefectureParam } from '@/lib/prefectureSlug';
 
 type Props = {
-  params: { prefecture: string };
+  params: Promise<{ prefecture: string }>;
 };
 
 /**
@@ -14,7 +14,8 @@ type Props = {
  * 以前のリンク（`/prefectures/東京都` と `/prefectures/tokyo` の両方）を行き止まりにしない
  * ためにルートだけ残す。都道府県でない値は 404。
  */
-export default function PrefectureRedirect({ params }: Props) {
+export default async function PrefectureRedirect(props: Props) {
+  const params = await props.params;
   const dexUrl = prefectureDexUrl(resolvePrefectureParam(params.prefecture));
   if (!dexUrl) notFound();
   permanentRedirect(dexUrl);

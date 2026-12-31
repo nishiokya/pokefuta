@@ -93,12 +93,10 @@ import { getVerifiedUser, verifyUser, authUnavailableResponse } from '@/lib/supa
 // ==========================================
 // GET /api/visits/[id]/comments - コメント一覧取得
 // ==========================================
-export async function GET(
-  request: NextRequest,
-  { params }: { params: { id: string } }
-) {
+export async function GET(request: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
-    const supabase = createRouteHandlerClient({ cookies });
+    const supabase = await createRouteHandlerClient({ cookies });
     const authUser = await getVerifiedUser(supabase);
     const viewerUserId = authUser?.id ?? null;
 
@@ -165,12 +163,10 @@ export async function GET(
 // ==========================================
 // POST /api/visits/[id]/comments - コメント追加
 // ==========================================
-export async function POST(
-  request: NextRequest,
-  { params }: { params: { id: string } }
-) {
+export async function POST(request: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
-    const supabase = createRouteHandlerClient({ cookies });
+    const supabase = await createRouteHandlerClient({ cookies });
 
     // ✅ 1. 認証チェック
     const { user: authUser, unavailable: authUnavailable } = await verifyUser(supabase);

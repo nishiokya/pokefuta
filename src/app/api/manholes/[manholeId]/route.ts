@@ -26,7 +26,7 @@ async function loadVisitState(
   if (!supabaseUrl || !supabaseKey || supabaseUrl.includes('dummy')) return fallback;
 
   try {
-    const supabase = createRouteHandlerClient({ cookies });
+    const supabase = await createRouteHandlerClient({ cookies });
     const authUser = await getVerifiedUser(supabase);
     const userId = authUser?.id;
     if (!userId) return fallback;
@@ -78,10 +78,8 @@ async function loadVisitState(
 // 以前は1枚見るために全482件・730KB を落としてから find で1件を探し、
 // 近傍・同じポケモン・統計もクライアントで計算していた。全国分を運んで
 // 1枚を表示していたことになる。ここで必要なぶんだけ返す。
-export async function GET(
-  _request: NextRequest,
-  { params }: { params: { manholeId: string } }
-) {
+export async function GET(_request: NextRequest, props: { params: Promise<{ manholeId: string }> }) {
+  const params = await props.params;
   try {
     // 判定はサーバ描画と共有する（`parseManholeIdParam`）。ここだけ厳しくすると、
     // サーバ描画が中身を出すのにこちらが 400 を返す食い違いが起きる。

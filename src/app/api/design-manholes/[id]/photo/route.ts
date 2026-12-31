@@ -26,10 +26,8 @@ export const fetchCache = 'force-no-store';
  *       307: { description: Signed URLにリダイレクト }
  *       404: { description: 見つかりません }
  */
-export async function GET(
-  request: NextRequest,
-  { params }: { params: { id: string } }
-) {
+export async function GET(request: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     // published の行しか返さない公開写真で、応答は共有キャッシュする。クッキーを読まない（anon.ts 参照）
     const supabase = createAnonClient();

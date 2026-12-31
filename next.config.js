@@ -40,53 +40,50 @@ const nextConfig = {
     };
     return config;
   },
-  experimental: {
-    trustHost: true,
-    serverComponentsExternalPackages: ['sharp'],
-    outputFileTracingIncludes: {
-      // サイト共通の OG 画像（layout の OGP_IMAGE_URL）。renderOgpFallback もテンプレート一式を読む
-      '/opengraph-image': [
-        './public/ogp/fonts/NotoSansCJKjp-Bold.otf',
-        './public/ogp/pokefuta_ogp_template.svg',
-        './public/ogp/manhole-photo-mosaic-left-600x630.webp',
-      ],
-      '/manhole/[id]/opengraph-image': [
-        './public/ogp/fonts/NotoSansCJKjp-Bold.otf',
-        './public/ogp/pokefuta_ogp_template.svg',
-        './public/ogp/manhole-photo-mosaic-left-600x630.webp',
-      ],
-      '/share/photo/[photoId]/opengraph-image': [
-        './public/ogp/fonts/NotoSansCJKjp-Bold.otf',
-        './public/ogp/pokefuta_ogp_template.svg',
-        './public/ogp/manhole-photo-mosaic-left-600x630.webp',
-      ],
-      '/p/[photoId]/opengraph-image': [
-        './public/ogp/fonts/NotoSansCJKjp-Bold.otf',
-        './public/ogp/pokefuta_ogp_template.svg',
-        './public/ogp/manhole-photo-mosaic-left-600x630.webp',
-      ],
-      '/trips/[id]/card': ['./public/ogp/fonts/*.ttf', './public/ogp/fonts/NotoSansCJKjp-Bold.otf'],
-      '/api/trips': ['./public/ogp/fonts/*.ttf', './public/ogp/fonts/NotoSansCJKjp-Bold.otf'],
-      '/users/[userId]/trips/[day]/opengraph-image': [
-        './public/ogp/fonts/NotoSansCJKjp-Bold.otf',
-        './public/ogp/site-card-20261124.jpg',
-      ],
-      '/users/[userId]/recap/2026/opengraph-image': [
-        './public/ogp/fonts/NotoSansCJKjp-Bold.otf',
-        './public/ogp/site-card-20261124.jpg',
-      ],
-      '/users/[userId]/prefectures/opengraph-image': [
-        './public/ogp/fonts/NotoSansCJKjp-Bold.otf',
-      ],
-      // フォントに加えテンプレート一式を含める。renderCard() がテンプレートSVGと
-      // 焼き込みモザイクを読むので、トレース対象から漏れると本番でカードが描けない。
-      // tools/verify-ogp-linux.js がこの一覧とアセット名の一致を検査する。
-      '/design-manholes/[id]/opengraph-image': [
-        './public/ogp/fonts/NotoSansCJKjp-Bold.otf',
-        './public/ogp/pokefuta_ogp_template.svg',
-        './public/ogp/manhole-photo-mosaic-left-600x630.webp',
-      ],
-    },
+  serverExternalPackages: ['sharp'],
+  outputFileTracingIncludes: {
+    // サイト共通の OG 画像（layout の OGP_IMAGE_URL）。renderOgpFallback もテンプレート一式を読む
+    '/opengraph-image': [
+      './public/ogp/fonts/NotoSansCJKjp-Bold.otf',
+      './public/ogp/pokefuta_ogp_template.svg',
+      './public/ogp/manhole-photo-mosaic-left-600x630.webp',
+    ],
+    '/manhole/[id]/opengraph-image': [
+      './public/ogp/fonts/NotoSansCJKjp-Bold.otf',
+      './public/ogp/pokefuta_ogp_template.svg',
+      './public/ogp/manhole-photo-mosaic-left-600x630.webp',
+    ],
+    '/share/photo/[photoId]/opengraph-image': [
+      './public/ogp/fonts/NotoSansCJKjp-Bold.otf',
+      './public/ogp/pokefuta_ogp_template.svg',
+      './public/ogp/manhole-photo-mosaic-left-600x630.webp',
+    ],
+    '/p/[photoId]/opengraph-image': [
+      './public/ogp/fonts/NotoSansCJKjp-Bold.otf',
+      './public/ogp/pokefuta_ogp_template.svg',
+      './public/ogp/manhole-photo-mosaic-left-600x630.webp',
+    ],
+    '/trips/[id]/card': ['./public/ogp/fonts/*.ttf', './public/ogp/fonts/NotoSansCJKjp-Bold.otf'],
+    '/api/trips': ['./public/ogp/fonts/*.ttf', './public/ogp/fonts/NotoSansCJKjp-Bold.otf'],
+    '/users/[userId]/trips/[day]/opengraph-image': [
+      './public/ogp/fonts/NotoSansCJKjp-Bold.otf',
+      './public/ogp/site-card-20261124.jpg',
+    ],
+    '/users/[userId]/recap/2026/opengraph-image': [
+      './public/ogp/fonts/NotoSansCJKjp-Bold.otf',
+      './public/ogp/site-card-20261124.jpg',
+    ],
+    '/users/[userId]/prefectures/opengraph-image': [
+      './public/ogp/fonts/NotoSansCJKjp-Bold.otf',
+    ],
+    // フォントに加えテンプレート一式を含める。renderCard() がテンプレートSVGと
+    // 焼き込みモザイクを読むので、トレース対象から漏れると本番でカードが描けない。
+    // tools/verify-ogp-linux.js がこの一覧とアセット名の一致を検査する。
+    '/design-manholes/[id]/opengraph-image': [
+      './public/ogp/fonts/NotoSansCJKjp-Bold.otf',
+      './public/ogp/pokefuta_ogp_template.svg',
+      './public/ogp/manhole-photo-mosaic-left-600x630.webp',
+    ],
   },
   // 画像最適化（/_next/image）は止める。next/image はどこでも使っておらず、写真は /api/photo と R2 から配る。
   // 生かしておくと、sharp（libheif）の RCE（GHSA-2xp9-vwfh-vxw4）や巨大画像の DoS を未認証で受ける入口になる。

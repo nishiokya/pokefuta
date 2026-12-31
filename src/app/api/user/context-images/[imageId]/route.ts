@@ -75,10 +75,8 @@ async function getAuthedClient(request: NextRequest) {
  *             schema:
  *               $ref: '#/components/schemas/Error'
  */
-export async function DELETE(
-  request: NextRequest,
-  { params }: { params: { imageId: string } }
-) {
+export async function DELETE(request: NextRequest, props: { params: Promise<{ imageId: string }> }) {
+  const params = await props.params;
   const auth = await getAuthedClient(request);
   if (!auth) {
     return NextResponse.json({ success: false, error: 'Authentication required' }, { status: 401 });
@@ -199,10 +197,8 @@ export async function DELETE(
  *             schema:
  *               $ref: '#/components/schemas/Error'
  */
-export async function PATCH(
-  request: NextRequest,
-  { params }: { params: { imageId: string } }
-) {
+export async function PATCH(request: NextRequest, props: { params: Promise<{ imageId: string }> }) {
+  const params = await props.params;
   const auth = await getAuthedClient(request);
   if (!auth) {
     return NextResponse.json({ success: false, error: 'Authentication required' }, { status: 401 });

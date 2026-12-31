@@ -3,6 +3,7 @@ import { renderRecap } from './renderRecap';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-export function GET(_request: Request, { params }: { params: { userId: string } }) {
+export async function GET(_request: Request, props: { params: Promise<{ userId: string }> }) {
+  const params = await props.params;
   return renderRecap(params.userId);
 }

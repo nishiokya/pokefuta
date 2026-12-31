@@ -10,9 +10,9 @@ export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 
 type RouteContext = {
-  params: {
+  params: Promise<{
     userId: string;
-  };
+  }>;
 };
 
 async function loadNotoSansCjk(): Promise<ArrayBuffer | null> {
@@ -25,7 +25,8 @@ async function loadNotoSansCjk(): Promise<ArrayBuffer | null> {
   }
 }
 
-export async function GET(_request: Request, { params }: RouteContext) {
+export async function GET(_request: Request, props: RouteContext) {
+  const params = await props.params;
   try {
   const [progress, fontData] = await Promise.all([
     loadPublicUserPrefectureProgress(params.userId),

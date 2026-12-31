@@ -67,12 +67,10 @@ import { verifyUser, authUnavailableResponse } from '@/lib/supabase/verified-use
 // ==========================================
 // POST /api/visits/[id]/like - いいね追加
 // ==========================================
-export async function POST(
-  request: NextRequest,
-  { params }: { params: { id: string } }
-) {
+export async function POST(request: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
-    const supabase = createRouteHandlerClient({ cookies });
+    const supabase = await createRouteHandlerClient({ cookies });
 
     // ✅ 1. 認証チェック
     const { user: authUser, unavailable: authUnavailable } = await verifyUser(supabase);
@@ -158,12 +156,10 @@ export async function POST(
 // ==========================================
 // DELETE /api/visits/[id]/like - いいね削除
 // ==========================================
-export async function DELETE(
-  request: NextRequest,
-  { params }: { params: { id: string } }
-) {
+export async function DELETE(request: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
-    const supabase = createRouteHandlerClient({ cookies });
+    const supabase = await createRouteHandlerClient({ cookies });
 
     // ✅ 1. 認証チェック
     const { user: authUser, unavailable: authUnavailable } = await verifyUser(supabase);

@@ -1,5 +1,5 @@
 version: 1
-# AWS Amplify Build Configuration for Next.js 14 App Router
+# AWS Amplify Build Configuration for Next.js 16 App Router
 # https://docs.amplify.aws/guides/hosting/nextjs/q/platform/js/
 
 frontend:

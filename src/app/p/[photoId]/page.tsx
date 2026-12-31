@@ -29,14 +29,15 @@ import PosterAvatar from '@/components/users/PosterAvatar';
 import { getVerifiedUser } from '@/lib/supabase/verified-user';
 
 type PageProps = {
-  params: {
+  params: Promise<{
     photoId: string;
-  };
+  }>;
 };
 
 export const dynamic = 'force-dynamic';
 
-export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+export async function generateMetadata(props: PageProps): Promise<Metadata> {
+  const params = await props.params;
   const photo = await loadPublicSharedPhoto(params.photoId);
 
   if (!photo) {
@@ -82,22 +83,23 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 // 写真の詳細ページに来た UA を1行だけ CloudWatch に残す。Amplify のアクセスログは
 // pokefuta.com の分を選べず、全写真を巡回したクローラーの正体が分からなかった（2026-11-23）。
 // IP やクッキーは出さない。grep しやすいよう接頭辞を固定する
-function logPhotoPageUserAgent(photoId: string) {
+async function logPhotoPageUserAgent(photoId: string) {
   try {
-    const ua = headers().get('user-agent') ?? '';
+    const ua = (await headers()).get('user-agent') ?? '';
     console.log(`[photo-page-ua] ${JSON.stringify({ photo: photoId, ua: ua.slice(0, 300) })}`);
   } catch {
     // ログが出せなくても表示は止めない
   }
 }
 
-export default async function SharedPhotoPage({ params }: PageProps) {
-  logPhotoPageUserAgent(params.photoId);
+export default async function SharedPhotoPage(props: PageProps) {
+  const params = await props.params;
+  await logPhotoPageUserAgent(params.photoId);
   const photo = await loadPublicSharedPhoto(params.photoId);
 
   if (!photo) notFound();
 
-  const supabase = createServerClient();
+  const supabase = await createServerClient();
   const authUser = await getVerifiedUser(supabase);
   const isOwner = authUser?.id === photo.visit.user_id;
 

@@ -1,13 +1,14 @@
 import { permanentRedirect } from 'next/navigation';
 
 type PageProps = {
-  params: {
+  params: Promise<{
     photoId: string;
-  };
+  }>;
 };
 
 export const dynamic = 'force-dynamic';
 
-export default function LegacySharedPhotoPage({ params }: PageProps) {
+export default async function LegacySharedPhotoPage(props: PageProps) {
+  const params = await props.params;
   permanentRedirect(`/p/${params.photoId}`);
 }

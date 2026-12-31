@@ -8,7 +8,8 @@ export const metadata = {
   alternates: { canonical: `${SITE_URL}/ranking/likes` },
 };
 
-export default function LikesRankingPage({ searchParams }: { searchParams: { month?: string } }) {
+export default async function LikesRankingPage(props: { searchParams: Promise<{ month?: string }> }) {
+  const searchParams = await props.searchParams;
   return (
     <PCShell className="pb-32 pt-5">
       <main className="space-y-4 text-[#4F3828]">

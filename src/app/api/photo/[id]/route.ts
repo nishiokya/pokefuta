@@ -83,10 +83,8 @@ export const fetchCache = 'force-no-store';
  *       404:
  *         description: 写真が見つかりません
  */
-export async function GET(
-  request: NextRequest,
-  { params }: { params: { id: string } }
-) {
+export async function GET(request: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
     const photoId = params.id;
     const { searchParams } = new URL(request.url);
@@ -120,7 +118,7 @@ export async function GET(
     let readCookies = false;
     if (!error && !photo) {
       readCookies = true;
-      const supabase = createRouteHandlerClient({ cookies });
+      const supabase = await createRouteHandlerClient({ cookies });
       const authUser = await getVerifiedUser(supabase);
       viewerUserId = authUser?.id ?? null;
       if (viewerUserId) {
@@ -193,12 +191,10 @@ export async function GET(
 }
 
 // Delete a photo
-export async function DELETE(
-  request: NextRequest,
-  { params }: { params: { id: string } }
-) {
+export async function DELETE(request: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
-    const supabase = createRouteHandlerClient({ cookies });
+    const supabase = await createRouteHandlerClient({ cookies });
     const photoId = params.id;
 
     // ✅ 1. 認証チェック

@@ -41,9 +41,9 @@ import { PublicVisit, loadPublicUserProgressFor, loadPublicUserVisits } from '@/
 import { DEX_MAP_URL } from '@/lib/prefectureSlug';
 
 type PageProps = {
-  params: {
+  params: Promise<{
     userId: string;
-  };
+  }>;
 };
 
 export const dynamic = 'force-dynamic';
@@ -64,7 +64,8 @@ const getPageUrl = (userId: string) => `${SITE_URL}/users/${encodeURIComponent(u
 const getOgpImageUrl = (data: StampbookOgpVersionInput & { userId: string }) =>
   `${getPageUrl(data.userId)}/opengraph-image?v=${stampbookOgpVersion(data)}`;
 
-export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+export async function generateMetadata(props: PageProps): Promise<Metadata> {
+  const params = await props.params;
   const data = await loadPublicUserVisits(params.userId);
 
   if (!data) {
@@ -137,7 +138,8 @@ function groupVisitsByPrefecture(visits: PublicVisit[]): PrefectureGroup[] {
   }));
 }
 
-export default async function UserVisitsPage({ params }: PageProps) {
+export default async function UserVisitsPage(props: PageProps) {
+  const params = await props.params;
   const visitsPromise = loadPublicUserVisits(params.userId);
   const [data, progress, snapshot, representatives, designManholeCount, plushCount, snowCount] = await Promise.all([
     visitsPromise,

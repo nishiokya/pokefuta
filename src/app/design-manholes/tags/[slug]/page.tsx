@@ -26,7 +26,7 @@ export const fetchCache = 'force-no-store';
 
 const PAGE_SIZE = 48;
 
-type PageProps = { params: { slug: string }; searchParams?: { page?: string | string[] } };
+type PageProps = { params: Promise<{ slug: string }>; searchParams?: Promise<{ page?: string | string[] }> };
 
 /** 見出し。「野球のマンホール」のように名前がもう「マンホール」で終わるものには重ねない */
 function headingOf(group: DesignManholeTagGroup): string {
@@ -52,7 +52,9 @@ async function loadTagPage(slug: string) {
   return { group, items, chips, tagData, total: designManholes.length };
 }
 
-export async function generateMetadata({ params, searchParams }: PageProps): Promise<Metadata> {
+export async function generateMetadata(props: PageProps): Promise<Metadata> {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const page = parseListPage(searchParams?.page) ?? 1;
   const loaded = await loadTagPage(params.slug).catch(() => null);
   if (!loaded) return { title: `デザインマンホール | ${SITE_NAME}` };
@@ -77,7 +79,9 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
   };
 }
 
-export default async function DesignManholeTagPage({ params, searchParams }: PageProps) {
+export default async function DesignManholeTagPage(props: PageProps) {
+  const searchParams = await props.searchParams;
+  const params = await props.params;
   const page = parseListPage(searchParams?.page);
   if (page === null) notFound();
 

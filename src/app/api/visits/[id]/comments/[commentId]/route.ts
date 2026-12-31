@@ -6,10 +6,11 @@ import { verifyUser, authUnavailableResponse } from '@/lib/supabase/verified-use
 
 export async function DELETE(
   _request: Request,
-  { params }: { params: { id: string; commentId: string } }
+  props: { params: Promise<{ id: string; commentId: string }> }
 ) {
+  const params = await props.params;
   try {
-    const supabase = createRouteHandlerClient({ cookies });
+    const supabase = await createRouteHandlerClient({ cookies });
 
     const { user: authUser, unavailable: authUnavailable } = await verifyUser(supabase);
 

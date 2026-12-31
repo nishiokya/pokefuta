@@ -112,7 +112,7 @@ export async function GET(request: NextRequest) {
 
     if (supabaseUrl && supabaseKey && !supabaseUrl.includes('dummy')) {
       try {
-        const supabase = createRouteHandlerClient({ cookies });
+        const supabase = await createRouteHandlerClient({ cookies });
         const authUser = await getVerifiedUser(supabase);
         const userId = authUser?.id || null;
 
@@ -210,7 +210,7 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    const supabase = createRouteHandlerClient({ cookies });
+    const supabase = await createRouteHandlerClient({ cookies });
     const body = await request.json();
 
     const { title, prefecture, municipality, latitude, longitude, detail_url, pokemons } = body;

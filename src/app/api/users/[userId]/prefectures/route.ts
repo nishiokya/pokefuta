@@ -4,12 +4,13 @@ import { loadPublicUserPrefectureProgress } from '@/lib/user-prefecture-progress
 export const dynamic = 'force-dynamic';
 
 type RouteContext = {
-  params: {
+  params: Promise<{
     userId: string;
-  };
+  }>;
 };
 
-export async function GET(_request: NextRequest, { params }: RouteContext) {
+export async function GET(_request: NextRequest, props: RouteContext) {
+  const params = await props.params;
   try {
     const progress = await loadPublicUserPrefectureProgress(params.userId);
 

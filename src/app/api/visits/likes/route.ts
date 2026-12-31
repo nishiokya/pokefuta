@@ -26,7 +26,7 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const supabase = createRouteHandlerClient({ cookies });
+    const supabase = await createRouteHandlerClient({ cookies });
 
     const viewer = await getVerifiedUser(supabase);
     const likes: Record<string, { likes: number; userLiked: boolean }> = {};

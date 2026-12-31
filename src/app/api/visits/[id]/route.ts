@@ -54,12 +54,10 @@ import { verifyUser, authUnavailableResponse } from '@/lib/supabase/verified-use
  *       404:
  *         description: 訪問記録が見つからない
  */
-export async function PATCH(
-  request: NextRequest,
-  { params }: { params: { id: string } }
-) {
+export async function PATCH(request: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
-    const supabase = createRouteHandlerClient({ cookies });
+    const supabase = await createRouteHandlerClient({ cookies });
     const visitId = params.id;
 
     const { user: authUser, unavailable: authUnavailable } = await verifyUser(supabase);
@@ -217,12 +215,10 @@ export async function PATCH(
 }
 
 // Delete a visit and all photos attached to it.
-export async function DELETE(
-  request: NextRequest,
-  { params }: { params: { id: string } }
-) {
+export async function DELETE(request: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params;
   try {
-    const supabase = createRouteHandlerClient({ cookies });
+    const supabase = await createRouteHandlerClient({ cookies });
     const visitId = params.id;
 
     const { user: authUser, unavailable: authUnavailable } = await verifyUser(supabase);

@@ -28,7 +28,7 @@ import { OGP_IMAGE_VERSION, SITE_NAME, SITE_URL } from '@/lib/constants';
 import type { DesignManhole } from '@/types/database';
 
 type Props = {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 };
 
 export const dynamic = 'force-dynamic';
@@ -46,7 +46,8 @@ const displayTitle = (title: string | null) => title || 'デザインマンホ�
 const TAG_CLASS =
   'inline-flex items-center gap-1 rounded-full border border-dm-line/25 bg-dm-line/5 px-2.5 py-1 text-xs font-bold text-dm-line';
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata(props: Props): Promise<Metadata> {
+  const params = await props.params;
   const designManhole = await loadDesignManholeForPage(params.id);
   if (!designManhole) {
     return NOT_FOUND_METADATA;
@@ -80,7 +81,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function Page({ params }: Props) {
+export default async function Page(props: Props) {
+  const params = await props.params;
   const designManhole = await loadDesignManholeForPage(params.id);
   if (!designManhole) {
     notFound();

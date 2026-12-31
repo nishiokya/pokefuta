@@ -101,9 +101,9 @@ function successHeaders(timings: Timings, cacheStatus: string, degraded: boolean
 }
 
 type RouteContext = {
-  params: {
+  params: Promise<{
     userId: string;
-  };
+  }>;
 };
 
 type PhotoKeyRow = {
@@ -256,7 +256,8 @@ async function pickMedals(
   return { medals, more: badges.prefectures.length + badges.pokemon.length - medals.length, lidFailures };
 }
 
-export async function GET(request: Request, { params }: RouteContext) {
+export async function GET(request: Request, props: RouteContext) {
+  const params = await props.params;
   const timings: Timings = new Map();
   const startedAt = performance.now();
   try {

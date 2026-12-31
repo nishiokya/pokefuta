@@ -103,7 +103,7 @@ export async function POST(request: NextRequest) {
 
   try {
     // 1. 認証（image-upload と同じ cookie セッション方式）
-    const supabase = createRouteHandlerClient({ cookies });
+    const supabase = await createRouteHandlerClient({ cookies });
     const { user: authUser, unavailable: authUnavailable } = await verifyUser(supabase);
     if (authUnavailable) return authUnavailableResponse();
     if (!authUser) {

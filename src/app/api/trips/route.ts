@@ -11,7 +11,7 @@ export async function POST(request: Request) {
   if (request.headers.get('content-type')?.split(';')[0] !== 'application/json') {
     return new Response(null, { status: 415 });
   }
-  const { user, unavailable } = await verifyUser(createRouteHandlerClient());
+  const { user, unavailable } = await verifyUser(await createRouteHandlerClient());
   if (unavailable) return authUnavailableResponse();
   if (!user) return new Response(null, { status: 401 });
   const input = selection(await request.json().catch(() => null));

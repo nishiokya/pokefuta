@@ -153,11 +153,11 @@ const everyLiteralGuardedBy = (source, guard) =>
 // ファイルを丸ごと素通しにせず、安全の根拠になっている形がまだあるかを毎回確かめる。
 const ROUTE_ALLOWLIST = {
   'src/app/api/visits/route.ts': {
-    reason: '認証クッキー付きのリクエストは hasSupabaseAuthCookie() で private, no-store。public はクッキー無しのときだけ',
-    // `… || hasSupabaseAuthCookie() ? 'private, no-store' : <ここ>`（文をまたがない）
-    check: (s) => everyLiteralGuardedBy(
+    reason: '認証クッキー付きのリクエストは初回に取得する hasAuthCookie で private, no-store。public はクッキー無しのときだけ',
+    // `… || hasAuthCookie ? 'private, no-store' : <ここ>`（文をまたがない）
+    check: (s) => /const hasAuthCookie = await hasSupabaseAuthCookie\(\);\s*const supabase = await createRouteHandlerClient\(/.test(s) && everyLiteralGuardedBy(
       s,
-      /hasSupabaseAuthCookie\(\)\s*\?\s*['"]private,\s*no-store['"]\s*:[^;]*$/
+      /hasAuthCookie\s*\?\s*['"]private,\s*no-store['"]\s*:[^;]*$/
     ),
   },
   'src/app/api/photo/[id]/avatar/route.ts': {

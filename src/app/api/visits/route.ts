@@ -22,7 +22,7 @@ import { verifyUser, authUnavailableResponse } from '@/lib/supabase/verified-use
  * 取れなかった蓋は null にして一覧は返す。
  */
 async function loadLatestManholeComments(
-  supabase: ReturnType<typeof createRouteHandlerClient>,
+  supabase: Awaited<ReturnType<typeof createRouteHandlerClient>>,
   manholeIds: number[]
 ): Promise<Array<readonly [number, LatestManholeComment | null]>> {
   if (manholeIds.length === 0) return [];
@@ -188,7 +188,9 @@ function sortVisitPhotos<T extends { is_landscape?: boolean | null; created_at?:
  */
 export async function GET(request: NextRequest) {
   try {
-    const supabase = createRouteHandlerClient({ cookies });
+    // セッション更新の前に、元のリクエストに認証クッキーがあったかを記録する。
+    const hasAuthCookie = await hasSupabaseAuthCookie();
+    const supabase = await createRouteHandlerClient({ cookies });
     const { searchParams } = new URL(request.url);
 
     // Optional filters
@@ -237,7 +239,7 @@ export async function GET(request: NextRequest) {
     // 蓋の表示名は図鑑のスナップショットの name を正本にする（Supabase の manhole には無い）。
     // Supabase の問い合わせと並行して取りに行く（上限つき。時間切れなら title に落ちる）
     // トップはギフト・募集欄用にブラウザが同じ図鑑を読む。API 側ではその取得を待たない。
-    const homeRequested = searchParams.get('view') === 'home' && withPhotos === 'true' && !hasSupabaseAuthCookie();
+    const homeRequested = searchParams.get('view') === 'home' && withPhotos === 'true' && !hasAuthCookie;
     const snapshotNamesPromise = homeRequested ? new Map<number, string>() : fetchSnapshotNames();
 
     // Get user (optional - for authenticated users)
@@ -282,7 +284,7 @@ export async function GET(request: NextRequest) {
       }, {
         headers: {
           // 通常の形と同じ規則（下の Cache-Control の説明を参照）
-          'Cache-Control': viewerUserId || hasSupabaseAuthCookie()
+          'Cache-Control': viewerUserId || hasAuthCookie
             ? 'private, no-store'
             : 'public, s-maxage=60, stale-while-revalidate=300',
         },
@@ -330,7 +332,7 @@ export async function GET(request: NextRequest) {
         })),
       }, {
         headers: {
-          'Cache-Control': viewerUserId || hasSupabaseAuthCookie()
+          'Cache-Control': viewerUserId || hasAuthCookie
             ? 'private, no-store'
             : 'public, s-maxage=60, stale-while-revalidate=300',
         },
@@ -659,7 +661,7 @@ export async function GET(request: NextRequest) {
       }));
       return NextResponse.json({ success: true, visits: cards }, {
         headers: {
-          'Cache-Control': hasSupabaseAuthCookie()
+          'Cache-Control': hasAuthCookie
             ? 'private, no-store'
             : 'public, s-maxage=30, stale-while-revalidate=120',
         },
@@ -706,7 +708,7 @@ export async function GET(request: NextRequest) {
         // CDN で共有キャッシュさせ、Lambda 起動ごと削減する。
         // 認証クッキー付きのリクエストは、ログイン判定の結果にかかわらずキャッシュ禁止。
         // セッション更新の Set-Cookie が共有キャッシュに乗ると別人に配られる。
-        'Cache-Control': viewerUserId || hasSupabaseAuthCookie()
+        'Cache-Control': viewerUserId || hasAuthCookie
           ? 'private, no-store'
           // ギフトの有無は 30 秒で入れ替えるが、切れた直後に待たせると DB の重さがそのまま
           // 利用者に出るので、裏で取り直す間は古い応答を返す
