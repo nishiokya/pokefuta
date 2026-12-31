@@ -10,7 +10,7 @@ import { Manhole } from '@/types/database';
 import { fetchAllManholes } from '@/lib/manhole-list-client';
 import { matchesManholeQuery } from '@/lib/manhole-search';
 import { manholeDisplayName, manholeHeadingPlace, pokemonText, filterPokemons } from '@/lib/manhole-label';
-import { distanceToManholeKm, isValidCoordinates, MAX_DISTANCE_KM } from '@/lib/location';
+import { calculateDistance, isValidCoordinates, MAX_DISTANCE_KM } from '@/lib/location';
 import { findNearbyPickCandidates, NEARBY_PICK_MAX_KM, type NearbyCandidate } from '@/lib/upload-nearby-candidates';
 import { buildAutoVisitNote, extractPhotoMetadata, type PhotoMetadata } from '@/lib/photo-exif';
 import { createBrowserClient } from '@/lib/supabase/client';
@@ -459,8 +459,7 @@ function UploadPageInner() {
 
     manholes.forEach(manhole => {
       if (manhole.latitude != null && manhole.longitude != null) {
-        // 移設された蓋は移設前の位置とも測る
-        const distance = distanceToManholeKm(lat, lng, { id: manhole.id, latitude: manhole.latitude, longitude: manhole.longitude });
+        const distance = calculateDistance(lat, lng, manhole.latitude, manhole.longitude);
         if (distance < minDistance && distance <= MAX_DISTANCE_KM) { // 50m以内
           minDistance = distance;
           nearest = manhole;
@@ -498,7 +497,7 @@ function UploadPageInner() {
       // 300m 以内なら位置情報付き（nearby_pick）、それより遠ければ位置情報を使わず運営が目で確かめる
       // 候補の一覧は件数を絞っているので、一覧に入っているかでなく距離で決める
       const hintWithinPick = hint.latitude != null && hint.longitude != null &&
-        distanceToManholeKm(lat, lng, { id: hint.id, latitude: hint.latitude, longitude: hint.longitude }) <= NEARBY_PICK_MAX_KM;
+        calculateDistance(lat, lng, hint.latitude, hint.longitude) <= NEARBY_PICK_MAX_KM;
       return hintWithinPick
         ? { photoStatus: 'valid', matchedManhole: hint, nearbyPicked: true, gpsIgnored: false }
         : { photoStatus: 'valid_no_gps', matchedManhole: hint, nearbyPicked: false, gpsIgnored: true };
@@ -690,11 +689,11 @@ function UploadPageInner() {
     }
 
     // 位置情報なしの投稿（位置情報を使わないと選んだものを含む）は、確かめる位置が無い
-    // 移設された蓋は移設前の位置とも測る（サーバーと同じ）
-    const distance = photo.photoStatus === 'valid_no_gps' ? 0 : distanceToManholeKm(
+    const distance = photo.photoStatus === 'valid_no_gps' ? 0 : calculateDistance(
       photo.metadata.latitude as number,
       photo.metadata.longitude as number,
-      { id: photo.matchedManhole.id, latitude: photo.matchedManhole.latitude, longitude: photo.matchedManhole.longitude }
+      photo.matchedManhole.latitude,
+      photo.matchedManhole.longitude
     );
 
     const maxDistanceKm = photo.nearbyPicked ? NEARBY_PICK_MAX_KM : MAX_DISTANCE_KM;
@@ -1366,10 +1365,11 @@ function UploadPageInner() {
             const distanceM =
               isValidCoordinates(selectedPhoto.metadata.latitude, selectedPhoto.metadata.longitude) &&
               m.latitude != null && m.longitude != null
-                ? Math.round(distanceToManholeKm(
+                ? Math.round(calculateDistance(
                     selectedPhoto.metadata.latitude as number,
                     selectedPhoto.metadata.longitude as number,
-                    { id: m.id, latitude: m.latitude, longitude: m.longitude }
+                    m.latitude,
+                    m.longitude
                   ) * 1000)
                 : null;
             if (selectedPhoto.photoStatus === 'valid_no_gps') {
