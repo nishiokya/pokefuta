@@ -396,8 +396,7 @@ function UploadPageInner() {
 
       const { blockReason, message, ...judged } = judgeByGps(
         photo.metadata.latitude as number,
-        photo.metadata.longitude as number,
-        photo.metadata.datetime
+        photo.metadata.longitude as number
       );
       if (!blockReason) return { ...photo, ...judged, error: undefined };
       const ref = makeErrorRef(blockReason);
@@ -452,7 +451,7 @@ function UploadPageInner() {
     return manholes.find(m => m.id === hintManholeId);
   }, [hintManholeId, manholes]);
 
-  const findNearestManhole = useCallback((lat: number, lng: number, shotAt?: string): Manhole | undefined => {
+  const findNearestManhole = useCallback((lat: number, lng: number): Manhole | undefined => {
     if (!manholes.length) return undefined;
 
     let nearest: Manhole | undefined;
@@ -460,8 +459,8 @@ function UploadPageInner() {
 
     manholes.forEach(manhole => {
       if (manhole.latitude != null && manhole.longitude != null) {
-        // 移設された蓋は、移設より前に撮った写真だけ移設前の位置とも測る
-        const distance = distanceToManholeKm(lat, lng, { id: manhole.id, latitude: manhole.latitude, longitude: manhole.longitude }, shotAt);
+        // 移設された蓋は移設前の位置とも測る
+        const distance = distanceToManholeKm(lat, lng, { id: manhole.id, latitude: manhole.latitude, longitude: manhole.longitude });
         if (distance < minDistance && distance <= MAX_DISTANCE_KM) { // 50m以内
           minDistance = distance;
           nearest = manhole;
@@ -480,8 +479,8 @@ function UploadPageInner() {
 
   // 位置情報のある写真の判定。マンホール詳細から来ていて、写真の位置が 50m 以内の別の蓋を指すときは
   // 勝手にそちらへ投稿せず、どちらの蓋か選んでもらう（古い位置情報が入った写真で別の蓋に投稿されないように）
-  const judgeByGps = useCallback((lat: number, lng: number, shotAt?: string): GpsJudgement => {
-    const nearest = findNearestManhole(lat, lng, shotAt);
+  const judgeByGps = useCallback((lat: number, lng: number): GpsJudgement => {
+    const nearest = findNearestManhole(lat, lng);
     const hint = findHintManhole();
     if (nearest && hint && nearest.id !== hint.id) {
       return {
@@ -499,7 +498,7 @@ function UploadPageInner() {
       // 300m 以内なら位置情報付き（nearby_pick）、それより遠ければ位置情報を使わず運営が目で確かめる
       // 候補の一覧は件数を絞っているので、一覧に入っているかでなく距離で決める
       const hintWithinPick = hint.latitude != null && hint.longitude != null &&
-        distanceToManholeKm(lat, lng, { id: hint.id, latitude: hint.latitude, longitude: hint.longitude }, shotAt) <= NEARBY_PICK_MAX_KM;
+        distanceToManholeKm(lat, lng, { id: hint.id, latitude: hint.latitude, longitude: hint.longitude }) <= NEARBY_PICK_MAX_KM;
       return hintWithinPick
         ? { photoStatus: 'valid', matchedManhole: hint, nearbyPicked: true, gpsIgnored: false }
         : { photoStatus: 'valid_no_gps', matchedManhole: hint, nearbyPicked: false, gpsIgnored: true };
@@ -565,7 +564,7 @@ function UploadPageInner() {
       distanceError = withErrorRef(missingGpsMessage, funnel.blocked('invalid_gps', 'photo'));
     } else if (manholes.length > 0) { // マンホール一覧が利用可能な場合のみ判定
       // isValidCoordinates が true の場合、lat/lng は有効な数値
-      const judged = judgeByGps(metadata.latitude as number, metadata.longitude as number, metadata.datetime);
+      const judged = judgeByGps(metadata.latitude as number, metadata.longitude as number);
       photoStatus = judged.photoStatus;
       matchedManhole = judged.matchedManhole;
       nearbyCandidates = judged.nearbyCandidates;
@@ -695,8 +694,7 @@ function UploadPageInner() {
     const distance = photo.photoStatus === 'valid_no_gps' ? 0 : distanceToManholeKm(
       photo.metadata.latitude as number,
       photo.metadata.longitude as number,
-      { id: photo.matchedManhole.id, latitude: photo.matchedManhole.latitude, longitude: photo.matchedManhole.longitude },
-      photo.metadata.datetime
+      { id: photo.matchedManhole.id, latitude: photo.matchedManhole.latitude, longitude: photo.matchedManhole.longitude }
     );
 
     const maxDistanceKm = photo.nearbyPicked ? NEARBY_PICK_MAX_KM : MAX_DISTANCE_KM;
@@ -1056,8 +1054,7 @@ function UploadPageInner() {
     const photoId = selectedPhoto.id;
     const { blockReason, message, ...judged } = judgeByGps(
       selectedPhoto.metadata.latitude as number,
-      selectedPhoto.metadata.longitude as number,
-      selectedPhoto.metadata.datetime
+      selectedPhoto.metadata.longitude as number
     );
     const error = blockReason ? withErrorRef(message as string, blockGpsJudgement(blockReason)) : undefined;
     setPhotos(prev => prev.map(p => p.id === photoId
@@ -1372,8 +1369,7 @@ function UploadPageInner() {
                 ? Math.round(distanceToManholeKm(
                     selectedPhoto.metadata.latitude as number,
                     selectedPhoto.metadata.longitude as number,
-                    { id: m.id, latitude: m.latitude, longitude: m.longitude },
-                    selectedPhoto.metadata.datetime
+                    { id: m.id, latitude: m.latitude, longitude: m.longitude }
                   ) * 1000)
                 : null;
             if (selectedPhoto.photoStatus === 'valid_no_gps') {

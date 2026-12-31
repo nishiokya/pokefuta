@@ -142,18 +142,13 @@ test('保存されたか分からない失敗: 5xx と読めない成功応答�
   assert.equal(isUncertainSendFailure(200, true, { success: false }), false);
 });
 
-test('移設された蓋（184 高千穂）は、移設より前に撮った写真なら移設前の位置でも見つかる', () => {
+test('移設された蓋（184 高千穂）は移設前の位置でも近い蓋として見つかる', () => {
   const takachiho = { id: 184, latitude: 32.70837, longitude: 131.300445 }; // 移設先
-  const other = { id: 999, latitude: 32.70837, longitude: 131.300445 }; // 移設前の位置を持たない蓋
-  const before = new Date('2026-12-01T10:00:00+09:00');
-  const after = new Date('2026-12-25T10:00:00+09:00');
+  const other = { id: 999, latitude: 32.70837, longitude: 131.300445 }; // 同じ座標で移設前の位置を持たない蓋
   // 移設前の場所（三田井1099-1）の近く
-  const near = findNearestManholeAnyDistance(32.707760, 131.305900, [takachiho], before);
+  const near = findNearestManholeAnyDistance(32.707760, 131.305900, [takachiho]);
   assert.equal(near?.manhole.id, 184);
   assert.ok((near?.distanceM ?? Infinity) < 5);
-  // 移設の後に撮った写真・撮影日時の無い写真・別の蓋は、今の位置だけで測る
-  for (const [m, shotAt] of [[takachiho, after], [takachiho, undefined], [other, before]] as const) {
-    const far = findNearestManholeAnyDistance(32.707760, 131.305900, [m], shotAt);
-    assert.ok((far?.distanceM ?? 0) > 400);
-  }
+  const far = findNearestManholeAnyDistance(32.707760, 131.305900, [other]);
+  assert.ok((far?.distanceM ?? 0) > 400);
 });

@@ -99,15 +99,14 @@ export function isUncertainSendFailure(status: number, ok: boolean, body: unknow
 export function findNearestManholeAnyDistance<M extends BulkManhole>(
   lat: number,
   lng: number,
-  manholes: M[],
-  shotAt?: Date | null
+  manholes: M[]
 ): NearestManhole<M> | null {
   let nearest: M | null = null;
   let minKm = Infinity;
   for (const manhole of manholes) {
     if (manhole.latitude == null || manhole.longitude == null) continue;
-    // 移設された蓋は、移設より前に撮った写真だけ移設前の位置とも測る
-    const km = distanceToManholeKm(lat, lng, { id: manhole.id, latitude: manhole.latitude, longitude: manhole.longitude }, shotAt);
+    // 移設された蓋は移設前の位置とも測る
+    const km = distanceToManholeKm(lat, lng, { id: manhole.id, latitude: manhole.latitude, longitude: manhole.longitude });
     if (km < minKm) {
       minKm = km;
       nearest = manhole;
@@ -142,7 +141,7 @@ export function classifyBulkPhotos<M extends BulkManhole>(
       statusById[photo.id] = 'no_gps';
       continue;
     }
-    const nearest = findNearestManholeAnyDistance(photo.latitude as number, photo.longitude as number, manholes, photo.shotAt);
+    const nearest = findNearestManholeAnyDistance(photo.latitude as number, photo.longitude as number, manholes);
     if (!nearest || nearest.distanceKm > MAX_DISTANCE_KM) {
       far.push({ photoId: photo.id, nearest });
       statusById[photo.id] = 'far';
