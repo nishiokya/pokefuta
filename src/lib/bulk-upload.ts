@@ -1,4 +1,4 @@
-import { calculateDistance, isValidCoordinates, MAX_DISTANCE_KM } from './location';
+import { distanceToManholeKm, isValidCoordinates, MAX_DISTANCE_KM } from './location';
 
 // /upload/bulk の振り分け。写真ごとに最寄りの蓋を当て、「蓋 × 撮影日（日本時間）」の訪問にまとめる。
 // 画面から切り離して、node:test で確かめられるようにしている。
@@ -105,7 +105,8 @@ export function findNearestManholeAnyDistance<M extends BulkManhole>(
   let minKm = Infinity;
   for (const manhole of manholes) {
     if (manhole.latitude == null || manhole.longitude == null) continue;
-    const km = calculateDistance(lat, lng, manhole.latitude, manhole.longitude);
+    // 移設された蓋は移設前の位置とも測る
+    const km = distanceToManholeKm(lat, lng, { id: manhole.id, latitude: manhole.latitude, longitude: manhole.longitude });
     if (km < minKm) {
       minKm = km;
       nearest = manhole;

@@ -9,7 +9,7 @@ import { loadPublicDisplayNameMap } from '@/lib/public-display-names';
 import sharp from 'sharp';
 import { sniffImageFormat } from '@/lib/image-sniff';
 import { storage, generateStorageKey, deriveSmallKey } from '@/lib/storage';
-import { calculateDistance, isValidCoordinates, extractCoordinatesFromWKB } from '@/lib/location';
+import { distanceToManholeKm, isValidCoordinates, extractCoordinatesFromWKB } from '@/lib/location';
 import { allowedUploadDistanceKm } from '@/lib/upload-nearby-candidates';
 import { PHOTO_SIGNED_URL_TTL_SECONDS } from '@/lib/constants';
 import { classifySubmissionError } from '@/lib/api-error-code';
@@ -330,8 +330,9 @@ export async function POST(request: NextRequest) {
 
     // ✅ マンホール位置との距離チェック（50m以内）。位置情報なしの投稿は確かめる位置が無い。
     // 50m 以内に蓋が無く、投稿者が近くの候補から自分で選んだ投稿（nearby_pick）だけ 300m まで許す
+    // 移設された蓋は移設前の位置とも測る（RELOCATED_MANHOLE_PREVIOUS_LOCATIONS）
     const distance = hasCoordinates
-      ? calculateDistance(lat!, lng!, manholeLatitude, manholeLongitude)
+      ? distanceToManholeKm(lat!, lng!, { id: manholeIdInt, latitude: manholeLatitude, longitude: manholeLongitude })
       : 0;
     const distanceThreshold = allowedUploadDistanceKm(nearbyPick);
     if (distance > distanceThreshold) {

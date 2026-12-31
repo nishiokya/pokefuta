@@ -141,3 +141,14 @@ test('保存されたか分からない失敗: 5xx と読めない成功応答�
   assert.equal(isUncertainSendFailure(200, true, null), true);
   assert.equal(isUncertainSendFailure(200, true, { success: false }), false);
 });
+
+test('移設された蓋（184 高千穂）は移設前の位置でも近い蓋として見つかる', () => {
+  const takachiho = { id: 184, latitude: 32.70837, longitude: 131.300445 }; // 移設先
+  const other = { id: 999, latitude: 32.70837, longitude: 131.300445 }; // 同じ座標で移設前の位置を持たない蓋
+  // 移設前の場所（三田井1099-1）の近く
+  const near = findNearestManholeAnyDistance(32.707760, 131.305900, [takachiho]);
+  assert.equal(near?.manhole.id, 184);
+  assert.ok((near?.distanceM ?? Infinity) < 5);
+  const far = findNearestManholeAnyDistance(32.707760, 131.305900, [other]);
+  assert.ok((far?.distanceM ?? 0) > 400);
+});
