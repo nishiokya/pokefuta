@@ -1,0 +1,49 @@
+name: Public images sync
+
+# 公開写真の縮小版を img.pokefuta.com へ置く・消す処理を呼ぶだけ。R2 と DB の鍵は持たない。
+# いまは手動だけ。並行稼働を始めるときに schedule（30分ごと、点検は1日1回）を足す。
+on:
+  workflow_dispatch:
+    inputs:
+      kinds:
+        description: '置く種類（none なら掃除だけ）'
+        type: choice
+        options: ['none', 'design', 'photo']
+        default: none
+      ids:
+        description: '対象の ID（カンマ区切り、50件まで。空なら全部）'
+        default: ''
+      limit:
+        description: '1回に置く枚数（1〜200）'
+        default: '20'
+      audit:
+        description: 'バケットと台帳の突き合わせ'
+        type: boolean
+        default: true
+
+permissions: {}
+concurrency:
+  group: public-images
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Call the sync API
+        env:
+          TOKEN: ${{ secrets.PUBLIC_IMAGES_SYNC_TOKEN }}
+          KINDS: ${{ inputs.kinds }}
+          IDS: ${{ inputs.ids }}
+          LIMIT: ${{ inputs.limit }}
+          AUDIT: ${{ inputs.audit }}
+        run: |
+          body=$(jq -nc --arg k "$KINDS" --arg ids "$IDS" --argjson limit "$LIMIT" --argjson audit "$AUDIT" '
+            {kinds: (if $k == "none" then [] else [$k] end), limit: $limit, audit: $audit}
+            + (if $ids == "" then {} else {ids: ($ids | split(",") | map(gsub("\\s"; "")))} end)')
+          curl -sS --fail-with-body --max-time 60 -X POST https://pokefuta.com/api/internal/public-images \
+            -H "x-sync-token: $TOKEN" -H 'content-type: application/json' -d "$body" -o result.json || { cat result.json; exit 1; }
+          jq . result.json
+          # 消し残し・書き損じがあれば失敗にして気づけるようにする
+          jq -e '.errors == 0 and .status.oldest_doomed_minutes < 120 and (.audit == null or .audit.complete)' result.json >/dev/null
