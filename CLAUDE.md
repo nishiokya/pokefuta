@@ -128,6 +128,7 @@ DDL 後は PostgREST がスキーマを認識しているかも確かめる。�
 | `npm run verify:design-manhole-trigger` | 近接レビュー強制のトリガと RLS を実際に INSERT して確認 | `supabase start` でローカルスタックが起動 |
 | `npm run verify:photo-visibility` | photo の列権限と RLS を実際にロールを切り替えて確認（exif が anon から見えないこと、非公開写真が隠れること、INSERT の RETURNING が権限で落ちないこと） | `supabase start` でローカルスタックが起動 |
 | `npm run verify:storage-key-integrity` | photo を利用者の権限で更新できないこと、使用済みの `storage_key` を利用者が登録できないことと置き場所の検査（photo / design_manhole / photo_context_image）、通常の投稿・削除が通ること | `supabase start` でローカルスタックが起動 |
+| `npm run verify:public-image-copy` | 公開バケットに置いた縮小版の台帳。非公開・削除・回転で撤去待ちになること、複写中の非公開化、利用者から触れないこと | `supabase start` でローカルスタックが起動 |
 | `npm run verify:photo-scorer` | 自動採点ロール photo_scorer の権限の自己点検（`scoring.audit_photo_scorer()`）が違反を返さないこと・わざと作った違反を検出すること、楽観ロック・入力検査。ローカルの pg_net は警告 | `supabase start` でローカルスタックが起動 |
 | `npm run verify:photo-rotation` | 写真の向きの差し替え `scoring.apply_photo_rotation` が自動採点の自己点検の許可リストに入り属性の退行を検出すること、photo_scorer だけが呼べること、差し替え・楽観ロック・入力検査・戻し方 | `supabase start` でローカルスタックが起動 |
 | `npm run verify:app-user-visibility` | app_user の列権限と RLS を実際にロールを切り替えて確認（anon が1列も読めないこと、他人の行が見えないこと、プロフィール系 RPC が権限で落ちないこと） | `supabase start` でローカルスタックが起動 |
