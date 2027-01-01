@@ -474,7 +474,7 @@ export default function DesignManholeNewPage() {
             {postedNeedsReview ? (
               <>近くに公式ポケふたがあるため、確認待ちで受け付けました。確認後に公開されます。</>
             ) : (
-              <>投稿されたデザインマンホールは公開されました。翌日には <a href="https://data.pokefuta.com/gmanhole_map.html" target="_blank" rel="noopener noreferrer" className="text-dm-line underline hover:opacity-80">キャラクターマンホールマップ</a> にも掲載されます。</>
+              <>投稿されたデザインマンホールは公開されました。翌日には <a href="https://data.pokefuta.com/gmanhole_map.html?work=all" target="_blank" rel="noopener noreferrer" className="text-dm-line underline hover:opacity-80">キャラクターマンホールマップ</a> にも掲載されます。</>
             )}
           </p>
           {!postedNeedsReview && (
