@@ -23,7 +23,11 @@
 --     SELECT 1 FROM public.visit WHERE visit.id = photo.visit_id AND visit.user_id = auth.uid()));
 --   GRANT UPDATE ON public.photo TO anon, authenticated;
 
-SET lock_timeout = '5s';
+-- 途中までの状態を残さないよう、適用ツールに頼らず1つのトランザクションにする。
+BEGIN;
+SET LOCAL lock_timeout = '5s';
+-- 登録が終わるまで書き込みを待たせ、一括登録から漏れるキーを出さない（読み取りは止めない）
+LOCK TABLE public.photo, public.design_manhole, public.photo_context_image IN SHARE ROW EXCLUSIVE MODE;
 
 -- 1. 利用者の権限での更新をやめる（テーブル単位で剥がすと列単位の UPDATE も消える）
 REVOKE UPDATE ON public.photo FROM PUBLIC, anon, authenticated;
@@ -65,7 +69,8 @@ $$;
 REVOKE EXECUTE ON FUNCTION public.claim_storage_key() FROM PUBLIC, anon, authenticated;
 
 -- WHEN は書き込んだ側のロールで評価される（関数の中では current_user が所有者になる）。
--- トリガーを先に作る。この時点から適用完了まで表の書き込みは待たされるので、下の一括登録に漏れは出ない。
+-- 利用者が呼べる SECURITY DEFINER 関数や service_role の処理は運用側の扱いになる。
+-- そこで外から受け取った storage_key を書く処理を足すときは、その中で未使用を確かめること。
 DO $$
 DECLARE
   t text;
@@ -109,4 +114,4 @@ ALTER TABLE public.photo_context_image
     storage_key ~ '^photos/context/original/[0-9]{4}/[0-9]{2}/manholes/[0-9]+/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\.(jpg|png|heic|heif|webp)$'
   );
 
-RESET lock_timeout;
+COMMIT;
