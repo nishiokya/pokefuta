@@ -51,6 +51,8 @@ const blockedCrawlers = [
   'KeenableBot',
   'Reflectionbot',
   'Bytespider',
+  // 禁止している /p/・/users/・/api/ も読むので、next.config.js の rewrites でも 403 にしている
+  'meta-webindexer',
 ];
 
 export default function robots(): MetadataRoute.Robots {
