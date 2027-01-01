@@ -20,28 +20,6 @@ function useMonthlyLikes() {
   return data;
 }
 
-export function MonthlyLikesCard({ month }: { month: 'this' | 'last' }) {
-  const data = useMonthlyLikes();
-  const photos = data?.[month].slice(0, 3);
-  return (
-    <Link href={month === 'last' ? '/ranking/likes?month=last' : '/ranking/likes'} prefetch={false}
-      className="group flex min-w-0 flex-col items-center justify-center gap-1 rounded-lg border-2 border-[#E79997] bg-gradient-to-br from-[#FFFDFC] to-[#FFDFDB] px-1 py-2 text-center shadow-sm hover:shadow-md sm:py-3">
-      <span className="whitespace-nowrap text-[clamp(10px,3.3vw,16px)] font-extrabold text-[#4A4A4A]">月間いいねランキング</span>
-      <span className="text-[10px] font-bold text-[#A34239] sm:text-xs">{month === 'last' ? '先月' : '今月'}の人気写真 TOP3</span>
-      <span className="flex min-h-[58px] w-full items-center justify-center gap-1 sm:min-h-[72px] sm:gap-3">
-        {photos?.length ? photos.map(photo => (
-          <span key={photo.photoId} className="flex w-[30%] max-w-[54px] flex-col items-center">
-            <img src={`/api/photo/${photo.photoId}?size=small`} alt={photo.place} width={54} height={54}
-              className="aspect-square w-full rounded-md bg-[#EFE4CC] object-cover shadow-sm" />
-            <span className="mt-0.5 text-[10px] font-bold text-[#B5483C]">♥ {photo.count}</span>
-          </span>
-        )) : <span className="text-xs text-[#874039]">{data === undefined ? '読み込み中…' : data === null ? '一覧で確認' : 'まだいいねがありません'}</span>}
-      </span>
-      <span className="text-[11px] font-bold text-[#7B63A8] group-hover:underline">すべて見る ›</span>
-    </Link>
-  );
-}
-
 export function MonthlyLikesList({ initialMonth }: { initialMonth: 'this' | 'last' }) {
   const data = useMonthlyLikes();
   const [month, setMonth] = useState(initialMonth);

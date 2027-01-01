@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { MonthlyLikesCard } from '@/components/MonthlyLikes';
 import {
   Camera,
   ChevronLeft,
@@ -383,13 +382,16 @@ export default function HomePage() {
             )}
           </div>
 
-          {/* スマホでも月間新規訪問と月間いいねを横に並べる。補助リンクは次の行へ。 */}
-          <div className="relative mt-3 grid grid-cols-2 gap-2 sm:mt-4 sm:gap-3">
+          {/*
+            月間新規訪問ランキングを横いっぱいに出し、補助リンクは次の行へ（PC は横1列）。
+            月間いいねのカードは、いいねする人がまだ少なく順位にならないので 2027-01-01 に外した。一覧は /ranking から開ける。
+          */}
+          <div className="relative mt-3 grid grid-cols-2 gap-2 sm:mt-4 sm:gap-3 lg:flex">
             <Link
               href="/ranking" prefetch={false}
-              className="group flex min-w-0 flex-col items-center justify-center gap-1 rounded-lg border-2 border-[#B98A2E]/50 bg-gradient-to-br from-[#FFFDF5] via-[#FFF3CC] to-[#FFE6A3] px-1 py-2 text-center shadow-sm hover:shadow-md sm:py-3"
+              className="group col-span-2 flex min-w-0 flex-col items-center justify-center gap-1 rounded-lg border-2 border-[#B98A2E]/50 bg-gradient-to-br from-[#FFFDF5] via-[#FFF3CC] to-[#FFE6A3] px-1 py-2 text-center shadow-sm hover:shadow-md sm:py-3 lg:flex-1"
             >
-              <span className="whitespace-nowrap text-[clamp(10px,3.3vw,16px)] font-extrabold text-[#4A4A4A]">🏆 月間ランキング</span>
+              <span className="whitespace-nowrap text-base font-extrabold text-[#4A4A4A]">🏆 月間ランキング</span>
               <span className="text-[10px] font-bold text-[#8A6A1F] sm:text-xs">
                 {monthlyTop?.month === 'last' ? '先月' : '今月'}の新規訪問 TOP3
               </span>
@@ -398,7 +400,7 @@ export default function HomePage() {
                   const entry = monthlyTop?.top[index];
                   const medal = ['🥇', '🥈', '🥉'][(entry?.place ?? index + 1) - 1] ?? '🏅';
                   return (
-                    <li key={entry?.public_user_id ?? `slot-${index}`} className="flex w-[30%] max-w-[54px] flex-col items-center">
+                    <li key={entry?.public_user_id ?? `slot-${index}`} className="flex w-[30%] max-w-[80px] flex-col items-center">
                       <span className="relative h-8 w-8 sm:h-10 sm:w-10">
                         {entry ? (
                           <RankAvatar publicUserId={entry.public_user_id} photoId={entry.photo_id} size={40} className="!h-full !w-full" />
@@ -419,7 +421,6 @@ export default function HomePage() {
               </ol>
               <span className="text-[11px] font-bold text-[#7B63A8] group-hover:underline">すべて見る ›</span>
             </Link>
-            <MonthlyLikesCard month={monthlyTop?.month ?? 'this'} />
             <Link
               href="/badges"
               className="group flex min-w-0 items-center gap-2 rounded-[8px] border border-[#7B63A8]/20 bg-white p-2.5 shadow-sm transition hover:shadow max-sm:hidden sm:gap-3 sm:p-4 lg:hidden"
