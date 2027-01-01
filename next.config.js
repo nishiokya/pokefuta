@@ -97,6 +97,15 @@ const nextConfig = {
   async rewrites() {
     return {
       beforeFiles: [
+        // Meta の索引用クローラー（meta-webindexer）は 403 にする。robots.txt で全員に禁止している
+        // /api/・/p/・/users/ も読み、2026-12 のアクセスログ4日分ではサーバー処理の待ち時間の 7〜26% を占めた。
+        // Facebook・Instagram からの来訪は同じ4日間で0件。リンクのカードを作る facebookexternalhit は
+        // 別の UA なので止めない。robots.txt は読めるように残す（あちらでも全体を禁止している）。
+        {
+          source: '/:path((?!robots\\.txt$|_next/static/).*)',
+          has: [{ type: 'header', key: 'user-agent', value: '.*meta-webindexer.*' }],
+          destination: '/api/crawler-blocked',
+        },
         // 共有 URL は既存のまま、公開状態を確認する動的 OGP メタデータだけ別ルートにする。
         {
           source: '/manhole/:id',
