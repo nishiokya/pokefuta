@@ -71,7 +71,7 @@ BEGIN
   SET LOCAL ROLE authenticated;
   PERFORM set_config('request.jwt.claims', json_build_object('sub',owner_id,'role','authenticated')::text, true);
   INSERT INTO public.photo(id, visit_id, manhole_id, storage_key) VALUES
-    (lid_photo, pub_visit, -929001, 'test/lid.jpg');
+    (lid_photo, pub_visit, -929001, 'photos/original/2026/08/00000000-0000-4000-8000-00000000fd02.jpg');
   SELECT is_landscape INTO flag FROM public.photo WHERE id=lid_photo;
   IF flag IS DISTINCT FROM false THEN RAISE EXCEPTION 'omitted flag is not false'; END IF;
   RESET ROLE;
