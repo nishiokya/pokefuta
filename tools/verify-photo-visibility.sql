@@ -102,7 +102,7 @@ BEGIN
   PERFORM set_config('request.jwt.claims',
                      json_build_object('sub', owner_id, 'role', 'authenticated')::text, true);
   INSERT INTO public.photo (visit_id, manhole_id, storage_key)
-  VALUES (pub_visit, target_manhole, 'photos/original/verify-returning.jpg')
+  VALUES (pub_visit, target_manhole, 'photos/original/2026/08/00000000-0000-4000-8000-00000000fd01.jpg')
   RETURNING id INTO new_id;
   IF new_id IS NULL THEN
     RAISE EXCEPTION '[6] INSERT ... RETURNING id が値を返さない';
