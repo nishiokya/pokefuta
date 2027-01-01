@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { test } from 'node:test';
 import { isPublishableWebp, syncPublicImages, type PublicImageDeps } from '../src/lib/public-image-sync';
 import { createPublicImageStore } from '../src/lib/storage/public-images';
@@ -165,4 +167,25 @@ test('鍵が足りなければ動かず、原本と同じバケットは拒む',
   const store = createPublicImageStore({ ...env, R2_PUBLIC_IMAGES_BUCKET: 'pub' })!;
   await assert.rejects(store.put('manhole/image/1.webp', good), /outside/);
   await assert.rejects(store.remove(['manhole/image/1.webp']), /outside/);
+});
+
+test('原本の受信が途中で止まっても、時間の上限で抜ける', { timeout: 15_000 }, async () => {
+  const server = createServer((_, res) => {
+    res.writeHead(200, { 'content-type': 'image/webp', 'content-length': '1000' });
+    res.write('RIFF');
+  });
+  await new Promise<void>(ok => server.listen(0, '127.0.0.1', ok));
+  const store = createPublicImageStore({
+    R2_ENDPOINT: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
+    R2_ACCESS_KEY_ID: 'x', R2_SECRET_ACCESS_KEY: 'x', R2_BUCKET: 'image',
+    R2_PUBLIC_IMAGES_BUCKET: 'pub', R2_PUBLIC_IMAGES_ACCESS_KEY_ID: 'y', R2_PUBLIC_IMAGES_SECRET_ACCESS_KEY: 'y',
+  })!;
+  const started = Date.now();
+  try {
+    await assert.rejects(store.read('photos/small/a.webp'));
+    assert.ok(Date.now() - started < 7_000);
+  } finally {
+    server.closeAllConnections();
+    server.close();
+  }
 });
