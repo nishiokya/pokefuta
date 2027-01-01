@@ -2,7 +2,7 @@
 --
 -- 公開バケットに置いた物は誰でも見られるので、「何を置いたか」を置く前に必ずここへ書き、
 -- 公開でなくなったら DB のトリガーが撤去待ちにする。API・直接 SQL・連鎖削除のどれで変わっても拾う。
--- 実際の複写と削除は写真館の /api/internal/public-images（src/lib/public-image-sync.ts）が行う。
+-- 実際の複写と削除は図鑑（pokefuta-tracker）の日次ジョブ（apps/scraper/sync_public_images.py）が行う。
 --
 -- 状態:
 --   copying … 複写中（複写の前に書く）。lease_until を過ぎたら撤去待ちにしてやり直す

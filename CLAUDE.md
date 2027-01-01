@@ -45,7 +45,7 @@ DDL 後は PostgREST がスキーマを認識しているかも確かめる。�
 - 例外は1つだけ: 図鑑（pokefuta-tracker）の Daily Supabase Data Sync が、service role で台帳用の関数 `public_image_*` を呼ぶ
   （公開写真の縮小版を `img.pokefuta.com` の `u/` へ置く・消す。`apps/scraper/sync_public_images.py`、2027-01-01 決定）。ほかの関数・表へ広げない
 - **Supabase と R2 をまたぐ定期処理は、その図鑑の日次ジョブに載せる。** 写真館（Amplify）は画面と利用者の操作だけを受け持ち、
-  定期処理のための API・合言葉・cron・鍵を足さない（2027-01-01 に固定。`20270101130000_public_image_copy.sql` の冒頭にある `/api/internal/public-images` は使わずに消した）
+  定期処理のための API・合言葉・cron・鍵を足さない（2027-01-01 に固定）
 - 専用ロールは「テーブル権限を渡さず、SECURITY DEFINER 関数の EXECUTE だけ」の形にする。
   関数は PostgREST に出ないスキーマに置き、入力の検査は関数の中でやる。
   今あるのは `photo_scorer`（k11 の自動採点。`scoring.unscored_photos` / `scoring.apply_photo_scores` のみ、`verify:photo-scorer` で検査、
