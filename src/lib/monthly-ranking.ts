@@ -6,13 +6,17 @@ function tokyoDate(now: Date): { monthStart: string; day: number } {
   return { monthStart: `${jst.slice(0, 7)}-01`, day: Number(jst.slice(8, 10)) };
 }
 
-/** トップのカードと /ranking の最初の表示で、同じ月を出すための判定 */
-export function showsLastMonthFirst(now = new Date()): boolean {
+function showsLastMonthFirst(now: Date): boolean {
   return tokyoDate(now).day <= LAST_MONTH_UNTIL_DAY;
 }
 
+/** 順位の入った行がある月。記録の無い月も public_user_id が null の行が1行返るので、それを除く */
+export function rankedMonths(rows: { month_start: string; public_user_id: string | null; place: number | null }[]): string[] {
+  return Array.from(new Set(rows.filter((row) => row.public_user_id && row.place != null).map((row) => row.month_start)));
+}
+
 /**
- * トップのカードに出す月。months は順位の入った行がある月（YYYY-MM-01）。
+ * トップのカードと /ranking の最初の表示に出す月。months は順位の入った行がある月（YYYY-MM-01）。
  * 出したい月に記録が無ければ、もう一方の月を出す。
  */
 export function pickTopMonth(months: string[], now = new Date()): { monthStart: string; month: 'this' | 'last' } | null {

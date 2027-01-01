@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createAnonClient } from '@/lib/supabase/anon';
-import { pickTopMonth } from '@/lib/monthly-ranking';
+import { pickTopMonth, rankedMonths } from '@/lib/monthly-ranking';
 
 /**
  * トップページのヒーロー「月間ランキング」カード用の上位3人。
@@ -41,9 +41,7 @@ export async function GET() {
       return NextResponse.json(empty, { headers: { 'Cache-Control': 'no-store' } });
     }
 
-    // 記録の無い月も public_user_id が null の行が1行返るので、順位の入った行がある月だけを候補にする
-    const months = Array.from(new Set(data.filter((row) => row.public_user_id && row.place != null).map((row) => row.month_start)));
-    const picked = pickTopMonth(months);
+    const picked = pickTopMonth(rankedMonths(data));
     const month_start = picked?.monthStart ?? null;
     const top: MonthlyTopEntry[] = [];
     for (const row of data) {

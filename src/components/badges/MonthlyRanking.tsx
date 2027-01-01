@@ -9,7 +9,7 @@ import { Instagram } from 'lucide-react';
 import RegularBadge from '@/components/RegularBadge';
 import XLogo from '@/components/XLogo';
 import RankAvatar from '@/components/badges/RankAvatar';
-import { showsLastMonthFirst } from '@/lib/monthly-ranking';
+import { pickTopMonth, rankedMonths } from '@/lib/monthly-ranking';
 import { INSTAGRAM_HOSTS, X_HOSTS, safeSocialUrl } from '@/lib/social-url';
 import { REGULAR_EXCLUDED_PUBLIC_IDS, regularTierForCount, type RegularTier } from '@/lib/regular-badges';
 
@@ -52,8 +52,8 @@ function TierBadge({ row }: { row: Rows[number] }) {
 export default function MonthlyRanking() {
   const [rows, setRows] = useState<Rows | null>(null);
   const [revision, setRevision] = useState(0);
-  // 月初はトップのカードと同じく先月から見せる
-  const [previous, setPrevious] = useState(() => showsLastMonthFirst());
+  // 本人が選んだ月。選ぶまでは null で、トップのカードと同じ月を見せる
+  const [chosen, setChosen] = useState<'this' | 'last' | null>(null);
 
   // 本人の順位を含むため、共有キャッシュには入れない。
   useEffect(() => {
@@ -86,6 +86,7 @@ export default function MonthlyRanking() {
       ランキングを取得できませんでした。<button className="underline" onClick={() => setRevision((n) => n + 1)}>再読み込み</button>
     </p>
   );
+  const previous = (chosen ?? pickTopMonth(rankedMonths(rows))?.month) === 'last';
   // 両月とも空でも1行ずつ返り、当月が先頭。
   const month_start = previous ? rows[rows.length - 1].month_start : rows[0].month_start;
   const selected = rows.filter((row) => row.month_start === month_start);
@@ -101,7 +102,7 @@ export default function MonthlyRanking() {
       <div role="group" aria-label="集計月" className="flex rounded-lg bg-[#f1ebdd] p-1">
         {['今月', '先月'].map((label, i) => (
           <button key={label} type="button" aria-pressed={previous === (i === 1)}
-            onClick={() => setPrevious(i === 1)}
+            onClick={() => setChosen(i === 1 ? 'last' : 'this')}
             className="flex-1 rounded-md py-2.5 font-bold aria-pressed:bg-white aria-pressed:text-[#704595] aria-pressed:shadow-sm">
             {label}
           </button>
