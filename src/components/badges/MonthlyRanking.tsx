@@ -9,6 +9,7 @@ import { Instagram } from 'lucide-react';
 import RegularBadge from '@/components/RegularBadge';
 import XLogo from '@/components/XLogo';
 import RankAvatar from '@/components/badges/RankAvatar';
+import { showsLastMonthFirst } from '@/lib/monthly-ranking';
 import { INSTAGRAM_HOSTS, X_HOSTS, safeSocialUrl } from '@/lib/social-url';
 import { REGULAR_EXCLUDED_PUBLIC_IDS, regularTierForCount, type RegularTier } from '@/lib/regular-badges';
 
@@ -51,7 +52,8 @@ function TierBadge({ row }: { row: Rows[number] }) {
 export default function MonthlyRanking() {
   const [rows, setRows] = useState<Rows | null>(null);
   const [revision, setRevision] = useState(0);
-  const [previous, setPrevious] = useState(false);
+  // 月初はトップのカードと同じく先月から見せる
+  const [previous, setPrevious] = useState(() => showsLastMonthFirst());
 
   // 本人の順位を含むため、共有キャッシュには入れない。
   useEffect(() => {

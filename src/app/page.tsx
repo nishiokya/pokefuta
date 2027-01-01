@@ -419,7 +419,9 @@ export default function HomePage() {
                   );
                 })}
               </ol>
-              <span className="text-[11px] font-bold text-[#7B63A8] group-hover:underline">すべて見る ›</span>
+              <span className="text-[11px] font-bold text-[#7B63A8] group-hover:underline">
+                {monthlyTop?.month === 'last' && '今月の順位も受付中・'}すべて見る ›
+              </span>
             </Link>
             <Link
               href="/badges"
