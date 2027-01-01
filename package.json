@@ -13,7 +13,7 @@
     "test:design-manhole": "tsx --test tests/design-manhole-*.test.ts",
     "test:analytics": "tsx --test tests/analytics-*.test.ts",
     "test:pokemon-go": "tsx --test tests/pokemon-go-*.test.ts",
-    "test:date": "tsx --test tests/date.test.ts",
+    "test:date": "tsx --test tests/date.test.ts tests/monthly-ranking.test.ts",
     "test:manhole-gallery": "tsx --test tests/manhole-photo-ranking.test.ts tests/manhole-photo-link.test.ts tests/manhole-cover-photos.test.ts tests/manhole-cover-photos-client.test.ts tests/visit-comment-quality.test.ts tests/photo-ai-tags.test.ts",
     "test:latest-comment": "tsx --test tests/latest-manhole-comment.test.ts tests/recent-comments.test.ts",
     "test:manhole-label": "tsx --test tests/manhole-label.test.ts",

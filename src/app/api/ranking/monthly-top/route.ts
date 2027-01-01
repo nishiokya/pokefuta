@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createAnonClient } from '@/lib/supabase/anon';
+import { pickTopMonth, rankedMonths } from '@/lib/monthly-ranking';
 
 /**
  * トップページのヒーロー「月間ランキング」カード用の上位3人。
@@ -8,7 +9,7 @@ import { createAnonClient } from '@/lib/supabase/anon';
  * トップの表示ごとに呼ばないよう、anon クライアント（クッキーを読まない）で取り、
  * CDN に1時間持たせる。anon なので本人の行（is_me）は返らず、上位だけになる。
  *
- * 今月の記録がまだ無い（月初）ときは先月の上位を返し、month で知らせる。
+ * 毎月1〜7日（日本時間）と、今月の記録がまだ無いときは先月の上位を返し、month で知らせる。
  */
 export const dynamic = 'force-dynamic';
 
@@ -29,14 +30,6 @@ export type MonthlyTopResponse = {
   top: MonthlyTopEntry[];
 };
 
-function tokyoMonthStart(now = new Date()): string {
-  const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tokyo', year: 'numeric', month: '2-digit' })
-    .formatToParts(now);
-  const year = parts.find((p) => p.type === 'year')?.value;
-  const month = parts.find((p) => p.type === 'month')?.value;
-  return `${year}-${month}-01`;
-}
-
 export async function GET() {
   const empty: MonthlyTopResponse = { month: null, month_start: null, top: [] };
   try {
@@ -48,12 +41,8 @@ export async function GET() {
       return NextResponse.json(empty, { headers: { 'Cache-Control': 'no-store' } });
     }
 
-    const current = tokyoMonthStart();
-    // 記録の無い月も public_user_id が null の行が1行返るので、順位の入った行がある月だけを候補にする
-    const months = Array.from(new Set(data.filter((row) => row.public_user_id && row.place != null).map((row) => row.month_start)))
-      .sort()
-      .reverse();
-    const month_start = months.includes(current) ? current : (months[0] ?? null);
+    const picked = pickTopMonth(rankedMonths(data));
+    const month_start = picked?.monthStart ?? null;
     const top: MonthlyTopEntry[] = [];
     for (const row of data) {
       if (row.month_start !== month_start || !row.public_user_id || row.place == null || row.total == null) continue;
@@ -64,7 +53,7 @@ export async function GET() {
     top.splice(3);
 
     const body: MonthlyTopResponse = {
-      month: month_start === null ? null : month_start === current ? 'this' : 'last',
+      month: picked?.month ?? null,
       month_start,
       top,
     };
