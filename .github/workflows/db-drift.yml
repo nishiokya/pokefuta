@@ -10,9 +10,11 @@ name: DB Migration Drift
 # 走らせる場面:
 #   - マイグレーションを触る PR（そのPRで適用まで済ませる前提を作る）
 #   - main への push（マージ後に適用忘れが残っていないか）
-#   - 毎日（ダッシュボード直打ちなど、PR を経由しないズレを拾う）
+#   - 毎日（PR を経由しないズレを拾う。照合は版の番号だけなので、履歴に残らない直接の DDL は見つけられない）
 #
-# 必要な secret: SUPABASE_ACCESS_TOKEN（Management API のアクセストークン）
+# 必要な secret: SUPABASE_ACCESS_TOKEN
+#   Supabase の Access Tokens で作る。対象は pokefuta のプロジェクトだけ、権限は `Migrations: Read only` だけ。
+#   DB を変更できる鍵はここに置かない。期限は最長1年で、切れるとこのジョブが赤くなる
 # 未設定なら**このジョブは失敗する**。検査を黙って飛ばすと「CI が通った」という
 # 誤った安心だけが残り、防ごうとしている事故がそのまま起きる。
 
@@ -30,9 +32,13 @@ on:
     - cron: '10 0 * * *'
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   db-drift:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6
 
@@ -49,29 +55,6 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 24
-
-      # `version: latest` は GitHub API で最新リリースを解決する。token を渡さないと
-      # 未認証で叩くことになり、共有 runner の IP レート制限に当たって落ちる
-      # （2026-08-10、"Failed to resolve latest Supabase CLI release: rate limit exceeded"）。
-      # setup-cli はこのための入力を持っているので、token を渡す。
-      #
-      # **v3 には上げていない。** v3 は解決先を GitHub Releases から npm に変え、
-      # `github-token` 入力を削除した。上の対策が要らなくなる代わりに解決経路ごと
-      # 変わるので、node20 非推奨の解消（v2 で足りる）とは分けて判断する。
-      - uses: supabase/setup-cli@v2
-        with:
-          version: latest
-          github-token: ${{ github.token }}
-
-      # DBパスワードは渡さない。`link` と `migration list --linked` は Management API 経由で
-      # 一時的なログインロールを作る（出力の "Initialising login role..."）ので、
-      # 静的な本番DBパスワードを CI に置く必要がない。置けば漏洩面を無駄に広げるだけ。
-      - name: 本番プロジェクトへリンクする
-        env:
-          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-        # ref は tools/check-migration-drift.js の EXPECTED_PROJECT_REF と
-        # 突き合わされる。ずれていればスクリプト側が exit 2 で落ちる。
-        run: supabase link --project-ref kbwzwgsjqvflgfauzcpn
 
       - name: マイグレーションのズレを検査する
         env:

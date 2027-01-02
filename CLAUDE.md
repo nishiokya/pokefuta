@@ -128,7 +128,7 @@ DDL 後は PostgREST がスキーマを認識しているかも確かめる。�
 
 | スクリプト | 内容 | 前提 |
 |---|---|---|
-| `npm run db:drift` | マイグレーションのローカル / 本番のズレ | 本番へのリンク。`.github/workflows/db-drift.yml` が PR・main・毎日も回す |
+| `npm run db:drift` | マイグレーションのローカル / 本番のズレ | `SUPABASE_ACCESS_TOKEN`（`Migrations: Read only` で足りる）。`.github/workflows/db-drift.yml` が PR・main・毎日も回す |
 | `npm run verify:design-manhole-trigger` | 近接レビュー強制のトリガと RLS を実際に INSERT して確認 | `supabase start` でローカルスタックが起動 |
 | `npm run verify:photo-visibility` | photo の列権限と RLS を実際にロールを切り替えて確認（exif が anon から見えないこと、非公開写真が隠れること、INSERT の RETURNING が権限で落ちないこと） | `supabase start` でローカルスタックが起動 |
 | `npm run verify:storage-key-integrity` | photo を利用者の権限で更新できないこと、使用済みの `storage_key` を利用者が登録できないことと置き場所の検査（photo / design_manhole / photo_context_image）、通常の投稿・削除が通ること | `supabase start` でローカルスタックが起動 |
