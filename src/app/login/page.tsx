@@ -12,6 +12,8 @@ import { pageTitle } from '@/lib/constants';
 import { PhraseText } from '@/components/PhraseText';
 import { DATA_SITE_PREFIX, getSafeRedirectPath, getSignupReturnPath } from '@/lib/auth-redirect';
 import { getSignupErrorMessage } from '@/lib/signup-error-message';
+import { getResetRequestErrorMessage } from '@/lib/password-reset';
+import { createRecoveryClient } from '@/lib/supabase/recovery';
 
 type RarePreviewManhole = {
   id: number;
@@ -154,6 +156,7 @@ function LoginForm() {
   const redirectTo = getSafeRedirectPath(searchParams.get('redirect'));
   const hasRedirect = redirectTo !== '/';
   const fromRegister = searchParams.get('from') === 'register';
+  const fromPasswordReset = searchParams.get('from') === 'password_reset';
   const fromEmailConfirmed = searchParams.get('from') === 'email_confirmed';
   // Google・Apple とも from=google_oauth で戻る（値はデプロイ中の人のために据え置き）
   const fromOAuth = searchParams.get('from') === 'google_oauth';
@@ -176,6 +179,7 @@ function LoginForm() {
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [resetNotice, setResetNotice] = useState<string | null>(null);
   const [rarePreviewItems, setRarePreviewItems] = useState<RarePreviewItem[]>([]);
 
   const supabase = useMemo(() => createBrowserClient(), []);
@@ -351,11 +355,12 @@ function LoginForm() {
     e.preventDefault();
     setLoading(true);
     setError(null);
+    setResetNotice(null);
     trackLoginStart();
     try {
       const { data, error: signInError } = await supabase.auth.signInWithPassword({ email, password });
       if (signInError) {
-        trackAuthError(signInError.name || 'login_error', signInError.message);
+        trackAuthError(signInError.code || signInError.name || 'login_error', signInError.message);
         throw signInError;
       }
       if (data.session) {
@@ -408,6 +413,32 @@ function LoginForm() {
     }
   };
 
+  const handleForgotPassword = async () => {
+    setError(null);
+    setResetNotice(null);
+    const address = email.trim();
+    if (!address) {
+      setError('登録したメールアドレスを入力してから、もう一度「パスワードをお忘れですか？」を押してください。');
+      return;
+    }
+    setLoading(true);
+    try {
+      const { error: resetError } = await createRecoveryClient().auth.resetPasswordForEmail(address, {
+        redirectTo: `${window.location.origin}/reset-password`,
+      });
+      if (resetError) throw resetError;
+      // 登録の有無は Supabase が返さない（第三者に登録の有無を知らせないため）ので、言い切らない
+      setResetNotice(
+        `${address} が登録されていれば、再設定メールが届きます。メールのリンクから新しいパスワードを決めてください。届かないときは迷惑メールもご確認ください。GoogleかAppleで登録した方は、上のボタンからログインできます。`,
+      );
+    } catch (err: any) {
+      trackAuthError(err?.code || err?.name || 'password_reset_request_error');
+      setError(getResetRequestErrorMessage(err ?? {}));
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleOAuth = async (provider: 'google' | 'apple') => {
     setLoading(true);
     setError(null);
@@ -432,6 +463,7 @@ function LoginForm() {
   const switchMode = (next: 'signup' | 'login') => {
     setMode(next);
     setError(null);
+    setResetNotice(null);
   };
 
   const renderAuthContent = () => (
@@ -508,6 +540,12 @@ function LoginForm() {
         </div>
       )}
 
+      {resetNotice && (
+        <p role="status" className="break-words rounded-xl border border-[#7B63A8]/20 bg-white/70 p-3 text-xs font-bold leading-relaxed text-[#4F3828]">
+          {resetNotice}
+        </p>
+      )}
+
       {/* Form */}
       <form onSubmit={mode === 'signup' ? handleSignup : handleLogin} className="flex flex-col gap-3">
         <div>
@@ -580,7 +618,9 @@ function LoginForm() {
       ) : (
         <button
           type="button"
-          className="flex items-center justify-center gap-1 text-xs font-bold text-[#7B63A8] mx-auto hover:opacity-70 transition"
+          onClick={handleForgotPassword}
+          disabled={loading}
+          className="flex items-center justify-center gap-1 py-2 text-xs font-bold text-[#7B63A8] mx-auto hover:opacity-70 transition"
         >
           パスワードをお忘れですか？
         </button>
@@ -615,6 +655,13 @@ function LoginForm() {
               </p>
             </div>
           </div>
+        </div>
+      )}
+      {fromPasswordReset && (
+        <div className="px-4 pt-4 lg:px-6">
+          <p role="status" className="max-w-5xl mx-auto rounded-xl border border-[#FFB347]/50 bg-[#FFF0C7] p-3 text-xs font-bold leading-relaxed text-[#4F3828]">
+            パスワードを変更しました。新しいパスワードでログインしてください。
+          </p>
         </div>
       )}
       {fromDataSite && (
