@@ -11,6 +11,7 @@ import type { ManholeTitle } from '@/types/database';
 import { pageTitle } from '@/lib/constants';
 import { PhraseText } from '@/components/PhraseText';
 import { DATA_SITE_PREFIX, getSafeRedirectPath, getSignupReturnPath } from '@/lib/auth-redirect';
+import { getSignupErrorMessage } from '@/lib/signup-error-message';
 
 type RarePreviewManhole = {
   id: number;
@@ -53,15 +54,6 @@ function getLoginErrorMessage(message: string): string {
   if (msg.includes('email not confirmed'))
     return 'メールアドレスの確認が完了していません。確認メールのリンクをクリックしてください。';
   return message || 'ログインに失敗しました';
-}
-
-function getSignupErrorMessage(message: string): string {
-  if (message.includes('already registered') || message.includes('User already registered'))
-    return 'このメールアドレスはすでに登録済みです。ログインタブからお試しください。';
-  // 確認メールの送信上限（Supabase 標準の送信元はサイト全体で1時間に数通）に当たったとき
-  if (message.toLowerCase().includes('rate limit'))
-    return '確認メールの送信が混み合っています。時間をおいて（1時間ほど）もう一度お試しいただくか、GoogleかAppleで登録してください。';
-  return message || '登録に失敗しました';
 }
 
 const getSortedTitles = (titles?: ManholeTitle[] | null) =>
@@ -410,7 +402,7 @@ function LoginForm() {
     } catch (err: any) {
       // name は AuthApiError で区別がつかないので code（over_email_send_rate_limit など）を先に送る
       trackAuthError(err.code || err.name || 'signup_error', err.message);
-      setError(getSignupErrorMessage(err.message ?? ''));
+      setError(getSignupErrorMessage(err));
     } finally {
       setLoading(false);
     }
