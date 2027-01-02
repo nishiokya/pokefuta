@@ -36,7 +36,7 @@ import {
   orderManholePhotosForViewer,
   photoChronologyDate,
 } from '@/lib/manhole-photo-ranking';
-import { photoIdFromHash } from '@/lib/manhole-photo-link';
+import { photoHash, photoIdFromHash } from '@/lib/manhole-photo-link';
 import {
   isMeaningfulVisitComment,
   normalizeVisitComment,
@@ -1358,6 +1358,9 @@ export default function ManholeDetailPage({ initial = null }: { initial?: Manhol
   // 拡大は画面全体に重ねるビューア（photoViewer）。以前はページ上部の写真枠を差し替えて
   // そこへスクロールしていたので、地図より下の一覧から押すと読んでいた位置を見失った。
   const openPhotoAt = (index: number) => {
+    // 「この1枚」を URL で渡せるようにする。戻るの履歴は増やさない
+    const hash = photoHash(allDisplayPhotos[index]?.id);
+    if (hash) window.history.replaceState(window.history.state, '', hash);
     setSelectedPhotoIdx(index);
     setPhotoExpanded(true);
   };
