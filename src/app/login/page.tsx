@@ -4,7 +4,7 @@ import { useState, useEffect, useMemo, useCallback, Suspense } from 'react';
 import { MANHOLE_TOTAL_FALLBACK } from '@/lib/manhole-total';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { AlertCircle, Camera, Lock, Mail, MapPin, Search, Sparkles, Stamp } from 'lucide-react';
+import { AlertCircle, Camera, Lock, Mail, MapPin, Sparkles, Stamp } from 'lucide-react';
 import { createBrowserClient } from '@/lib/supabase/client';
 import { useAnalytics } from '@/lib/hooks/useAnalytics';
 import type { ManholeTitle } from '@/types/database';
@@ -629,20 +629,7 @@ function LoginForm() {
   );
 
   return (
-    <div className="min-h-screen bg-[#F6EEDC] flex flex-col">
-      {/* Auth header */}
-      <header className="shrink-0 bg-[#FFF8EB] border-b border-[#8C6A4A]/20 px-4 py-3 flex items-center gap-2">
-        <span className="font-extrabold text-[#7B63A8] text-base leading-tight">ポケふた写真館</span>
-        <span className="flex-1" />
-        <Link
-          href="/nearby"
-          className="flex items-center gap-1 text-xs font-bold text-[#8C6A4A] hover:text-[#7B63A8] transition"
-        >
-          <Search className="w-3.5 h-3.5" />
-          探すへ
-        </Link>
-      </header>
-
+    <div className="bg-[#F6EEDC] flex flex-col">
       {/* Notification banners */}
       {(fromRegister || fromEmailConfirmed) && (
         <div className="px-4 pt-4 lg:px-6">

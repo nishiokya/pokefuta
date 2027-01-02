@@ -71,7 +71,7 @@ export default function ResetPasswordPage() {
   };
 
   return (
-    <main className="min-h-screen bg-[#F6EEDC] px-4 py-10">
+    <main className="bg-[#F6EEDC] px-4 py-6 lg:py-10">
       <div className="mx-auto flex max-w-md flex-col gap-4 rounded-2xl border border-[#8C6A4A]/20 bg-[#FFF7E5] p-5">
         <h1 className="text-lg font-extrabold text-[#2A2A2A]">パスワードの再設定</h1>
 

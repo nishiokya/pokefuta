@@ -18,9 +18,9 @@ test('表に無いページはどのタブも光らせず、クロムは出す',
   }
 });
 
-test('ログイン画面はクロムを出さない', () => {
-  assert.equal(resolveChrome('/login').bare, true);
-  assert.equal(resolveChrome('/reset-password').bare, true);
+test('ログインとパスワード再設定の画面は、ヘッダーだけを短い形で出す', () => {
+  assert.equal(resolveChrome('/login').authPage, 'with-search');
+  assert.equal(resolveChrome('/reset-password').authPage, 'brand-only');
 });
 
 test('SP ヘッダーにページ名を出さない（図鑑と同じ「ポケふた｜写真館」で固定）', () => {

@@ -11,7 +11,7 @@ import { useAnalytics } from '@/lib/hooks/useAnalytics';
 import { loadOwnAvatarPhotoId, useOwnAvatarPhotoId } from '@/lib/own-avatar';
 import { writeSharedAvatarCookie } from '@/lib/shared-avatar-cookie';
 import PosterAvatar from '@/components/users/PosterAvatar';
-import { NAV_ITEMS, isSubmissionPage, NavKey, resolveChrome } from '@/lib/siteNav';
+import { NAV_ITEMS, isSubmissionPage, NavKey, resolveChrome, RouteChrome } from '@/lib/siteNav';
 
 /**
  * サイト共通クロム（SPヘッダー／PCトップナビ／SP下タブ）。
@@ -64,6 +64,8 @@ type ChromeState = {
   user: User | null;
   authLoaded: boolean;
   activeNav?: NavKey;
+  /** ログイン・パスワード再設定の画面。ロゴ以外の導線を出さない（siteNav.ts） */
+  authPage?: RouteChrome['authPage'];
   pathname: string;
   /** ログイン中の人が /profile で選んだアイコンの写真ID。未設定・未ログインは null */
   ownAvatarPhotoId?: string | null;
@@ -235,6 +237,20 @@ function SiteSwitcher({ variant }: { variant: 'sp' | 'pc' }) {
   );
 }
 
+/** ログイン画面のヘッダー右側。登録せずに見て回りたい人の出口 */
+function AuthPageSearchLink() {
+  return (
+    <Link
+      href="/nearby"
+      className="flex flex-shrink-0 items-center gap-1 px-2 text-xs font-bold"
+      style={{ minHeight: 'var(--chrome-tap-min)', color: 'var(--chrome-pc-nav)' }}
+    >
+      <Search className="h-3.5 w-3.5" />
+      探すへ
+    </Link>
+  );
+}
+
 // ─────────────────────────────────────────────
 // SP ヘッダー（<1024px）
 // ─────────────────────────────────────────────
@@ -249,7 +265,7 @@ function SiteSwitcher({ variant }: { variant: 'sp' | 'pc' }) {
  * Info・X・図鑑・デザインふたをヘッダーに並べていた頃はタップ領域が潰れていたので、
  * ナビは下タブ、ユーティリティはフッターへ分けている。
  */
-function SpHeader({ user, authLoaded, pathname, ownAvatarPhotoId }: ChromeState) {
+function SpHeader({ user, authLoaded, authPage, pathname, ownAvatarPhotoId }: ChromeState) {
   return (
     <header
       // z-50 / 下タブの z-40 は --chrome-z-header / --chrome-z-bottomnav と対応。
@@ -282,7 +298,9 @@ function SpHeader({ user, authLoaded, pathname, ownAvatarPhotoId }: ChromeState)
 
         <div className="flex-1" />
 
-        {authLoaded && user && (
+        {authPage === 'with-search' && <AuthPageSearchLink />}
+
+        {!authPage && authLoaded && user && (
           <Link
             href="/"
             aria-label="ホーム"
@@ -299,7 +317,8 @@ function SpHeader({ user, authLoaded, pathname, ownAvatarPhotoId }: ChromeState)
           </Link>
         )}
 
-        {authLoaded &&
+        {!authPage &&
+          authLoaded &&
           (user ? (
             // 名前クリック → /profile（プロフィール編集・ログアウトの唯一の場所）
             <Link
@@ -385,7 +404,7 @@ function pcNavLinkStyle(isActive: boolean): React.CSSProperties {
   };
 }
 
-function PcTopNav({ user, authLoaded, activeNav, pathname, ownAvatarPhotoId }: ChromeState) {
+function PcTopNav({ user, authLoaded, activeNav, authPage, pathname, ownAvatarPhotoId }: ChromeState) {
   const { trackBlogLinkClick, trackSubmissionEntry } = useAnalytics();
   const isLoggedIn = authLoaded && user !== null;
   const isUploading = isActivePath(pathname, '/upload');
@@ -410,146 +429,155 @@ function PcTopNav({ user, authLoaded, activeNav, pathname, ownAvatarPhotoId }: C
     >
       <SiteSwitcher variant="pc" />
 
-      {/*
-        ナビ項目は認証の解決を待たずに出す。
-        待つとセッション取得が遅い/失敗したときに nav が空のままになり、
-        今回直した「PC なのにナビが無い」状態に逆戻りするため。
-        項目はログインの有無で変わらないので、ちらつきも起きない。
-      */}
-      <div style={{ display: 'flex', gap: 4, marginLeft: 18 }}>
-        {/* ロゴはサイト切り替えのボタンなので、ホームはここに出す。SP 下タブには足さない（中央の投稿 FAB の左右がそろわなくなる） */}
-        <Link href="/" aria-current={pathname === '/' ? 'page' : undefined} style={pcNavLinkStyle(pathname === '/')}>
-          ホーム
-        </Link>
-        {NAV_ITEMS.map(({ key, label, href }) => (
-          <Link key={key} href={href} style={pcNavLinkStyle(activeNav ? activeNav === key : isActivePath(pathname, href))}>
-            {label}
+      {authPage ? (
+        <>
+          <div style={{ flex: 1 }} />
+          {authPage === 'with-search' && <AuthPageSearchLink />}
+        </>
+      ) : (
+        <>
+          {/*
+            ナビ項目は認証の解決を待たずに出す。
+            待つとセッション取得が遅い/失敗したときに nav が空のままになり、
+            今回直した「PC なのにナビが無い」状態に逆戻りするため。
+            項目はログインの有無で変わらないので、ちらつきも起きない。
+          */}
+          <div style={{ display: 'flex', gap: 4, marginLeft: 18 }}>
+            {/* ロゴはサイト切り替えのボタンなので、ホームはここに出す。SP 下タブには足さない（中央の投稿 FAB の左右がそろわなくなる） */}
+            <Link href="/" aria-current={pathname === '/' ? 'page' : undefined} style={pcNavLinkStyle(pathname === '/')}>
+              ホーム
+            </Link>
+            {NAV_ITEMS.map(({ key, label, href }) => (
+              <Link key={key} href={href} style={pcNavLinkStyle(activeNav ? activeNav === key : isActivePath(pathname, href))}>
+                {label}
+              </Link>
+            ))}
+            {/* 図鑑は外部サイト。内部 Link 前提の NAV_ITEMS には混ぜない */}
+            <a href={DATA_SITE_URL} style={pcNavLinkStyle(false)}>
+              図鑑
+            </a>
+            <Link href="/design-manholes" style={pcNavLinkStyle(activeNav === 'design')}>
+              デザインふた
+            </Link>
+          </div>
+
+          <div style={{ flex: 1 }} />
+
+          <Link href="/about" style={pcIconBtn} title="このサイトについて" aria-label="このサイトについて">
+            <Info size={18} strokeWidth={2} />
           </Link>
-        ))}
-        {/* 図鑑は外部サイト。内部 Link 前提の NAV_ITEMS には混ぜない */}
-        <a href={DATA_SITE_URL} style={pcNavLinkStyle(false)}>
-          図鑑
-        </a>
-        <Link href="/design-manholes" style={pcNavLinkStyle(activeNav === 'design')}>
-          デザインふた
-        </Link>
-      </div>
 
-      <div style={{ flex: 1 }} />
-
-      <Link href="/about" style={pcIconBtn} title="このサイトについて" aria-label="このサイトについて">
-        <Info size={18} strokeWidth={2} />
-      </Link>
-
-      {/* 文字のボタンなので、アイコン用の32px角ではなく幅を中身に合わせる */}
-      <a
-        href={BLOG_URL}
-        target="_blank"
-        rel="noopener noreferrer"
-        style={{ ...pcIconBtn, width: 'auto', padding: '0 12px', fontSize: 13, fontWeight: 700, whiteSpace: 'nowrap' }}
-        title={BLOG_TITLE}
-        aria-label={BLOG_TITLE}
-        onClick={() => trackBlogLinkClick({ surface: 'header', is_logged_in: isLoggedIn })}
-      >
-        ブログ
-      </a>
-
-      {isLoggedIn && (
-        <Link
-          href="/upload"
-          aria-current={isUploading ? 'page' : undefined}
-          onClick={() => trackSubmissionEntry({ submission_kind: 'character', surface: 'header' })}
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 8,
-            background: 'var(--chrome-cta)',
-            color: '#fff',
-            borderRadius: 'var(--chrome-radius-pill)',
-            padding: '9px 18px 9px 15px',
-            fontFamily: ROUND,
-            fontWeight: 800,
-            fontSize: 14,
-            textDecoration: 'none',
-            boxShadow: '0 2px 0 var(--chrome-cta-shadow), 0 7px 18px rgba(191,86,64,.38), 0 0 0 3px rgba(191,86,64,.13)',
-            flexShrink: 0,
-            opacity: isUploading ? 0.7 : 1,
-          }}
-        >
-          <Camera size={17} strokeWidth={2.5} />
-          投稿する
-        </Link>
-      )}
-
-      {authLoaded &&
-        (user ? (
-          <Link
-            href="/profile"
-            title="プロフィール"
-            aria-label="プロフィール"
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 6,
-              fontSize: 13,
-              fontWeight: 600,
-              color: 'var(--chrome-pc-nav)',
-              padding: '4px 10px 4px 4px',
-              borderRadius: 'var(--chrome-radius-pill)',
-              textDecoration: 'none',
-              flexShrink: 0,
-              background: pathname === '/profile' ? 'var(--chrome-pc-nav-active-bg)' : 'transparent',
-            }}
+          {/* 文字のボタンなので、アイコン用の32px角ではなく幅を中身に合わせる */}
+          <a
+            href={BLOG_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{ ...pcIconBtn, width: 'auto', padding: '0 12px', fontSize: 13, fontWeight: 700, whiteSpace: 'nowrap' }}
+            title={BLOG_TITLE}
+            aria-label={BLOG_TITLE}
+            onClick={() => trackBlogLinkClick({ surface: 'header', is_logged_in: isLoggedIn })}
           >
-            <PosterAvatar
-              photoId={ownAvatarPhotoId ?? null}
-              size={26}
-              fallback={
-                <span style={{ width: 26, height: 26, borderRadius: 999, background: '#dfe7f3', display: 'grid', placeItems: 'center', fontSize: 13, flexShrink: 0 }}>
-                  👤
-                </span>
-              }
-            />
-            {displayNameOf(user)}
-          </Link>
-        ) : (
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+            ブログ
+          </a>
+
+          {isLoggedIn && (
             <Link
-              href="/login?mode=login"
+              href="/upload"
+              aria-current={isUploading ? 'page' : undefined}
+              onClick={() => trackSubmissionEntry({ submission_kind: 'character', surface: 'header' })}
               style={{
-                fontSize: 13,
-                fontWeight: 600,
-                color: 'var(--chrome-accent)',
-                padding: '6px 14px',
-                borderRadius: 'var(--chrome-radius-pill)',
-                border: '1px solid var(--chrome-accent-border)',
-                textDecoration: 'none',
-                flexShrink: 0,
-              }}
-            >
-              ログイン
-            </Link>
-            <Link
-              href="/login?mode=signup"
-              aria-label="新規登録"
-              className="flex items-center gap-1.5"
-              style={{
-                fontSize: 13,
-                fontWeight: 800,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 8,
+                background: 'var(--chrome-cta)',
                 color: '#fff',
-                background: 'var(--chrome-accent)',
-                padding: '6px 14px',
                 borderRadius: 'var(--chrome-radius-pill)',
-                boxShadow: '0 2px 0 #5f55b8',
+                padding: '9px 18px 9px 15px',
+                fontFamily: ROUND,
+                fontWeight: 800,
+                fontSize: 14,
                 textDecoration: 'none',
+                boxShadow: '0 2px 0 var(--chrome-cta-shadow), 0 7px 18px rgba(191,86,64,.38), 0 0 0 3px rgba(191,86,64,.13)',
                 flexShrink: 0,
+                opacity: isUploading ? 0.7 : 1,
               }}
             >
-              <UserPlus size={15} strokeWidth={2.2} />
-              新規登録
+              <Camera size={17} strokeWidth={2.5} />
+              投稿する
             </Link>
-          </span>
-        ))}
+          )}
+
+          {authLoaded &&
+            (user ? (
+              <Link
+                href="/profile"
+                title="プロフィール"
+                aria-label="プロフィール"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  fontSize: 13,
+                  fontWeight: 600,
+                  color: 'var(--chrome-pc-nav)',
+                  padding: '4px 10px 4px 4px',
+                  borderRadius: 'var(--chrome-radius-pill)',
+                  textDecoration: 'none',
+                  flexShrink: 0,
+                  background: pathname === '/profile' ? 'var(--chrome-pc-nav-active-bg)' : 'transparent',
+                }}
+              >
+                <PosterAvatar
+                  photoId={ownAvatarPhotoId ?? null}
+                  size={26}
+                  fallback={
+                    <span style={{ width: 26, height: 26, borderRadius: 999, background: '#dfe7f3', display: 'grid', placeItems: 'center', fontSize: 13, flexShrink: 0 }}>
+                      👤
+                    </span>
+                  }
+                />
+                {displayNameOf(user)}
+              </Link>
+            ) : (
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+                <Link
+                  href="/login?mode=login"
+                  style={{
+                    fontSize: 13,
+                    fontWeight: 600,
+                    color: 'var(--chrome-accent)',
+                    padding: '6px 14px',
+                    borderRadius: 'var(--chrome-radius-pill)',
+                    border: '1px solid var(--chrome-accent-border)',
+                    textDecoration: 'none',
+                    flexShrink: 0,
+                  }}
+                >
+                  ログイン
+                </Link>
+                <Link
+                  href="/login?mode=signup"
+                  aria-label="新規登録"
+                  className="flex items-center gap-1.5"
+                  style={{
+                    fontSize: 13,
+                    fontWeight: 800,
+                    color: '#fff',
+                    background: 'var(--chrome-accent)',
+                    padding: '6px 14px',
+                    borderRadius: 'var(--chrome-radius-pill)',
+                    boxShadow: '0 2px 0 #5f55b8',
+                    textDecoration: 'none',
+                    flexShrink: 0,
+                  }}
+                >
+                  <UserPlus size={15} strokeWidth={2.2} />
+                  新規登録
+                </Link>
+              </span>
+            ))}
+        </>
+      )}
     </nav>
   );
 }
@@ -774,16 +802,19 @@ export default function SiteChrome({ children }: { children: React.ReactNode }) 
       cancelled = true;
     };
   }, [authLoaded, userId, ownAvatarPhotoId]);
-  const state: ChromeState = { user, authLoaded, activeNav: route.activeNav, pathname, ownAvatarPhotoId };
-  if (route.bare) return <>{children}</>;
+  const state: ChromeState = { user, authLoaded, activeNav: route.activeNav, authPage: route.authPage, pathname, ownAvatarPhotoId };
 
   return (
     <>
       <SpHeader {...state} />
       <PcTopNav {...state} />
       {children}
-      <SpUtilityFooter {...state} />
-      <BottomNav {...state} />
+      {!route.authPage && (
+        <>
+          <SpUtilityFooter {...state} />
+          <BottomNav {...state} />
+        </>
+      )}
     </>
   );
 }
