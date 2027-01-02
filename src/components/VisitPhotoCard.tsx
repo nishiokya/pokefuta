@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Eye, EyeOff } from 'lucide-react';
 import LandscapePhotoBadge from './LandscapePhotoBadge';
 import PosterRegularBadge from '@/components/PosterRegularBadge';
+import { manholePhotoHref } from '@/lib/manhole-photo-link';
 
 const ROUND = '"M PLUS Rounded 1c", system-ui, sans-serif';
 const NUM = '"Outfit", "M PLUS Rounded 1c", system-ui, sans-serif';
@@ -17,6 +18,8 @@ const TINTS = [
 
 export interface VisitPhotoCardProps {
   manholeId: number;
+  /** 渡すと、詳細ページをこの写真が先頭の状態で開く */
+  photoId?: string | null;
   thumbnailUrl?: string | null;
   isLandscape?: boolean;
   title: string;
@@ -41,6 +44,7 @@ export interface VisitPhotoCardProps {
 
 export default function VisitPhotoCard({
   manholeId,
+  photoId,
   thumbnailUrl,
   isLandscape,
   title,
@@ -96,7 +100,7 @@ export default function VisitPhotoCard({
           {isPrivate ? '非公開' : '公開中'}
         </button>
       )}
-      <Link href={`/manhole/${manholeId}`} style={{ display: 'block', textDecoration: 'none', color: 'inherit' }}>
+      <Link href={manholePhotoHref(manholeId, photoId)} style={{ display: 'block', textDecoration: 'none', color: 'inherit' }}>
       <div
         style={{
           background: '#fffdf7',

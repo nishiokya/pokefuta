@@ -10,7 +10,7 @@ import { useAnalytics } from '@/lib/hooks/useAnalytics';
 import { updateVisitVisibility, publishAllPrivateVisits, showVisibilityToast, PRIVATE_VISIBILITY_NOTICE, PRIVATE_VISIBILITY_NOTICE_MS } from '@/lib/visit-visibility';
 import { EyeOff } from 'lucide-react';
 import { manholeHeadingPlace } from '@/lib/manhole-label';
-import { dedupTripVisits, tripMonthAnchor } from '@/lib/trip-activity';
+import { countTripStops, listTripVisits, tripCountLabel, tripMonthAnchor } from '@/lib/trip-activity';
 
 /**
  * スタンプ帳の「旅の記録」（/visits/trip）の本文。訪問を月ごとに並べ、公開/非公開をここで切り替える。
@@ -57,7 +57,7 @@ export default function TripDiary({ initialVisits }: { initialVisits: JourneyVis
   const [bulkPublishing, setBulkPublishing] = useState(false);
   const { trackVisitVisibilityChange, trackPrivateVisitsBannerClick } = useAnalytics();
 
-  // 非公開件数は dedup 前の生データから数える（dedup すると取りこぼす）
+  // 公開・非公開は投稿ごとなので、ここは場所の数でなく投稿の数
   const privateCount = useMemo(
     () => visits.filter((v) => v.is_public === false).length,
     [visits]
@@ -143,11 +143,11 @@ export default function TripDiary({ initialVisits }: { initialVisits: JourneyVis
     }
   };
 
-  // 蓋×日で重複を除き（月ごとの活動と同じ数え方）、月ごとにまとめる
+  // 投稿を全部、月ごとに並べる。同じ蓋・同じ日でもまとめない（1枚ずつ公開設定を変えられるように）
   const visitsByMonth = useMemo(() => {
     const groups = new Map<string, { label: string; anchor: string; visits: JourneyVisit[] }>();
     const source = showPrivateOnly ? visits.filter((v) => v.is_public === false) : visits;
-    for (const visit of dedupTripVisits(source)) {
+    for (const visit of listTripVisits(source)) {
       const d = new Date(visit.shot_at);
       const anchor = tripMonthAnchor(d.getFullYear(), d.getMonth() + 1);
       const group = groups.get(anchor);
@@ -251,7 +251,7 @@ export default function TripDiary({ initialVisits }: { initialVisits: JourneyVis
                   {label}
                 </span>
                 <span className="rounded-full bg-[#e9dfc7] px-2 py-0.5 font-pixelJp text-xs text-[#6A4D36]">
-                  {monthVisits.length}件
+                  {tripCountLabel(countTripStops(monthVisits), monthVisits.length)}
                 </span>
                 <hr className="flex-1 border-[#e9dfc7]" />
               </div>
@@ -266,8 +266,9 @@ export default function TripDiary({ initialVisits }: { initialVisits: JourneyVis
                   const dateStr = isNaN(d.getTime()) ? '' : `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`;
                   return (
                     <VisitPhotoCard
-                      key={`${manholeId}-${visit.shot_at}`}
+                      key={visit.id}
                       manholeId={manholeId}
+                      photoId={visit.photos?.[0]?.id}
                       thumbnailUrl={visit.photos?.[0]?.thumbnail_url}
                       isLandscape={visit.photos?.[0]?.is_landscape}
                       title={title}

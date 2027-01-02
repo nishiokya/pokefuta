@@ -1,8 +1,8 @@
-import { monthlyTripActivity, tripActivityLevel, tripMonthAnchor, type TripActivityVisit } from '@/lib/trip-activity';
+import { monthlyTripActivity, tripActivityLevel, tripCountLabel, tripMonthAnchor, type TripActivityVisit, type TripActivityYear } from '@/lib/trip-activity';
 
 /**
  * 旅の記録（/visits/trip）の「月ごとの活動」。GitHub の草のように、1年を横1列・12か月のマスで並べる。
- * 濃さは3段（＋記録なし）。マスを押すとその月の一覧へ飛ぶ。
+ * 濃さは3段（＋記録なし）で、投稿の数で決める。右端の「N件」は訪れた場所の数。マスを押すとその月の一覧へ飛ぶ。
  *
  * 表示だけの部品。訪問一覧はページが1回だけ取ったものを受け取る。
  */
@@ -62,7 +62,7 @@ function YearRow({
   thisMonth,
 }: {
   year: number;
-  months: number[];
+  months: TripActivityYear['months'];
   total: number;
   thisYear: number;
   thisMonth: number;
@@ -70,12 +70,12 @@ function YearRow({
   return (
     <>
       <span className="pr-1.5 font-pixelJp text-[11px] font-bold leading-none text-[#4F3828]">{year}</span>
-      {months.map((count, m) => {
-        const label = `${year}年${m + 1}月 ${count}件`;
+      {months.map(({ stops, posts }, m) => {
+        const label = `${year}年${m + 1}月 ${tripCountLabel(stops, posts)}`;
         const future = year > thisYear || (year === thisYear && m > thisMonth);
-        const cell = `block aspect-square w-full rounded-[4px] ${LEVEL_CLASS[tripActivityLevel(count)]}`;
+        const cell = `block aspect-square w-full rounded-[4px] ${LEVEL_CLASS[tripActivityLevel(posts)]}`;
         // 記録のない月は飛び先の見出しが無いのでリンクにしない。まだ来ていない月は薄くする
-        return count > 0 ? (
+        return posts > 0 ? (
           <a
             key={m}
             href={`#${tripMonthAnchor(year, m + 1)}`}

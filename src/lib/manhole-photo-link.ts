@@ -9,10 +9,12 @@
 const PHOTO_HASH_PREFIX = '#photo-';
 const PHOTO_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export const manholePhotoHref = (manholeId: number | string, photoId?: string | null) => {
-  const base = `/manhole/${manholeId}`;
-  return photoId && PHOTO_ID_RE.test(photoId) ? `${base}${PHOTO_HASH_PREFIX}${photoId}` : base;
-};
+/** 写真を指す `#photo-<id>`。写真が無い・id の形でないときは空文字 */
+export const photoHash = (photoId?: string | null) =>
+  photoId && PHOTO_ID_RE.test(photoId) ? `${PHOTO_HASH_PREFIX}${photoId}` : '';
+
+export const manholePhotoHref = (manholeId: number | string, photoId?: string | null) =>
+  `/manhole/${manholeId}${photoHash(photoId)}`;
 
 export const photoIdFromHash = (hash: string | null | undefined) => {
   if (!hash?.startsWith(PHOTO_HASH_PREFIX)) return null;
