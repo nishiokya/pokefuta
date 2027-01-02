@@ -17,8 +17,8 @@ import { ArrowLeft } from 'lucide-react';
  * `スタンプ帳`(/visits) はログイン状態に関係なく必ず出る。** このタブと同じ
  * 行き先を Breadcrumb でも出すと、同じリンクが画面に2つ並ぶだけになる。
  *
- * （`siteNav.ts` で `bare: true` のページ（`/login`）はクロムを
- * 描画しない。ただし Breadcrumb を置くページはいずれも bare ではない。）
+ * （`siteNav.ts` で `authPage` のページ（`/login` など）はナビと下タブを
+ * 描画しない。ただし Breadcrumb を置くページはいずれも authPage ではない。）
  *
  * `/manhole/[id]` は以前 `/nearby` 行きを置いていたが、下タブ「探す」と
  * 完全に同じ行き先だったので外した。

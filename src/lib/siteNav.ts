@@ -2,7 +2,7 @@
  * サイト共通クロム（ヘッダー／下タブ）のルート定義。
  *
  * ヘッダーは `layout.tsx` の SiteChrome が常時描画するので、ページ側は
- * 何も書かない。ページごとの差分（アクティブタブ・クロムを出さないページ）はすべてここで持つ。
+ * 何も書かない。ページごとの差分（アクティブタブ・短いヘッダーのページ）はすべてここで持つ。
  * SP ヘッダーの文字は図鑑と同じく「ポケふた｜写真館」で固定し、ページ名は出さない。
  *
  * 以前は各ページが `<Header title=... />` を手書きしていたため、20ページ中
@@ -15,8 +15,11 @@ export type NavKey = 'search' | 'stamp' | 'design';
 export type RouteChrome = {
   /** ナビでアクティブ表示にするタブ */
   activeNav?: NavKey;
-  /** クロムを一切出さない（ログイン画面など、導線を断ちたいページ） */
-  bare?: boolean;
+  /**
+   * ヘッダーだけを短い形（ロゴと、あれば「探すへ」）で出す。ログイン・登録の途中で他のページへ
+   * 移らせないため、ナビ・ログインボタン・フッター・下タブは出さない。
+   */
+  authPage?: 'with-search' | 'brand-only';
 };
 
 /**
@@ -30,9 +33,9 @@ const ROUTES: Record<string, RouteChrome> = {
   '/visits': { activeNav: 'stamp' },
   '/design-manholes': { activeNav: 'design' },
 
-  // クロムを出さないページ
-  '/login': { bare: true },
-  '/reset-password': { bare: true },
+  // ヘッダーだけを短い形で出すページ
+  '/login': { authPage: 'with-search' },
+  '/reset-password': { authPage: 'brand-only' },
 };
 
 const FALLBACK: RouteChrome = {};
