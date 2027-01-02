@@ -126,7 +126,7 @@ async function main() {
     console.error('\n⚠️ 本番にあるがローカルにファイルが無い版:');
     for (const v of untracked) console.error(`  - ${v}`);
     console.error(
-      '\n  ダッシュボードから直接DDLを打った可能性がある。ファイルに落として版を合わせること。'
+      '\n  別のブランチから適用したか、ファイルを消した・改名した可能性がある。本番の履歴に合わせてファイルを戻すこと。'
     );
   }
 
