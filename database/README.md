@@ -49,7 +49,10 @@ npx supabase migration repair --status applied <新タイムスタンプ>
 # 古いベースラインと適用済みマイグレーションは削除し、履歴も repair で整理する
 ```
 
-CLIトークン（`sbp_`、アカウント単位）は 2026-10-18 頃に失効します。https://supabase.com/dashboard/account/tokens で再発行し `npx supabase login --token <sbp_...>` を実行（控えは `.env.local` の `SUPABASE_ACCESS_TOKEN`）。
+`SUPABASE_ACCESS_TOKEN` は https://supabase.com/dashboard/account/tokens で作ります。期限は最長1年です。用途ごとに分け、対象は pokefuta のプロジェクトだけにします。
+
+- GitHub Actions の secret（`db-drift.yml` のズレ点検）: `Migrations: Read only` だけ
+- 本番へ `db push` する端末: DB を変更できる鍵が要るので、その端末だけに置く。`.env.local` には置かない
 
 ## シードデータ
 
