@@ -10,7 +10,7 @@ name: DB Migration Drift
 # 走らせる場面:
 #   - マイグレーションを触る PR（そのPRで適用まで済ませる前提を作る）
 #   - main への push（マージ後に適用忘れが残っていないか）
-#   - 毎日（ダッシュボード直打ちなど、PR を経由しないズレを拾う）
+#   - 毎日（PR を経由しないズレを拾う。照合は版の番号だけなので、履歴に残らない直接の DDL は見つけられない）
 #
 # 必要な secret: SUPABASE_ACCESS_TOKEN
 #   Supabase の Access Tokens で作る。対象は pokefuta のプロジェクトだけ、権限は `Migrations: Read only` だけ。

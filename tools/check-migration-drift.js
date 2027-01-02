@@ -91,8 +91,12 @@ async function main() {
   if (!token) giveUp('SUPABASE_ACCESS_TOKEN が無い');
   console.log(`check-migration-drift: 宛先 ${PROJECT_REF}`);
 
-  const local = new Set(localVersions());
-  if (local.size === 0) giveUp('supabase/migrations/ にファイルが無い');
+  const files = localVersions();
+  if (files.length === 0) giveUp('supabase/migrations/ にファイルが無い');
+  const local = new Set(files);
+  // 照合は番号だけなので、同じ番号が2つあると片方の未適用を見逃す
+  const repeated = files.filter((v, i) => files.indexOf(v) !== i);
+  if (repeated.length > 0) giveUp(`同じ番号のマイグレーションがある: ${repeated.join(', ')}`);
   const remote = new Set(await remoteVersions(token));
 
   const unapplied = [...local].filter((v) => !remote.has(v)).sort();
@@ -112,7 +116,10 @@ async function main() {
     console.error(
       '\n  このままコードが本番に出ると、スキーマを前提にした処理が必ず失敗する。'
     );
-    console.error('  `supabase db push --linked` で適用すること。');
+    console.error(
+      `  \`supabase projects list\` でリンク先が ${PROJECT_REF} なのを確かめてから、` +
+        '`supabase db push --linked` で適用すること。'
+    );
   }
 
   if (untracked.length > 0) {
