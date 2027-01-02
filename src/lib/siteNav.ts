@@ -32,6 +32,7 @@ const ROUTES: Record<string, RouteChrome> = {
 
   // クロムを出さないページ
   '/login': { bare: true },
+  '/reset-password': { bare: true },
 };
 
 const FALLBACK: RouteChrome = {};

@@ -9,6 +9,7 @@ const baseUrl = (
 const commonDisallow = [
   '/api/',           // APIエンドポイント
   '/login',          // 認証ページ
+  '/reset-password', // パスワードの再設定（メールのリンクからだけ来る）
   '/upload',         // アップロードページ（認証が必要）
   '/visits',         // 個人の訪問記録（認証が必要）
 ];

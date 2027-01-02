@@ -48,7 +48,7 @@
     "verify:publish-all-visits": "node tools/verify-publish-all-visits.js",
     "verify:visit-location-source": "node tools/verify-visit-location-source.js",
     "capture": "node tools/capture/capture.js",
-    "test:auth-redirect": "tsx --test tests/auth-redirect.test.ts tests/verified-user.test.ts tests/signup-error-message.test.ts",
+    "test:auth-redirect": "tsx --test tests/auth-redirect.test.ts tests/verified-user.test.ts tests/signup-error-message.test.ts tests/password-reset.test.ts",
     "test:crawler-block": "tsx --test tests/crawler-block.test.ts",
     "test:photo-redirect-cache": "tsx --test tests/photo-redirect-cache.test.ts",
     "test:own-visits-cache": "tsx --test tests/own-visits-cache.test.ts",

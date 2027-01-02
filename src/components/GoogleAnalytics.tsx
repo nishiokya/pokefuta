@@ -95,7 +95,8 @@ export default function GoogleAnalytics({ measurementId }: { measurementId: stri
     };
   }, [enabled, pathname, ready]);
 
-  if (!enabled) return null;
+  // 再設定のリンクは # にログインの鍵が入って戻る。外部のスクリプトに読ませない（終わると /login を読み込み直す）
+  if (!enabled || pathname === '/reset-password') return null;
 
   return (
     <>

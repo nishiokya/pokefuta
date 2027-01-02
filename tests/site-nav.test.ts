@@ -20,6 +20,7 @@ test('表に無いページはどのタブも光らせず、クロムは出す',
 
 test('ログイン画面はクロムを出さない', () => {
   assert.equal(resolveChrome('/login').bare, true);
+  assert.equal(resolveChrome('/reset-password').bare, true);
 });
 
 test('SP ヘッダーにページ名を出さない（図鑑と同じ「ポケふた｜写真館」で固定）', () => {
